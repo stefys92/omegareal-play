@@ -103,7 +103,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   drawSign();window.addEventListener('villa-language',drawSign);
   const sign=new T.Mesh(new T.PlaneGeometry(1.48,.555),mat(0xffffff,.88,0,{map:signTexture}));sign.position.set(-W-.352,2.83,.66);sign.rotation.y=-Math.PI/2;sign.scale.x=-1;root.add(sign);
   // Wheel plane XY; water at y=-.145. Radius 1.95m and axle pointing into the mill.
-  const wheel=new T.Group();wheel.name='Ruota a pale del ruscello';wheel.position.set(-.65,1.78,-4.76);root.add(wheel);
+  const wheel=new T.Group();wheel.name='Ruota a pale del ruscello';wheel.position.set(-.65,1.78,-4.95);root.add(wheel);
   for(const z of [-.45,.45]){ring(wheel,rotten,0,0,z,1.74,.105);ring(wheel,iron,0,0,z,1.88,.040);for(let i=0;i<8;i++){const a=i*Math.PI/4;block(wheel,beam,Math.sin(a)*.88,Math.cos(a)*.88,z,.14,1.76,.15,0,0,-a);}}
   cylinder(wheel,iron,0,0,0,.25,1.20,'z');cylinder(root,iron,-.65,1.78,-3.48,.11,2.8,'z');
   const intactPaddles=new T.Group();wheel.add(intactPaddles);
@@ -112,11 +112,6 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   const brokenPaddles=new T.Group();wheel.add(brokenPaddles);
   for(const i of [2,8]){const a=i*Math.PI/6;const g=new T.Group();g.rotation.z=-a;brokenPaddles.add(g);block(g,rotten,-.11,1.80,-.28,.14,.18,.32,0,.21,.20);block(g,rotten,.12,1.76,.26,.12,.12,.34,.15,0,-.35);}
   const newPaddles=[paddle(2,cleanWood),paddle(8,cleanWood)];newPaddles.forEach(o=>o.visible=false);
-  // Sluice and driftwood blockage are on the mill bank, outside the bridge collision.
-  const sluice=new T.Group();sluice.position.set(-3.45,0,-4.55);root.add(sluice);
-  for(const z of [-.82,.82]){block(sluice,beam,0,.55,z,.20,1.70,.20);block(sluice,stone,0,-.06,z,.55,.44,.55);}
-  block(sluice,beam,0,1.38,0,.24,.20,1.91);
-  const gate=new T.Group();sluice.add(gate);for(let i=0;i<6;i++)block(gate,rotten,0,.40,-.72+i*.29,.16,1.04,.28);block(gate,iron,.095,.46,0,.045,.085,1.72);sluice.visible=false;
   const driftwood=new T.Group();driftwood.position.set(-4.15,.10,-3.59);root.add(driftwood);
   for(let i=0;i<13;i++)block(driftwood,debrisMat,(random()-.5)*.85,random()*.22,(random()-.5)*.55,.09,.09,.48+random()*.43,(random()-.5)*.25,random()*3.14,(random()-.5)*.22);
   const lever=new T.Group();lever.position.set(-3.49,.72,-2.62);root.add(lever);block(lever,stone,0,-.39,0,.48,.66,.48);block(lever,iron,0,.11,0,.22,.33,.23);const handle=new T.Group();lever.add(handle);block(handle,iron,0,.32,0,.065,.63,.065);block(handle,plank,0,.64,0,.33,.09,.09);handle.rotation.z=-.42;
@@ -230,11 +225,40 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     for(const [m,a] of records){if(a.length<2)continue;const mesh=new T.InstancedMesh(unit,m,a.length);a.forEach(([o,mx],i)=>{mesh.setMatrixAt(i,mx);o.removeFromParent();});mesh.computeBoundingSphere();mesh.receiveShadow=mode==='pc';group.add(mesh);}
   }
   batchBlocks(wheel);batchBlocks(intactPaddles,true);batchBlocks(brokenPaddles,true);newPaddles.forEach(o=>batchBlocks(o,true));
-  for(const g of [door,sluice,gate,driftwood,lever,handle,gearA,gearB,repairedGear,gearC,sparePaddles,shelf,spareGear,regulator,dial,needle,switcher])batchBlocks(g);
-  // DevLAN water particles: downstream advection, wheel impact and surface foam.
-  const droplets=new T.InstancedMesh(new T.SphereGeometry(.038,6,4),mat(0xa2c3c4,.38,.04,{transparent:true,opacity:.6}),low?48:96);root.add(droplets);droplets.visible=false;droplets.frustumCulled=false;
-  const foam=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({color:0xb4c9c4,transparent:true,opacity:.32,depthWrite:false,side:T.DoubleSide}),low?24:48);root.add(foam);foam.frustumCulled=false;foam.visible=false;
-  let flowClock=0;
+  for(const g of [door,driftwood,lever,handle,gearA,gearB,repairedGear,gearC,sparePaddles,shelf,spareGear,regulator,dial,needle,switcher])batchBlocks(g);
+  // DevLAN particles. One reusable batch, triggered by entry and exit of each blade.
+  const waterMotion={travel:0,velocity:.68,phase:0,speed:0,x:MILL_ORIGIN.x+wheel.position.x,z:MILL_ORIGIN.z-wheel.position.z};
+  const pool=Array.from({length:low?24:60},()=>({life:0}));
+  const droplets=new T.InstancedMesh(new T.SphereGeometry(1,5,4),new T.MeshBasicMaterial({color:0xb1d1dc,transparent:true,opacity:.64,depthWrite:false}),pool.length);
+  droplets.name='DevLAN · Spruzzi';droplets.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  droplets.frustumCulled=false;droplets.visible=false;root.add(droplets);
+  const waterY=-.145,contact=Math.acos((wheel.position.y-waterY)/1.98),pitch=Math.PI/6;
+  let cursor=0;
+  function spray(before,dt,near){
+    droplets.visible=false;
+    if(!near){droplets.count=0;for(const d of pool)d.life=0;return;}
+    if(speed>.04)for(let side=-1;side<=1;side+=2){
+      const offset=side*contact;
+      if(Math.floor((phase-offset)/pitch)===Math.floor((before-offset)/pitch))continue;
+      const n=low?8:20;
+      for(let j=0;j<n;j++){
+        const d=pool[cursor++%pool.length],r=Math.random;
+        d.x=wheel.position.x+1.98*Math.sin(offset);d.y=waterY+.008;
+        d.z=wheel.position.z+.90*((j+r())/n-.5);
+        d.vx=.32+speed*(side+.9*r());d.vz=(r()-.5)*1.3;
+        d.vy=(.65+1.8*r())*Math.sqrt(speed/.58)*(side<0?.6:1);
+        d.life=2*d.vy/9.81;d.size=.006+r()*.012;
+      }
+    }
+    let count=0;
+    for(const d of pool){
+      if((d.life-=dt)<=0)continue;
+      d.x+=dt*d.vx;d.z+=dt*d.vz;d.y+=dt*(d.vy-4.905*dt);d.vy-=9.81*dt;
+      tmp.position.set(d.x,d.y,d.z);tmp.rotation.set(Math.atan2(d.vz,Math.abs(d.vy)+.1),0,-Math.atan2(d.vx,d.vy));
+      tmp.scale.set(d.size,d.size*(1+Math.abs(d.vy)),d.size);tmp.updateMatrix();droplets.setMatrixAt(count++,tmp.matrix);
+    }
+    droplets.count=count;droplets.visible=count>0;if(count)droplets.instanceMatrix.needsUpdate=true;
+  }
   const aimRay=new T.Raycaster(), aimBox=new T.Box3(), hitPoint=new T.Vector3(), world=new T.Vector3();
   function target(controller){
     const {x,y,z}=rig.position;if(y<-.3||Math.hypot(x-MILL_ORIGIN.x,MILL_ORIGIN.z-z)>8)return null;
@@ -253,7 +277,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     if(inside&&!s.gearFound&&y<1.45)add(spareGear,'Raccogli l’ingranaggio di ricambio',change(()=>{s.gearFound=true;spareGear.visible=false;}));
     if(inside&&!s.gearFixed&&y<1.45)add(gearB,s.gearFound?'Sostituisci l’ingranaggio rotto':'Ingranaggio rotto — cerca il ricambio accanto alle botti',s.gearFound?change(()=>{s.gearFixed=true;gearB.visible=false;repairedGear.visible=true;},'drop'):null,2.7,.15);
     if(!inside&&!s.cleared&&y<1)add(driftwood,hasShovel()?'Libera il canale con la pala':'Fango e rami — serve la pala del capanno',hasShovel()?change(()=>{s.cleared=true;driftwood.visible=false;},'drop'):null,2.8,.20);
-    if(!inside&&y<1)add(lever,s.sluiceOpen?'Paratoia aperta':!s.cleared?'Libera prima il canale':!s.paddleFixed||!s.gearFixed?'Ripara la ruota e gli ingranaggi prima di aprire la paratoia':'Apri la paratoia',!s.sluiceOpen&&s.cleared&&s.paddleFixed&&s.gearFixed?change(()=>{s.sluiceOpen=true;},'drop'):null,2.6,.20);
+    if(!inside&&y<1)add(lever,s.sluiceOpen?'Mulino in funzione':!s.cleared?'Libera prima il canale':!s.paddleFixed||!s.gearFixed?'Ripara la ruota e gli ingranaggi prima di avviare il mulino':'Avvia il mulino',!s.sluiceOpen&&s.cleared&&s.paddleFixed&&s.gearFixed?change(()=>{s.sluiceOpen=true;},'drop'):null,2.6,.20);
     if(inside&&y>2.1)add(regulator,s.activated?'Macchina del tempo abilitata':!millPowered(s)?'Macchina del tempo bloccata — riattiva il mulino':!millCanActivate(s)?'Regolatore in carica…':'Abilita la macchina del tempo',!s.activated&&millCanActivate(s)?change(()=>{s.activated=true;},'light'):null,2.75,.10);
     candidates.sort((a,b)=>a.d-b.d);return candidates[0]||null;
   }
@@ -275,34 +299,19 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     }
     lamps.visible=next===0;distant.visible=next===2;detailed.visible=ready&&next!==2;shell.visible=!distant.visible&&!detailed.visible;
     if(next!==level){for(const [obj] of props){
-      if(obj===sign||obj===door||obj===sluice||obj===lever||obj===driftwood||obj.geometry?.type==='ShapeGeometry')continue;
+      if(obj===sign||obj===door||obj===lever||obj===driftwood||obj.geometry?.type==='ShapeGeometry')continue;
       obj.traverse(o=>{if(o.isMesh)o.layers.mask=next===0?1:0;});
     }level=next;}
 
-    const powered=millPowered(s);millAdvance(s,dt);speed=T.MathUtils.lerp(speed,powered?.58:0,1-Math.exp(-dt*1.3));phase+=dt*speed;
+    const powered=millPowered(s);millAdvance(s,dt);const before=phase;
+    waterMotion.velocity+=((s.cleared?1.32:.68)-waterMotion.velocity)*(1-Math.exp(-dt*1.6));
+    waterMotion.travel+=dt*waterMotion.velocity;
+    speed=T.MathUtils.lerp(speed,powered?waterMotion.velocity*.87/1.98:0,1-Math.exp(-dt*1.3));phase+=dt*speed;waterMotion.phase=phase;waterMotion.speed=speed;
     wheel.rotation.z=phase;gearA.rotation.z=phase;repairedGear.rotation.z=-phase*26/18+Math.PI/18;gearC.rotation.z=phase*26/12+Math.PI/12;
-    gate.position.y=T.MathUtils.lerp(gate.position.y,s.sluiceOpen?1.12:0,1-Math.exp(-dt*1.5));handle.rotation.z=T.MathUtils.lerp(handle.rotation.z,s.sluiceOpen?.48:-.42,1-Math.exp(-dt*2));
+    handle.rotation.z=T.MathUtils.lerp(handle.rotation.z,s.sluiceOpen?.48:-.42,1-Math.exp(-dt*2));
     needle.rotation.z=2.33-4.66*s.charge;glow.emissiveIntensity=s.activated?1.85:millCanActivate(s)?.9:.12+.45*s.charge;
     const near=rig.position.y>-.3&&Math.hypot(rig.position.x-MILL_ORIGIN.x,rig.position.z-MILL_ORIGIN.z)<24;
-    root.visible=rig.position.y>-.3;
-    const flow=s.sluiceOpen&&s.cleared?1:.18;
-    flowClock+=Math.min(.08,Math.max(0,dt))*flow;
-    droplets.visible=near&&speed>.03;foam.visible=near;
-    if(foam.visible){for(let i=0;i<foam.count;i++){
-      const p=(flowClock*.34+i*.61803398875)%1;
-      const x=-3.6+p*6.4,z=-4.76+Math.sin(i*12.9898)*.62+Math.sin(p*8+i)*.07;
-      tmp.position.set(x,-.139,z);tmp.rotation.set(-Math.PI/2,0,Math.sin(i)*.22);
-      const wake=1+Math.max(0,1-Math.abs(x+.65)/1.5)*speed;
-      tmp.scale.set((.12+.11*(i%4))*wake,.025+.018*(i%3),1);tmp.updateMatrix();foam.setMatrixAt(i,tmp.matrix);
-    }foam.instanceMatrix.needsUpdate=true;}
-    if(droplets.visible){for(let i=0;i<droplets.count;i++){
-      const p=(flowClock*1.7+i*.61803398875)%1;
-      const blade=phase+Math.PI*2*(i%12)/12;
-      const impact=Math.max(0,-Math.cos(blade));
-      const vx=.65+.65*impact+(i%5)*.11,vy=.8+impact*.95+(i%7)*.09,t=p*.55;
-      tmp.position.set(-.65-.22+vx*t,-.13+Math.max(0,vy*t-4.9*t*t),-4.76+Math.sin(i*7.31)*.44+Math.sin(i)*t*.25);
-      tmp.rotation.set(0,0,0);tmp.scale.setScalar((.35+.55*impact)*(1-p*.65));tmp.updateMatrix();droplets.setMatrixAt(i,tmp.matrix);
-    }droplets.instanceMatrix.needsUpdate=true;}
+    root.visible=rig.position.y>-.3;spray(before,dt,near);
   }
   function restore(value){
     const v=value||{};Object.assign(s,millState());
@@ -313,12 +322,12 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     if(!millCanActivate(s))s.activated=false;
     sparePaddles.visible=!s.paddleFound;brokenPaddles.visible=!s.paddleFixed;newPaddles.forEach(o=>o.visible=s.paddleFixed);
     spareGear.visible=!s.gearFound;gearB.visible=!s.gearFixed;repairedGear.visible=s.gearFixed;driftwood.visible=!s.cleared;
-    gate.position.y=s.sluiceOpen?1.12:0;handle.rotation.z=s.sluiceOpen?.48:-.42;speed=0;phase=0;
+    handle.rotation.z=s.sluiceOpen?.48:-.42;speed=0;phase=0;spray(0,0,false);waterMotion.phase=waterMotion.speed=0;
   }
   function recover(){
     const p=rig.position;
     if(p.y<-.3||Math.abs(p.x-MILL_ORIGIN.x)>W+.39||Math.abs(p.z-MILL_ORIGIN.z)>D+.4||!millBlocked(p.x,p.z,p.y))return;
     p.set(MILL_ORIGIN.x-.55,p.y>1.55?MILL_LEVEL:.12,MILL_ORIGIN.z);
   }
-  return {root,baked,recover,state:s,target,update,blocked:millBlocked,floor:millFloor,inside:millInside,snapshot:()=>({...s}),restore,canActivateTimeMachine:()=>millCanActivate(s),isTimeMachineEnabled:()=>s.activated};
+  return {root,waterMotion,baked,recover,state:s,target,update,blocked:millBlocked,floor:millFloor,inside:millInside,snapshot:()=>({...s}),restore,canActivateTimeMachine:()=>millCanActivate(s),isTimeMachineEnabled:()=>s.activated};
 }

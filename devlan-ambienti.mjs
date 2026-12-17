@@ -69,27 +69,44 @@ export function stream(T,scene,kit){
   const group=new T.Group();group.position.set(bridgeX,0,bridgeZ);scene.add(group);
   group.name='DevLAN • Fosso del custode';
   group.add(kit.group('Bridge'),kit.group('Brook'));
-  const clock={value:0};
-  const mat=new T.ShaderMaterial({fog:true,uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),clock},
+  const clock={value:0},flow={value:new T.Vector4()},hub={value:new T.Vector2(44.1,3.35)};
+  const mat=new T.ShaderMaterial({fog:true,uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),clock,flow,hub},
     vertexShader:`
-    varying vec3 site;
+    varying vec3 site;uniform vec4 flow;uniform vec2 hub;
     #include <fog_pars_vertex>
     void main(){
       site=(modelMatrix*vec4(position,1.)).xyz;
+      vec2 q=site.xz-hub;
+      float w=exp(-1.3*abs(q.y)-.45*abs(q.x));
+      site.y+=.009*sin(5.*(q.x-flow.x)+q.y*3.)+.006*sin(8.*q.y+q.x*3.-flow.x*4.);
+      site.y+=w*.038*flow.z*sin(12.*flow.y-8.*length(q));
       vec4 mvPosition=viewMatrix*vec4(site,1.);
       gl_Position=projectionMatrix*mvPosition;
       #include <fog_vertex>
     }`,
     fragmentShader:`
-    uniform float clock;varying vec3 site;
+    uniform float clock;varying vec3 site;uniform vec4 flow;uniform vec2 hub;
     #include <fog_pars_fragment>
     void main(){
       float x=site.x-36.85,z=site.z-3.8;
-      float t=clock*1.16,phase=x*3.1-t*2.;
-      float bends=sin(phase+2.*z)+.44*sin(phase*1.8-4.*z);
-      float a=sin(11.*x-t*5.+4.*z+bends),b=sin(37.*z+5.*bends-3.*t);
-      float c=sin(54.*x-17.*t+6.*b+7.*z);
-      vec3 N=normalize(vec3(.051*a+.018*c,1.,.092*b+.023*c));
+      vec2 q=site.xz-hub;
+      float downstream=max(q.x,0.);
+      float trail=smoothstep(-.45,.52,q.x)*exp(-.65*downstream);
+      float adv=q.x-flow.x;
+      float lateral=q.y+.065*sin(adv*4.+q.y*2.)+.032*sin(adv*8.6+clock);
+      float fan=abs(lateral)-.34-.23*downstream;
+      float wake=trail*exp(-7.*abs(fan));
+      float wash=trail*exp(-3.*lateral*lateral);
+      float pulse=sin(12.*flow.y-5.3*downstream);
+      float contact=exp(-10.*q.x*q.x-4.*q.y*q.y);
+      float strength=.24+.76*flow.z;
+      float eddy=strength*(wake+.45*wash+.74*contact);
+      float u=adv+.09*sin(z*5.+adv*1.7)+.13*eddy*pulse;
+      float bends=sin(3.1*u+2.*z)+.44*sin(5.2*u-4.*z);
+      float a=sin(11.*u+4.*z+bends),b=sin(27.*z+2.1*bends+3.*u);
+      float c=sin(32.*u+1.6*b+7.*z+clock*.7);
+      float crest=sin(19.*fan+12.*flow.y-3.*downstream);
+      vec3 N=normalize(vec3(.042*a+.016*c+eddy*.14*pulse,1.,.064*b+.019*c+eddy*.19*crest));
       vec3 V=normalize(cameraPosition-site);
       float f=pow(1.-clamp(dot(N,V),0.,1.),3.);
       vec3 mirror=reflect(-V,N);
@@ -100,18 +117,24 @@ export function stream(T,scene,kit){
       float edge=abs(z)-bank;
       float foam=smoothstep(.62,.95,.48*a+.31*b+.29*c)*smoothstep(-.34,.04,edge);
       color+=vec3(.26,.32,.29)*foam+vec3(.045,.054,.06)*smoothstep(.94,1.,a)*smoothstep(.2,.8,c);
+      float flecks=.46+.23*c+.16*b+.14*a+.1*crest;
+      float froth=smoothstep(.35,.91,flecks)*clamp(eddy*(.9+.32*pulse)+.22*wash,0.,1.);
+      color=mix(color,vec3(.39,.52,.56),froth*.76);
       color*=mix(.32,1.,smoothstep(.66,1.72,abs(x)));
       gl_FragColor=vec4(color,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       #include <fog_fragment>
     }`});
-  const water=new T.Mesh(new T.PlaneGeometry(26.7,3.54),mat);
+  const water=new T.Mesh(new T.PlaneGeometry(26.7,3.54,192,24),mat);
   water.rotation.x=-Math.PI*.5;water.position.set(5.5,-.145,0);group.add(water);
-  return (time,p)=>{
+  return (time,p,motion)=>{
     group.visible=p.y>-.3;
     water.visible=group.visible;
-    if(water.visible)clock.value=time*.001;
+    if(!water.visible)return;
+    clock.value=time*.001;
+    if(motion)hub.value.set(motion.x,motion.z);
+    flow.value.set(motion?.travel??clock.value,motion?.phase??0,(motion?.speed??0)/.58,0);
   };
 }
 
