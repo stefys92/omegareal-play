@@ -192,7 +192,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     }
   }
   let ready=false;
-  const baked=import('./devlan-mulino-bake.mjs?v=244').then(async({default:packed})=>{
+  const baked=import('./devlan-mulino-bake.mjs?v=245').then(async({default:packed})=>{
     const stream=new Blob([Uint8Array.from(atob(packed),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'));
     const data=await new Response(stream).json();
     for(const [id,arr] of Object.entries(data)){
@@ -214,7 +214,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
         shader.vertexShader='attribute vec3 millLight; varying vec3 vMillLight;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvMillLight=millLight;');
         shader.fragmentShader='varying vec3 vMillLight;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vMillLight;');
       };m.needsUpdate=true;
-      m.customProgramCacheKey=()=> 'mill-baked-244-'+id;
+      m.customProgramCacheKey=()=> 'mill-baked-245-'+id;
       bind(source,m);
       const obj=new T.Mesh(geo,m);obj.name='DevLAN · Blender '+id;obj.receiveShadow=!low;const parent=({16:gearA,17:gearB,18:repairedGear,19:gearC,21:sparePaddles,22:sparePaddles})[id]||detailed;
       parent.add(obj);if(id==='18')spareGear.add(obj.clone());
