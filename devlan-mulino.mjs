@@ -116,7 +116,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   const sluice=new T.Group();sluice.position.set(-3.45,0,-4.55);root.add(sluice);
   for(const z of [-.82,.82]){block(sluice,beam,0,.55,z,.20,1.70,.20);block(sluice,stone,0,-.06,z,.55,.44,.55);}
   block(sluice,beam,0,1.38,0,.24,.20,1.91);
-  const gate=new T.Group();sluice.add(gate);for(let i=0;i<6;i++)block(gate,rotten,0,.40,-.72+i*.29,.16,1.04,.28);block(gate,iron,.095,.46,0,.045,.085,1.72);
+  const gate=new T.Group();sluice.add(gate);for(let i=0;i<6;i++)block(gate,rotten,0,.40,-.72+i*.29,.16,1.04,.28);block(gate,iron,.095,.46,0,.045,.085,1.72);sluice.visible=false;
   const driftwood=new T.Group();driftwood.position.set(-4.15,.10,-3.59);root.add(driftwood);
   for(let i=0;i<13;i++)block(driftwood,debrisMat,(random()-.5)*.85,random()*.22,(random()-.5)*.55,.09,.09,.48+random()*.43,(random()-.5)*.25,random()*3.14,(random()-.5)*.22);
   const lever=new T.Group();lever.position.set(-3.49,.72,-2.62);root.add(lever);block(lever,stone,0,-.39,0,.48,.66,.48);block(lever,iron,0,.11,0,.22,.33,.23);const handle=new T.Group();lever.add(handle);block(handle,iron,0,.32,0,.065,.63,.065);block(handle,plank,0,.64,0,.33,.09,.09);handle.rotation.z=-.42;
@@ -231,8 +231,10 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   }
   batchBlocks(wheel);batchBlocks(intactPaddles,true);batchBlocks(brokenPaddles,true);newPaddles.forEach(o=>batchBlocks(o,true));
   for(const g of [door,sluice,gate,driftwood,lever,handle,gearA,gearB,repairedGear,gearC,sparePaddles,shelf,spareGear,regulator,dial,needle,switcher])batchBlocks(g);
-  // Limited particle effect, only active while water is moving the repaired wheel.
-  const droplets=new T.InstancedMesh(new T.SphereGeometry(.038,6,4),mat(0xa2c3c4,.38,.04,{transparent:true,opacity:.6}),low?22:42);root.add(droplets);droplets.visible=false;droplets.frustumCulled=false;
+  // DevLAN water particles: downstream advection, wheel impact and surface foam.
+  const droplets=new T.InstancedMesh(new T.SphereGeometry(.038,6,4),mat(0xa2c3c4,.38,.04,{transparent:true,opacity:.6}),low?48:96);root.add(droplets);droplets.visible=false;droplets.frustumCulled=false;
+  const foam=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({color:0xb4c9c4,transparent:true,opacity:.32,depthWrite:false,side:T.DoubleSide}),low?24:48);root.add(foam);foam.frustumCulled=false;foam.visible=false;
+  let flowClock=0;
   const aimRay=new T.Raycaster(), aimBox=new T.Box3(), hitPoint=new T.Vector3(), world=new T.Vector3();
   function target(controller){
     const {x,y,z}=rig.position;if(y<-.3||Math.hypot(x-MILL_ORIGIN.x,MILL_ORIGIN.z-z)>8)return null;
@@ -282,8 +284,25 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     gate.position.y=T.MathUtils.lerp(gate.position.y,s.sluiceOpen?1.12:0,1-Math.exp(-dt*1.5));handle.rotation.z=T.MathUtils.lerp(handle.rotation.z,s.sluiceOpen?.48:-.42,1-Math.exp(-dt*2));
     needle.rotation.z=2.33-4.66*s.charge;glow.emissiveIntensity=s.activated?1.85:millCanActivate(s)?.9:.12+.45*s.charge;
     const near=rig.position.y>-.3&&Math.hypot(rig.position.x-MILL_ORIGIN.x,rig.position.z-MILL_ORIGIN.z)<24;
-    root.visible=rig.position.y>-.3;droplets.visible=near&&speed>.03;
-    if(droplets.visible){for(let i=0;i<droplets.count;i++){const p=(time*.001*1.3+i*.173)%1;tmp.position.set(-.65+(i%7-3)*.10+p*.52,-.13+Math.sin(p*Math.PI)*(.14+(i%5)*.08),-4.76+(i%9-4)*.09);tmp.rotation.set(0,0,0);tmp.scale.setScalar(1-p*.45);tmp.updateMatrix();droplets.setMatrixAt(i,tmp.matrix);}droplets.instanceMatrix.needsUpdate=true;}
+    root.visible=rig.position.y>-.3;
+    const flow=s.sluiceOpen&&s.cleared?1:.18;
+    flowClock+=Math.min(.08,Math.max(0,dt))*flow;
+    droplets.visible=near&&speed>.03;foam.visible=near;
+    if(foam.visible){for(let i=0;i<foam.count;i++){
+      const p=(flowClock*.34+i*.61803398875)%1;
+      const x=-3.6+p*6.4,z=-4.76+Math.sin(i*12.9898)*.62+Math.sin(p*8+i)*.07;
+      tmp.position.set(x,-.139,z);tmp.rotation.set(-Math.PI/2,0,Math.sin(i)*.22);
+      const wake=1+Math.max(0,1-Math.abs(x+.65)/1.5)*speed;
+      tmp.scale.set((.12+.11*(i%4))*wake,.025+.018*(i%3),1);tmp.updateMatrix();foam.setMatrixAt(i,tmp.matrix);
+    }foam.instanceMatrix.needsUpdate=true;}
+    if(droplets.visible){for(let i=0;i<droplets.count;i++){
+      const p=(flowClock*1.7+i*.61803398875)%1;
+      const blade=phase+Math.PI*2*(i%12)/12;
+      const impact=Math.max(0,-Math.cos(blade));
+      const vx=.65+.65*impact+(i%5)*.11,vy=.8+impact*.95+(i%7)*.09,t=p*.55;
+      tmp.position.set(-.65-.22+vx*t,-.13+Math.max(0,vy*t-4.9*t*t),-4.76+Math.sin(i*7.31)*.44+Math.sin(i)*t*.25);
+      tmp.rotation.set(0,0,0);tmp.scale.setScalar((.35+.55*impact)*(1-p*.65));tmp.updateMatrix();droplets.setMatrixAt(i,tmp.matrix);
+    }droplets.instanceMatrix.needsUpdate=true;}
   }
   function restore(value){
     const v=value||{};Object.assign(s,millState());
