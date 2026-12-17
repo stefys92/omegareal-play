@@ -1,10 +1,10 @@
 // V237 · Mulino del custode. All measurements are in world metres.
 // The existing stream at (36.85, 3.8) flows towards +X. No water is duplicated.
-export const MILL_ORIGIN=Object.freeze({x:44.75,z:9.20});
+export const MILL_ORIGIN=Object.freeze({x:44.75,z:-1.60});
 export const MILL_LEVEL=2.85;
 const P=.22, W=3.12, D=2.72, STAIR_X=2.15, STAIR_W=1.14, STAIR_BOTTOM=1.95, STAIR_TOP=-1.65;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const xy=(x,z)=>[x-MILL_ORIGIN.x,z-MILL_ORIGIN.z];
+const xy=(x,z)=>[x-MILL_ORIGIN.x,MILL_ORIGIN.z-z];
 const inStair=(x,z)=>Math.abs(x-STAIR_X)<STAIR_W/2&&z>=STAIR_TOP&&z<=STAIR_BOTTOM;
 const inRoom=(x,z)=>Math.abs(x)<W&&Math.abs(z)<D;
 export const millInside=(x,z)=>inRoom(...xy(x,z));
@@ -38,11 +38,11 @@ export function millBlocked(x,z,y){
 }
 
 export function createMill({T,scene,rig,mode,getCamera,getAim,hasShovel,onCue=()=>{}}){
-  const root=new T.Group();root.name='DevLAN · Mulino abbandonato';root.position.set(MILL_ORIGIN.x,0,MILL_ORIGIN.z);scene.add(root);
+  const root=new T.Group();root.name='DevLAN · Mulino abbandonato';root.position.set(MILL_ORIGIN.x,0,MILL_ORIGIN.z);root.scale.z=-1;scene.add(root);
   const low=mode!=='pc', s=millState();let seed=4391;const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const mat=(color,roughness=.92,metalness=0,extra={})=>new T.MeshStandardMaterial({color,roughness,metalness,...extra});
   const loader=new T.TextureLoader();
-  function surface(color,src,metalness=0,bump=.035){const m=mat(color,.89,metalness);loader.load('assets/devlan-materials/'+src,t=>{t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=low?2:6;m.map=t;m.bumpMap=t;m.bumpScale=bump;m.needsUpdate=true;},undefined,()=>{});return m;}
+  function surface(color,src,metalness=0,bump=.035){const m=mat(color,.89,metalness);loader.load('assets/devlan-materials/'+src,t=>{t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=low?2:6;m.map=t;m.bumpMap=t;m.bumpScale=bump;m.needsUpdate=true;const baked=m.millBake;if(baked){baked.map=baked.bumpMap=t;baked.bumpScale=bump;baked.needsUpdate=true;}},undefined,()=>{});return m;}
   const stone=surface(0xa6a49a,'pietra_muschio.webp',0,.055), mortar=mat(0x555952), rotten=surface(0x796245,'legno_vecchio.webp',0,.045), beam=surface(0x514839,'legno_vecchio.webp'), plank=surface(0x9a8159,'legno_vecchio.webp'), iron=surface(0x847267,'metallo_arrugginito.webp',.6,.03), brass=mat(0x9c7951,.51,.73), dark=mat(0x242829,.94), slate=mat(0x41494b,.94), moss=mat(0x414d32,.99), debrisMat=mat(0x635540), cleanWood=surface(0xa18b61,'legno_vecchio.webp'), glass=mat(0x52686a,.3,.2,{transparent:true,opacity:.32,side:T.DoubleSide}), glow=mat(0x33564b,.37,.45,{emissive:0x16352d,emissiveIntensity:.1});
   const unit=new T.BoxGeometry(1,1,1), tmp=new T.Object3D();
   // Batch non-interactive blocks into InstancedMeshes, preserving single draw calls per material.
@@ -112,7 +112,7 @@ export function createMill({T,scene,rig,mode,getCamera,getAim,hasShovel,onCue=()
     c.fillStyle='#33271e';c.fillRect(0,0,512,192);c.strokeStyle='#9f8050';c.lineWidth=7;c.strokeRect(12,12,488,168);
     c.fillStyle='#c8ad76';c.textAlign='center';c.font='bold 43px Georgia';c.fillText(en?'THE OLD MILL':'IL VECCHIO MULINO',256,78);c.font='29px Georgia';c.fillText(en?'Chronometric works':'Officina cronomeccanica',256,140);signTexture.needsUpdate=true;}
   drawSign();window.addEventListener('villa-language',drawSign);
-  const sign=new T.Mesh(new T.PlaneGeometry(1.48,.555),mat(0xffffff,.88,0,{map:signTexture}));sign.position.set(-W-.173,2.52,.66);sign.rotation.y=-Math.PI/2;root.add(sign);
+  const sign=new T.Mesh(new T.PlaneGeometry(1.48,.555),mat(0xffffff,.88,0,{map:signTexture}));sign.position.set(-W-.173,2.52,.66);sign.rotation.y=-Math.PI/2;sign.scale.x=-1;root.add(sign);
   // Walkable loft and open stairwell, no invisible floor over the steps.
   for(let i=0;i<18;i++)staticBlock(rotten,-2.93+i*.25,2.77,0,.24,.14,5.17,0,0,0,.8+random()*.25);
   for(let i=0;i<6;i++)staticBlock(rotten,1.59+i*.25,2.77,-2.17,.24,.14,.95,0,0,0,.82+random()*.18);
@@ -124,6 +124,14 @@ export function createMill({T,scene,rig,mode,getCamera,getAim,hasShovel,onCue=()
   for(const x of [STAIR_X-.53,STAIR_X+.53])staticBlock(beam,x,.12+rise/2-.14,(STAIR_BOTTOM+STAIR_TOP)/2,.14,.22,Math.hypot(rise,run),stairAngle,0,0);
   for(let i=0;i<5;i++){const z=STAIR_TOP+.35+i*.78;staticBlock(beam,1.48,3.32,z,.11,.95,.11);}
   staticBlock(beam,1.48,3.77,.25,.13,.12,3.75);staticBlock(beam,1.48,3.28,.25,.10,.07,3.75);
+  staticBlock(rotten,2.18,2.77,2.29,1.39,.14,.56);
+  for(const x of [-2.84,.12])for(const y of [2.05,4.92]){
+    const z=x<0?-1.12:2.41;
+    staticBlock(iron,x,y+.18,z,.24,.055,.24);
+    staticBlock(iron,x,y-.18,z,.24,.055,.24);
+    for(const a of [-.09,.09])for(const b of [-.09,.09])staticBlock(iron,x+a,y,z+b,.019,.36,.019);
+    block(root,new T.MeshBasicMaterial({color:0xffc478}),x,y,z,.15,.29,.15);
+  }
   // Bench, old grain sacks, grindstone and scattered broken boards.
   staticBlock(beam,-2.58,.82,1.98,.76,.14,1.27);for(const a of [-2.86,-2.28])for(const b of [1.50,2.46])staticBlock(beam,a,.40,b,.11,.78,.11);
   for(let i=0;i<5;i++){let x=-2.55+random()*.34,z=-.95+random()*.76;const sack=new T.Mesh(new T.SphereGeometry(1,low?8:12,8),mat(0x625e4f,.99));sack.position.set(x,.34,z);sack.scale.set(.32,.44,.28);root.add(sack);}
@@ -134,7 +142,7 @@ export function createMill({T,scene,rig,mode,getCamera,getAim,hasShovel,onCue=()
   for(const z of [-.45,.45]){ring(wheel,rotten,0,0,z,1.74,.105);ring(wheel,iron,0,0,z,1.88,.040);for(let i=0;i<8;i++){const a=i*Math.PI/4;block(wheel,beam,Math.sin(a)*.88,Math.cos(a)*.88,z,.14,1.76,.15,0,0,-a);}}
   cylinder(wheel,iron,0,0,0,.25,1.20,'z');cylinder(root,iron,-.65,1.78,-3.48,.11,2.8,'z');
   const intactPaddles=new T.Group();wheel.add(intactPaddles);
-  function paddle(i,m,parent=wheel){const a=i*Math.PI/6;const g=new T.Group();g.rotation.z=-a;parent.add(g);block(g,m,0,1.82,0,.36,.18,.94);block(g,beam,0,1.68,0,.09,.19,.94);return g;}
+  function paddle(i,m,parent=wheel){const a=i*Math.PI/6;const g=new T.Group();g.rotation.z=-a;parent.add(g);block(g,m,0,1.86,0,.36,.24,.94);block(g,beam,0,1.68,0,.09,.19,.94);return g;}
   for(let i=0;i<12;i++)if(i!==2&&i!==8)paddle(i,rotten,intactPaddles);
   const brokenPaddles=new T.Group();wheel.add(brokenPaddles);
   for(const i of [2,8]){const a=i*Math.PI/6;const g=new T.Group();g.rotation.z=-a;brokenPaddles.add(g);block(g,rotten,-.11,1.80,-.28,.14,.18,.32,0,.21,.20);block(g,rotten,.12,1.76,.26,.12,.12,.34,.15,0,-.35);}
@@ -173,7 +181,32 @@ export function createMill({T,scene,rig,mode,getCamera,getAim,hasShovel,onCue=()
   for(const y of [3.20,3.70,4.15])cylinder(root,iron,.71,y,-2.40,.075,.58,'y');
   cylinder(root,brass,-.60,4.15,-2.40,.085,2.68,'x');cylinder(root,brass,-1.83,3.89,-2.40,.085,.60,'y');
   for(const x of [-2.7,2.7])for(const z of [-2.2,2.2])staticBlock(beam,x,1.46,z,.19,2.70,.19);
-  for(const [m,arr] of batches){const mesh=new T.InstancedMesh(unit,m,arr.length);mesh.name='Mulino · struttura '+m.id;for(let i=0;i<arr.length;i++){mesh.setMatrixAt(i,arr[i].mx);mesh.setColorAt(i,new T.Color().setScalar(arr[i].tint));}mesh.computeBoundingSphere();mesh.receiveShadow=mode==='pc';root.add(mesh);}
+  const surfaces=[stone,mortar,rotten,beam,plank,iron,slate,moss,glass];
+  const shell=new T.Group();root.add(shell);
+  for(const [m,arr] of batches){const mesh=new T.InstancedMesh(unit,m,arr.length);mesh.name='Mulino · struttura '+m.id;for(let i=0;i<arr.length;i++){mesh.setMatrixAt(i,arr[i].mx);mesh.setColorAt(i,new T.Color().setScalar(arr[i].tint));}mesh.computeBoundingSphere();mesh.receiveShadow=mode==='pc';shell.add(mesh);}
+  // Blender 4.3 corner attributes: position and metric UV in mm, linear illumination in percent.
+  const detailed=new T.Group(), distant=new T.Group();root.add(detailed,distant);
+  detailed.visible=distant.visible=false;
+  for(const [x,y,z,w,h,d,m,tilt] of [[0,2.72,0,6.24,5.46,5.44,stone,0],[0,6.235,-1.55,6.9,.2,3.54,slate,-slope],[0,6.235,1.55,6.9,.2,3.54,slate,slope]])block(distant,m,x,y,z,w,h,d,tilt);
+  let ready=false;
+  const baked=import('./devlan-mulino-bake.mjs?v=238').then(async({default:packed})=>{
+    const stream=new Blob([Uint8Array.from(atob(packed),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const data=await new Response(stream).json();
+    for(const [id,arr] of Object.entries(data)){
+      const pos=[],uv=[],color=[],idx=[];let first=0;
+      for(let j=0;j<arr.length;){
+        if(arr[j]===null){for(let k=first+2;k<pos.length/3;k++)idx.push(first,k-1,k);first=pos.length/3;j++;continue;}
+        pos.push(arr[j]/1000,arr[j+1]/1000,arr[j+2]/1000);uv.push(arr[j+3]/1000,arr[j+4]/1000);
+        color.push(arr[j+5]/100,arr[j+6]/100,arr[j+7]/100);j+=8;
+      }
+      const geo=new T.BufferGeometry();geo.setIndex(idx);
+      for(const [key,values,size] of [['position',pos,3],['uv',uv,2],['color',color,3]])geo.setAttribute(key,new T.Float32BufferAttribute(values,size));
+      geo.computeVertexNormals();geo.computeBoundingSphere();
+      const source=surfaces[id],m=source.clone();source.millBake=m;m.vertexColors=true;m.needsUpdate=true;
+      const obj=new T.Mesh(geo,m);obj.name='DevLAN · Blender '+id;obj.receiveShadow=!low;detailed.add(obj);
+    }
+    ready=true;return true;
+  }).catch(e=>{console.warn('Mulino LOD fallback',e);return false;});
   // Consolidate rigid moving parts as well as static masonry. Each repairable
   // assembly stays separate so its visibility, picking and animation still work.
   function batchBlocks(group,deep=false){
@@ -188,7 +221,7 @@ export function createMill({T,scene,rig,mode,getCamera,getAim,hasShovel,onCue=()
   const droplets=new T.InstancedMesh(new T.SphereGeometry(.038,6,4),mat(0xa2c3c4,.38,.04,{transparent:true,opacity:.6}),low?22:42);root.add(droplets);droplets.visible=false;droplets.frustumCulled=false;
   const aimRay=new T.Raycaster(), aimBox=new T.Box3(), hitPoint=new T.Vector3(), world=new T.Vector3();
   function target(controller){
-    const {x,y,z}=rig.position;if(y<-.3||Math.hypot(x-MILL_ORIGIN.x,z-MILL_ORIGIN.z)>8)return null;
+    const {x,y,z}=rig.position;if(y<-.3||Math.hypot(x-MILL_ORIGIN.x,MILL_ORIGIN.z-z)>8)return null;
     const view=controller||getCamera();view.updateWorldMatrix(true,false);if(controller)aimRay.setFromXRController(view);else aimRay.setFromCamera(getAim(),view);
     const candidates=[],inside=millInside(x,z);
     function add(object,label,action,range=2.6,padding=.12){
@@ -209,7 +242,17 @@ export function createMill({T,scene,rig,mode,getCamera,getAim,hasShovel,onCue=()
     candidates.sort((a,b)=>a.d-b.d);return candidates[0]||null;
   }
   let phase=0, speed=0;
+  const props=root.children.filter(o=>![shell,detailed,distant,wheel,droplets].includes(o)).map(o=>[o,o.layers.mask]);
+  let level=-1;
   function update(time,dt){
+    const dist=Math.hypot(rig.position.x-MILL_ORIGIN.x,rig.position.z-MILL_ORIGIN.z);
+    const next=dist>(low?30:40)?2:dist>(low?13:19)?1:0;
+    distant.visible=next===2;detailed.visible=ready&&next===0;shell.visible=!distant.visible&&!detailed.visible;
+    if(next!==level){for(const [obj] of props){
+      if(obj===sign||obj===door||obj===sluice||obj===lever||obj===driftwood||obj.geometry?.type==='ShapeGeometry')continue;
+      obj.traverse(o=>{if(o.isMesh)o.layers.mask=next===0?1:0;});
+    }level=next;}
+
     const powered=millPowered(s);millAdvance(s,dt);speed=T.MathUtils.lerp(speed,powered?.58:0,1-Math.exp(-dt*1.3));phase+=dt*speed;
     wheel.rotation.z=phase;gearA.rotation.z=phase;repairedGear.rotation.z=-phase*.83/.58+.38;gearC.rotation.z=phase*.83/.43;
     gate.position.y=T.MathUtils.lerp(gate.position.y,s.sluiceOpen?1.12:0,1-Math.exp(-dt*1.5));handle.rotation.z=T.MathUtils.lerp(handle.rotation.z,s.sluiceOpen?.48:-.42,1-Math.exp(-dt*2));
@@ -229,5 +272,5 @@ export function createMill({T,scene,rig,mode,getCamera,getAim,hasShovel,onCue=()
     spareGear.visible=!s.gearFound;gearB.visible=!s.gearFixed;repairedGear.visible=s.gearFixed;shards.visible=!s.gearFixed;driftwood.visible=!s.cleared;
     gate.position.y=s.sluiceOpen?1.12:0;handle.rotation.z=s.sluiceOpen?.48:-.42;speed=0;phase=0;
   }
-  return {root,state:s,target,update,blocked:millBlocked,floor:millFloor,inside:millInside,snapshot:()=>({...s}),restore,canActivateTimeMachine:()=>millCanActivate(s),isTimeMachineEnabled:()=>s.activated};
+  return {root,baked,state:s,target,update,blocked:millBlocked,floor:millFloor,inside:millInside,snapshot:()=>({...s}),restore,canActivateTimeMachine:()=>millCanActivate(s),isTimeMachineEnabled:()=>s.activated};
 }

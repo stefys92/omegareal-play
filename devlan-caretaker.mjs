@@ -227,7 +227,7 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
   [11.2,10.8,22.4,1.8]
  ];
  // Both approaches share the gravel union but leave the bridge deck clear.
- paths.push([36.85,8.0,1.72,2.0],[36.85,-1.7,1.72,4.6],[40.20,9.86,2.85,1.55]);
+ paths.push([36.85,8.0,1.72,2.0],[36.85,-1.7,1.72,4.6],[39.24,-2.26,4.92,1.55]);
  const bounds=paths.map(([x,z,w,d])=>[x-w/2,x+w/2,z-d/2,z+d/2]);
  const voidRect=[1.18,3.12,-29.25,-23.1];
  const cuts=axis=>[...new Set([...bounds,voidRect].flatMap(rect=>rect.slice(axis,axis+2)).map(v=>Math.round(v*1000)/1000))].sort((a,b)=>a-b);
@@ -265,7 +265,7 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
  for(let i=0;i<count;i++){let x=31+rand()*23;const z=-20+rand()*61;if(Math.hypot(x-40,z-9)<3||Math.abs(x-34)<3.6&&Math.abs(z-25.7)<3.2||Math.abs(x-hx)<11.5&&Math.abs(z-hz)<9.5||Math.abs(z-24)<2.1&&x<43||Math.abs(x-40)<2&&z>21||Math.abs(z-33)<2)continue;const k=.75+rand()*.65,green=i%3!==0;const close=z>5&&z<32&&x<49;const bark=treeGeos[i%treeGeos.length],angle=rand()*6.28,baseY=-.06;
  if(!close||z<6.56||Math.abs(x-36.85)<1.9&&z<8.24)continue;
  if((x<32.88&&z>6&&z<26)||(x<39&&z>6&&z<11.1))x+=19;
- const millSite=Math.abs(x-44.75)<4.1&&Math.abs(z-9.2)<3.55;
+ const millSite=Math.abs(x-44.75)<4.1&&Math.abs(z+1.6)<3.55;
   if(!millSite)trees.push({x,z,k,angle,type:i%treeGeos.length,r:.45*k});
  const trunk=lightTrees&&(x>41||z<11||x<34)?bark.userData.lowGeometry:bark;
  if(!millSite)part(outside,trunk,staticBark,x,baseY,z,k,k,k,0,angle);
