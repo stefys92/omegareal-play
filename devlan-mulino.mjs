@@ -1,3 +1,5 @@
+import {loadCaretakerTexture} from './devlan-caretaker-quality.mjs?v=169';
+import {applyMaterialRelief} from './devlan-relief.mjs?v=120.2-facciata';
 // V237 · Mulino del custode. All measurements are in world metres.
 // The existing stream at (36.85, 3.8) flows towards +X. No water is duplicated.
 export const MILL_ORIGIN=Object.freeze({x:44.75,z:-1.60});
@@ -42,9 +44,28 @@ export function createMill({T,scene,rig,mode,getCamera,getAim,hasShovel,onCue=()
   const root=new T.Group();root.name='DevLAN · Mulino abbandonato';root.position.set(MILL_ORIGIN.x,0,MILL_ORIGIN.z);root.scale.z=-1;scene.add(root);
   const low=mode!=='pc', s=millState();let seed=4391;const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const mat=(color,roughness=.92,metalness=0,extra={})=>new T.MeshStandardMaterial({color,roughness,metalness,...extra});
-  const loader=new T.TextureLoader();
-  function surface(color,src,metalness=0,bump=.035){const m=mat(color,.89,metalness);loader.load('assets/devlan-materials/'+src,t=>{t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=low?2:6;m.map=t;m.bumpMap=t;m.bumpScale=bump;m.needsUpdate=true;const baked=m.millBake;if(baked){baked.map=baked.bumpMap=t;baked.bumpScale=bump;baked.needsUpdate=true;}},undefined,()=>{});return m;}
-  const stone=surface(0xe0dace,'pietra_muschio.webp',0,.055), mortar=mat(0x555952), rotten=surface(0xb59a78,'legno_vecchio.webp',0,.045), beam=surface(0x8c785f,'legno_vecchio.webp'), plank=surface(0x9a8159,'legno_vecchio.webp'), iron=surface(0x847267,'metallo_arrugginito.webp',.6,.03), brass=mat(0x9c7951,.51,.73), dark=mat(0x242829,.94), slate=mat(0x41494b,.94), moss=mat(0x414d32,.99), debrisMat=mat(0x635540), cleanWood=surface(0xa18b61,'legno_vecchio.webp'), glass=mat(0x52686a,.3,.2,{transparent:true,opacity:.32,side:T.DoubleSide}), glow=mat(0x33564b,.37,.45,{emissive:0x16352d,emissiveIntensity:.1});
+  // DevLAN texture cache. Data channels stay linear. Never use albedo as a bump map.
+  const profiles=new Map();
+  function surface(color,src,metalness=0,depth=.03){
+    const m=mat(color,metalness?.82:.97,metalness);
+    profiles.set(m,{src,depth});bind(m,m);return m;
+  }
+  function bind(source,m){
+    const profile=profiles.get(source);if(!profile)return;
+    const {src,depth}=profile;
+    const read=suffix=>new Promise(resolve=>loadCaretakerTexture(T,'assets/devlan-materials/'+src.replace('.',suffix+'.'),resolve,low?2:6,{data:!!suffix}));
+    const brassMap=src.endsWith('.png');
+    Promise.all([read(''),brassMap?null:read('-normal'),read('-rough')]).then(([color,normal,rough])=>{
+      if(!color)return;
+      m.map=color;m.normalMap=normal;m.roughnessMap=rough;
+      m.normalScale.setScalar(Math.min(.86,depth*16));
+      m.emissiveMap=color;
+      if(!low&&normal&&!metalSurface(m))applyMaterialRelief(m,{strength:depth*.26,chunks:T.ShaderChunk});
+      m.needsUpdate=true;
+    });
+  }
+  function metalSurface(m){return m.metalness>.3;}
+  const stone=surface(0xe0dace,'pietra_muschio.webp',0,.055), mortar=surface(0xb1aaa0,'muro_scrostato.webp'), rotten=surface(0xb59a78,'legno_vecchio.webp',0,.045), beam=surface(0xa58d73,'legno_porta_verticale.webp'), plank=surface(0xc9ac83,'pavimento_usurato.webp'), iron=surface(0x847267,'metallo_arrugginito.webp',.6,.03), brass=surface(0xffdfae,'ottone-brunito.png',.68), dark=mat(0x242829,.94), slate=surface(0x88868a,'tegole_v8.webp',0,.044), moss=mat(0x414d32,.99), debrisMat=mat(0x635540), cleanWood=surface(0xa18b61,'legno_vecchio.webp'), glass=mat(0x52686a,.3,.2,{transparent:true,opacity:.32,side:T.DoubleSide}), glow=mat(0x33564b,.37,.45,{emissive:0x16352d,emissiveIntensity:.1});
   const unit=new T.BoxGeometry(1,1,1), tmp=new T.Object3D();
   // Batch non-interactive blocks into InstancedMeshes, preserving single draw calls per material.
   const batches=new Map();
@@ -114,7 +135,7 @@ export function createMill({T,scene,rig,mode,getCamera,getAim,hasShovel,onCue=()
     c.fillStyle='#c8ad76';c.textAlign='center';c.font='bold 43px Georgia';c.fillText(en?'THE OLD MILL':'IL VECCHIO MULINO',256,78);c.font='29px Georgia';c.fillText(en?'Chronometric works':'Officina cronomeccanica',256,140);signTexture.needsUpdate=true;}
   drawSign();window.addEventListener('villa-language',drawSign);
   const sign=new T.Mesh(new T.PlaneGeometry(1.48,.555),mat(0xffffff,.88,0,{map:signTexture}));sign.position.set(-W-.173,2.52,.66);sign.rotation.y=-Math.PI/2;sign.scale.x=-1;root.add(sign);
-  const lime=mat(0x958975,.97),amber=mat(0xa06632,.5,.1,{emissive:0xff9a42,emissiveIntensity:.68});
+  const lime=surface(0xd8c8ab,'intonaco_umido.webp',0,.035),amber=mat(0xa06632,.5,.1,{emissive:0xff9a42,emissiveIntensity:.68});
   // Walkable loft and open stairwell, no invisible floor over the steps.
   for(let i=0;i<17;i++)staticBlock(rotten,-2.93+i*.25,2.77,0,.24,.14,5.17,0,0,0,.8+random()*.25);
   for(let i=0;i<7;i++)staticBlock(rotten,1.32+i*.25,2.77,-2.08,.24,.14,1.04,0,0,0,.82+random()*.18);
@@ -149,7 +170,8 @@ export function createMill({T,scene,rig,mode,getCamera,getAim,hasShovel,onCue=()
   }
   // Bench, old grain sacks, grindstone and scattered broken boards.
   staticBlock(beam,-2.58,.82,1.98,.76,.14,1.27);for(const a of [-2.86,-2.28])for(const b of [1.50,2.46])staticBlock(beam,a,.40,b,.11,.78,.11);
-  for(let i=0;i<5;i++){let x=-2.55+random()*.34,z=-.95+random()*.76;const sack=new T.Mesh(new T.SphereGeometry(1,low?8:12,8),mat(0x625e4f,.99));sack.position.set(x,.34,z);sack.scale.set(.32,.44,.28);root.add(sack);}
+  const sackCloth=surface(0xb7aa8d,'lino_trama_v8.webp',0,.012);
+  for(let i=0;i<5;i++){let x=-2.55+random()*.34,z=-.95+random()*.76;const sack=new T.Mesh(new T.SphereGeometry(1,low?8:12,8),sackCloth);sack.position.set(x,.34,z);sack.scale.set(.32,.44,.28);root.add(sack);}
   cylinder(root,stone,-.46,.33,-2.06,1.05,.34,'y');cylinder(root,stone,-.46,.64,-2.06,.87,.27,'y');cylinder(root,iron,-.46,.82,-2.06,.13,.16,'y');
   for(let i=0;i<8;i++){const x=-1.7+random()*2.9,z=.15+random()*1.7;staticBlock(rotten,x,.143,z,.17,.035,.40+random()*.65,0,random()*2.8,0,.65+random()*.25);}
   // Wheel plane XY; water at y=-.145. Radius 1.95m and axle pointing into the mill.
@@ -285,7 +307,7 @@ export function createMill({T,scene,rig,mode,getCamera,getAim,hasShovel,onCue=()
   cylinder(facade,iron,-.65,1.78,-5.52,.21,.76);
   cylinder(facade,brass,-.65,1.78,-5.94,.13,.1);
   for(const [m,c] of [[stone,0x444342],[rotten,0x493a2b],[beam,0x332b24],[plank,0x524331],[iron,0x393b3b],[slate,0x30363c],[lime,0x49453d],[mortar,0x343434]]){
-    m.emissive.setHex(c);m.emissiveIntensity=.83;
+    m.emissive.setHex(c);m.emissiveIntensity=1.48;
   }
   const surfaces=[stone,mortar,rotten,beam,plank,iron,slate,moss,glass,lime,amber,dark];
   const shell=new T.Group();root.add(shell);
@@ -303,13 +325,14 @@ export function createMill({T,scene,rig,mode,getCamera,getAim,hasShovel,onCue=()
       const pos=[],uv=[],color=[],idx=[];let first=0;
       for(let j=0;j<arr.length;){
         if(arr[j]===null){for(let k=first+2;k<pos.length/3;k++)idx.push(first,k-1,k);first=pos.length/3;j++;continue;}
-        pos.push(arr[j]/1000,arr[j+1]/1000,arr[j+2]/1000);uv.push(arr[j+3]/1000,arr[j+4]/1000);
+        pos.push(arr[j]/1000,arr[j+1]/1000,arr[j+2]/1000);const tile=[1.36,2.4,1.4,1.8,1.52,.68,1.75,1,1,3.8][id]||1;
+        uv.push(arr[j+3]/(1000*tile),arr[j+4]/(1000*tile));
         color.push(arr[j+5]/100,arr[j+6]/100,arr[j+7]/100);j+=8;
       }
       const geo=new T.BufferGeometry();geo.setIndex(idx);
       for(const [key,values,size] of [['position',pos,3],['uv',uv,2],['color',color,3]])geo.setAttribute(key,new T.Float32BufferAttribute(values,size));
       geo.computeVertexNormals();geo.computeBoundingSphere();
-      const source=surfaces[id],m=source.clone();source.millBake=m;m.vertexColors=true;
+      const source=surfaces[id],m=source.clone();m.vertexColors=true;
       // Preserve baked lamp spill in the unlit portions of the DevLAN grid.
       const light=new T.Float32BufferAttribute(color.map((v,i)=>Math.max(0,v-.58)*[.18,.136,.096][i%3]),3);
       geo.setAttribute('millLight',light);
@@ -317,6 +340,8 @@ export function createMill({T,scene,rig,mode,getCamera,getAim,hasShovel,onCue=()
         shader.vertexShader='attribute vec3 millLight; varying vec3 vMillLight;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvMillLight=millLight;');
         shader.fragmentShader='varying vec3 vMillLight;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vMillLight;');
       };m.needsUpdate=true;
+      m.customProgramCacheKey=()=> 'mill-baked-241-'+id;
+      bind(source,m);
       const obj=new T.Mesh(geo,m);obj.name='DevLAN · Blender '+id;obj.receiveShadow=!low;detailed.add(obj);
     }
     ready=true;return true;
