@@ -4,7 +4,7 @@ import {applyMaterialRelief} from './devlan-relief.mjs?v=120.2-facciata';
 // The existing stream at (36.85, 3.8) flows towards +X. No water is duplicated.
 export const MILL_ORIGIN=Object.freeze({x:44.75,z:-1.60});
 export const MILL_LEVEL=2.85;
-const P=.22, W=3.12, D=2.72, STAIR_X=1.99, STAIR_W=1.90, STAIR_BOTTOM=1.56, STAIR_TOP=-1.56;
+const P=.22, W=3.12, D=2.72, STAIR_X=1.99, STAIR_W=1.90, STAIR_BOTTOM=1.352, STAIR_TOP=-1.352;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const xy=(x,z)=>[x-MILL_ORIGIN.x,MILL_ORIGIN.z-z];
 const inStair=(x,z)=>Math.abs(x-STAIR_X)<STAIR_W/2&&z>=STAIR_TOP&&z<=STAIR_BOTTOM;
@@ -26,12 +26,12 @@ export function millBlocked(x,z,y){
   if(Math.abs(Math.abs(a)-W)<.17+P&&Math.abs(b)<D+.18&&!(a<0&&door&&y<.60))return true;
   if(Math.abs(Math.abs(b)-D)<.18+P&&Math.abs(a)<W+.18)return true;
   // Single central banister. Flat landings give room to turn in either direction.
-  if(Math.abs(b)<1.69&&Math.abs(a-1.04)<.22)return true;
+  if(Math.abs(b)<1.48&&a>.81&&a<1.285)return true;
   if(a>=1.04&&a<2.96){
     
 
-    if(y<1.38&&b< -1.46&&b> -2.55)return true;
-    if(y>1.38&&b>1.46&&b<2.55)return true;
+    if(y<1.38&&b< -1.31&&b> -2.55)return true;
+    if(y>1.38&&b>1.31&&b<2.55)return true;
   }
   // Mechanical equipment, bench and console: solid on their respective floors.
   if(y<1.6&&((Math.abs(a+.48)<1.50&&b< -1.12&&b> -2.55)||(a< -1.91&&a> -2.95&&b>1.20&&b<2.50)))return true;
@@ -91,7 +91,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   for(const [a,b] of [[-2.72,-.26],[1.58,2.72]])staticBlock(ashlar,-3.12,2.77,(a+b)/2,.29,5.55,b-a);
   staticBlock(lime,-3.12,4,.66,.29,3.2,1.84);
   staticBlock(plank,-.9,2.78,0,4.25,.14,5.3);
-  for(let i=0;i<15;i++)staticBlock(plank,1.99,.25+i*.182,1.456-i*.208,1.90,.105,.215);
+  for(let i=0;i<13;i++)staticBlock(plank,1.93,.28+i*.21,1.248-i*.208,1.78,.105,.215);
   const door=new T.Group();door.position.set(-W-.08,.13,1.50);door.rotation.y=1.52;root.add(door);
   for(let i=0;i<7;i++)block(door,rotten,0,1.0,-(i+.5)*.235,.11,2.0,.227);
   for(const y of [.35,1.65])block(door,iron,.076,y,-.82,.035,.075,1.65);
@@ -99,9 +99,9 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   const signTexture=new T.CanvasTexture(signCanvas);signTexture.colorSpace=T.SRGBColorSpace;
   function drawSign(){const c=signCanvas.getContext('2d');const en=document.documentElement.lang==='en';
     c.fillStyle='#33271e';c.fillRect(0,0,512,192);c.strokeStyle='#9f8050';c.lineWidth=7;c.strokeRect(12,12,488,168);
-    c.fillStyle='#c8ad76';c.textAlign='center';c.font='bold 43px Georgia';c.fillText(en?'THE OLD MILL':'IL VECCHIO MULINO',256,78);c.font='29px Georgia';c.fillText(en?'Chronometric works':'Officina cronomeccanica',256,140);signTexture.needsUpdate=true;}
+    c.fillStyle='#c8ad76';c.textAlign='center';c.font='bold 43px Georgia';c.fillText(en?'THE OLD MILL':'IL VECCHIO MULINO',256,78,465);c.font='29px Georgia';c.fillText(en?'Chronometric works':'Officina cronomeccanica',256,140,455);signTexture.needsUpdate=true;}
   drawSign();window.addEventListener('villa-language',drawSign);
-  const sign=new T.Mesh(new T.PlaneGeometry(1.48,.555),mat(0xffffff,.88,0,{map:signTexture}));sign.position.set(-W-.173,2.52,.66);sign.rotation.y=-Math.PI/2;sign.scale.x=-1;root.add(sign);
+  const sign=new T.Mesh(new T.PlaneGeometry(1.48,.555),mat(0xffffff,.88,0,{map:signTexture}));sign.position.set(-W-.352,2.83,.66);sign.rotation.y=-Math.PI/2;sign.scale.x=-1;root.add(sign);
   // Wheel plane XY; water at y=-.145. Radius 1.95m and axle pointing into the mill.
   const wheel=new T.Group();wheel.name='Ruota a pale del ruscello';wheel.position.set(-.65,1.78,-4.76);root.add(wheel);
   for(const z of [-.45,.45]){ring(wheel,rotten,0,0,z,1.74,.105);ring(wheel,iron,0,0,z,1.88,.040);for(let i=0;i<8;i++){const a=i*Math.PI/4;block(wheel,beam,Math.sin(a)*.88,Math.cos(a)*.88,z,.14,1.76,.15,0,0,-a);}}
@@ -138,6 +138,13 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   block(regulator,beam,0,.52,0,1.52,1.03,.86);block(regulator,iron,0,1.06,0,1.61,.12,.95);block(regulator,brass,0,1.32,-.05,1.32,.42,.64);
   const dial=new T.Group();dial.position.set(0,1.48,.30);regulator.add(dial);cylinder(dial,brass,0,0,0,.41,.13,'z');cylinder(dial,dark,0,0,.075,.35,.035,'z');ring(dial,brass,0,0,.105,.35,.022);
   for(let i=0;i<12;i++){const a=i*Math.PI/6;block(dial,brass,Math.sin(a)*.295,Math.cos(a)*.295,.105,.026,.07,.02,0,0,-a);}
+  for(let i=0;i<60;i++)if(i%5){
+    const a=i*Math.PI/30;block(dial,brass,Math.sin(a)*.316,Math.cos(a)*.316,.099,.006,.025,.009,0,0,-a);
+  }
+  ring(dial,brass,0,0,.098,.246,.004);
+  for(let i=0;i<8;i++){
+    const a=(i+.5)*Math.PI/4;cylinder(dial,iron,.382*Math.sin(a),.382*Math.cos(a),.069,.013,.017,'z',6);
+  }
   const needle=new T.Group();dial.add(needle);block(needle,brass,0,.12,.14,.022,.26,.035);cylinder(dial,brass,0,0,.16,.055,.05,'z');
   const powerLamp=new T.Mesh(new T.SphereGeometry(.10,12,8),glow);powerLamp.position.set(.51,1.39,.33);regulator.add(powerLamp);
   const switcher=new T.Group();switcher.position.set(.47,1.10,.34);regulator.add(switcher);block(switcher,iron,0,0,0,.22,.17,.12);block(switcher,brass,0,.16,.05,.05,.29,.05,.50,0,0);block(switcher,rotten,0,.28,.13,.19,.07,.07);
@@ -160,17 +167,32 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   detailed.visible=distant.visible=false;
   for(const [x,y,z,w,h,d,m,tilt] of [[0,2.72,0,6.24,5.46,5.44,stone,0],[0,6.235,-1.55,6.9,.2,3.54,slate,-slope],[0,6.235,1.55,6.9,.2,3.54,slate,slope]])block(distant,m,x,y,z,w,h,d,tilt);
   const lamps=new T.Group();detailed.add(lamps);
+  const fires=[];let flameTime=0;
   if(lanternAsset){
+    const waxFire=new T.LatheGeometry([[0,0],[.014,.009],[.019,.026],[.014,.049],[.007,.066],[0,.094]].map(([r,h])=>new T.Vector2(r,h)),12);
+    const fireMat=new T.MeshBasicMaterial({color:0xffac41,transparent:true,opacity:.76,depthWrite:false,toneMapped:false,blending:T.AdditiveBlending});
+    const heartMat=new T.MeshBasicMaterial({color:0xfff3bd,toneMapped:false});
+    const haloData=new Uint8Array(64*64*4);
+    for(let i=0;i<4096;i++){
+      const d=Math.hypot(i%64-31.5,(i>>6)-31.5)/32;
+      haloData.set([255,158,59,Math.round(165*Math.max(0,1-d)**3)],i*4);
+    }
+    const haloMap=new T.DataTexture(haloData,64,64);haloMap.needsUpdate=true;haloMap.magFilter=T.LinearFilter;
+    const haloMat=new T.SpriteMaterial({map:haloMap,transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false});
     const model=lanternAsset.clone(true),bounds=new T.Box3().setFromObject(model);
     const scale=.48/bounds.getSize(new T.Vector3()).y;
     model.scale.multiplyScalar(scale);model.position.sub(bounds.getCenter(new T.Vector3()).multiplyScalar(scale));
-    for(const xyz of [[-1.85,2.18,-1.03],[-.49,2.18,1.76],[2.67,3.8,-1.04],[-1.39,4.92,-1.22],[.22,4.97,1.58],[-3.64,2.55,-.58],[2.11,3.04,-3.32]]){
+    for(const xyz of [[-1.6,2.28,-.48],[-.62,2.28,1.55],[2.65,4.87,-1.04],[-1.39,4.92,-1.22],[.22,4.97,1.58],[-3.64,2.55,-.58],[2.11,3.04,-3.32]]){
       const holder=new T.Group();holder.position.set(...xyz);lamps.add(holder);holder.add(model.clone(true));
-      const flame=new T.Mesh(new T.SphereGeometry(.023,8,6),amber);flame.scale.y=2.3;holder.add(flame);
+      const flame=new T.Mesh(waxFire,fireMat);flame.name='Fiamma';flame.position.y=-.042;holder.add(flame);
+      const heart=new T.Mesh(waxFire,heartMat);heart.scale.set(.62,.67,.62);flame.add(heart);
+      const halo=new T.Sprite(haloMat);halo.position.y=.044;flame.add(halo);
+      const light=new T.PointLight(0xffad59,0,3.45,2);holder.add(light);
+      fires.push({flame,light,halo,phase:fires.length*4.73});
     }
   }
   let ready=false;
-  const baked=import('./devlan-mulino-bake.mjs?v=243').then(async({default:packed})=>{
+  const baked=import('./devlan-mulino-bake.mjs?v=244').then(async({default:packed})=>{
     const stream=new Blob([Uint8Array.from(atob(packed),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'));
     const data=await new Response(stream).json();
     for(const [id,arr] of Object.entries(data)){
@@ -192,7 +214,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
         shader.vertexShader='attribute vec3 millLight; varying vec3 vMillLight;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvMillLight=millLight;');
         shader.fragmentShader='varying vec3 vMillLight;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vMillLight;');
       };m.needsUpdate=true;
-      m.customProgramCacheKey=()=> 'mill-baked-243-'+id;
+      m.customProgramCacheKey=()=> 'mill-baked-244-'+id;
       bind(source,m);
       const obj=new T.Mesh(geo,m);obj.name='DevLAN · Blender '+id;obj.receiveShadow=!low;const parent=({16:gearA,17:gearB,18:repairedGear,19:gearC,21:sparePaddles,22:sparePaddles})[id]||detailed;
       parent.add(obj);if(id==='18')spareGear.add(obj.clone());
@@ -239,6 +261,16 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   function update(time,dt){
     const dist=Math.hypot(rig.position.x-MILL_ORIGIN.x,rig.position.z-MILL_ORIGIN.z);
     const next=dist>(low?30:40)?2:dist>(low?13:19)?1:0;
+    flameTime+=Math.min(.08,dt);
+    for(const {flame,light,halo,phase} of fires){
+      if(next!==0){light.intensity=0;continue;}
+      const t=flameTime+phase,f=.55*Math.sin(8.7*t)+.28*Math.sin(17.2*t)+.17*Math.sin(31.3*t);
+      flame.scale.set(1-.06*f,1+.17*f,1-.06*f);
+      flame.rotation.z=.115*Math.sin(5.3*t)+.069*f;
+      flame.rotation.x=.066*Math.cos(8.1*t);
+      halo.scale.setScalar(.59+.045*f);
+      light.intensity=(1.68+.105*f)*clamp((11-dist)/4,0,1);
+    }
     lamps.visible=next===0;distant.visible=next===2;detailed.visible=ready&&next!==2;shell.visible=!distant.visible&&!detailed.visible;
     if(next!==level){for(const [obj] of props){
       if(obj===sign||obj===door||obj===sluice||obj===lever||obj===driftwood||obj.geometry?.type==='ShapeGeometry')continue;
