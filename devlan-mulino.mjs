@@ -2,7 +2,7 @@
 // The existing stream at (36.85, 3.8) flows towards +X. No water is duplicated.
 export const MILL_ORIGIN=Object.freeze({x:44.75,z:-1.60});
 export const MILL_LEVEL=2.85;
-const P=.22, W=3.12, D=2.72, STAIR_X=2.15, STAIR_W=1.14, STAIR_BOTTOM=1.95, STAIR_TOP=-1.65;
+const P=.22, W=3.12, D=2.72, STAIR_X=2.10, STAIR_W=1.68, STAIR_BOTTOM=1.56, STAIR_TOP=-1.56;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const xy=(x,z)=>[x-MILL_ORIGIN.x,MILL_ORIGIN.z-z];
 const inStair=(x,z)=>Math.abs(x-STAIR_X)<STAIR_W/2&&z>=STAIR_TOP&&z<=STAIR_BOTTOM;
@@ -11,7 +11,7 @@ export const millInside=(x,z)=>inRoom(...xy(x,z));
 export function millFloor(x,z,y,base){
   const [a,b]=xy(x,z);if(!inRoom(a,b)) return base;
   if(inStair(a,b))return .12+(MILL_LEVEL-.12)*clamp((STAIR_BOTTOM-b)/(STAIR_BOTTOM-STAIR_TOP),0,1);
-  return y>2.42?MILL_LEVEL:.12;
+  return y>1.55?MILL_LEVEL:.12;
 }
 export function millState(){return {paddleFound:false,paddleFixed:false,gearFound:false,gearFixed:false,cleared:false,sluiceOpen:false,charge:0,activated:false};}
 export function millPowered(s){return s.paddleFixed&&s.gearFixed&&s.cleared&&s.sluiceOpen;}
@@ -20,19 +20,20 @@ export function millAdvance(s,dt){s.charge=clamp(s.charge+(millPowered(s)?Math.m
 // Wall/stair/rail collision, with the doorway facing the existing bridge path.
 export function millBlocked(x,z,y){
   const [a,b]=xy(x,z);if(y<-.3)return false;
-  const door=Math.abs(b-.66)<.80-P;
+  const door=Math.abs(b-.66)<.90-P;
   if(Math.abs(Math.abs(a)-W)<.17+P&&Math.abs(b)<D+.18&&!(a<0&&door&&y<.60))return true;
   if(Math.abs(Math.abs(b)-D)<.18+P&&Math.abs(a)<W+.18)return true;
-  // The stair can only be entered from its bottom or upper landing; no teleport via the sides.
-  if(b>STAIR_TOP+.10&&b<STAIR_BOTTOM-.10&&Math.abs(Math.abs(a-STAIR_X)-STAIR_W/2)<P+.045){
-    const ramp=.12+(MILL_LEVEL-.12)*clamp((STAIR_BOTTOM-b)/(STAIR_BOTTOM-STAIR_TOP),0,1);
-    if(y>2.30||ramp>y+.42)return true;
+  // Single central banister. Flat landings give room to turn in either direction.
+  if(Math.abs(b)<1.64&&Math.abs(a-1.26)<.16)return true;
+  if(a>=1.26&&a<2.96){
+    
+
+    if(y<1.38&&b< -1.46&&b> -2.55)return true;
+    if(y>1.38&&b>1.46&&b<2.55)return true;
   }
-  if(y<2.2&&Math.abs(a-STAIR_X)<STAIR_W/2+P&&Math.abs(b-STAIR_TOP)<.13&&y<2.2)return true;
-  if(y>2.37&&a>STAIR_X-STAIR_W/2&&b>STAIR_BOTTOM-.18&&b<STAIR_BOTTOM+.22)return true;
-  if(y>2.35&&a>STAIR_X-STAIR_W/2&&b>STAIR_TOP+.18&&b<STAIR_BOTTOM&&Math.abs(y-(.12+(MILL_LEVEL-.12)*clamp((STAIR_BOTTOM-b)/(STAIR_BOTTOM-STAIR_TOP),0,1)))>.55)return true;
   // Mechanical equipment, bench and console: solid on their respective floors.
   if(y<1.6&&((Math.abs(a+.48)<1.50&&b< -1.65&&b> -2.55)||(a< -2.12&&a> -2.95&&b>1.40&&b<2.50)))return true;
+  if(y>2.35&&a< -1.94&&a> -3&&b>.02&&b<1.61)return true;
   if(y>2.35&&a<-.82&&a> -2.95&&b< -1.38&&b> -2.55)return true;
   return false;
 }
@@ -113,18 +114,32 @@ export function createMill({T,scene,rig,mode,getCamera,getAim,hasShovel,onCue=()
     c.fillStyle='#c8ad76';c.textAlign='center';c.font='bold 43px Georgia';c.fillText(en?'THE OLD MILL':'IL VECCHIO MULINO',256,78);c.font='29px Georgia';c.fillText(en?'Chronometric works':'Officina cronomeccanica',256,140);signTexture.needsUpdate=true;}
   drawSign();window.addEventListener('villa-language',drawSign);
   const sign=new T.Mesh(new T.PlaneGeometry(1.48,.555),mat(0xffffff,.88,0,{map:signTexture}));sign.position.set(-W-.173,2.52,.66);sign.rotation.y=-Math.PI/2;sign.scale.x=-1;root.add(sign);
+  const lime=mat(0x958975,.97),amber=mat(0xa06632,.5,.1,{emissive:0xff9a42,emissiveIntensity:.68});
   // Walkable loft and open stairwell, no invisible floor over the steps.
-  for(let i=0;i<18;i++)staticBlock(rotten,-2.93+i*.25,2.77,0,.24,.14,5.17,0,0,0,.8+random()*.25);
-  for(let i=0;i<6;i++)staticBlock(rotten,1.59+i*.25,2.77,-2.17,.24,.14,.95,0,0,0,.82+random()*.18);
+  for(let i=0;i<17;i++)staticBlock(rotten,-2.93+i*.25,2.77,0,.24,.14,5.17,0,0,0,.8+random()*.25);
+  for(let i=0;i<7;i++)staticBlock(rotten,1.32+i*.25,2.77,-2.08,.24,.14,1.04,0,0,0,.82+random()*.18);
   for(let i=0;i<15;i++){
     const z=STAIR_BOTTOM-(i+.5)*(STAIR_BOTTOM-STAIR_TOP)/15,y=.12+(i+1)*(MILL_LEVEL-.12)/15;
     staticBlock(plank,STAIR_X,y-.045,z,STAIR_W,.09,(STAIR_BOTTOM-STAIR_TOP)/15+.025,0,0,0,.78+random()*.22);
   }
   const rise=MILL_LEVEL-.12,run=STAIR_BOTTOM-STAIR_TOP,stairAngle=Math.atan2(rise,run);
-  for(const x of [STAIR_X-.53,STAIR_X+.53])staticBlock(beam,x,.12+rise/2-.14,(STAIR_BOTTOM+STAIR_TOP)/2,.14,.22,Math.hypot(rise,run),stairAngle,0,0);
-  for(let i=0;i<5;i++){const z=STAIR_TOP+.35+i*.78;staticBlock(beam,1.48,3.32,z,.11,.95,.11);}
-  staticBlock(beam,1.48,3.77,.25,.13,.12,3.75);staticBlock(beam,1.48,3.28,.25,.10,.07,3.75);
-  staticBlock(rotten,2.18,2.77,2.29,1.39,.14,.56);
+  for(const x of [STAIR_X-.74,STAIR_X+.74])staticBlock(beam,x,.12+rise/2-.14,(STAIR_BOTTOM+STAIR_TOP)/2,.14,.22,Math.hypot(rise,run),stairAngle,0,0);
+  // Railing, continuous oak nosing, landing and wall lights.
+  staticBlock(rotten,2.09,2.77,2.07,1.82,.14,1.02);
+  for(let i=0;i<=8;i++){
+    const z=-1.5+i*.375;
+    staticBlock(beam,1.26,3.31,z,.075,.94,.075);
+    staticBlock(rotten,1.26,.55+rise*(1-i/8),z,.07,.87,.07);
+  }
+  staticBlock(beam,1.26,3.79,0,.105,.10,3.11);
+  staticBlock(beam,1.26,2.85,0,.12,.15,3.11);
+  staticBlock(plank,1.26,1.02+rise/2,0,.105,.09,Math.hypot(run,rise),stairAngle);
+  for(let i=0;i<15;i++)staticBlock(plank,2.1,.12+(i+1)*rise/15,1.55-i*run/15,1.61,.024,.044,0,0,0,1.55);
+  for(const [z,y] of [[1.14,1.68],[-.93,3.62]]){
+    staticBlock(iron,2.85,y,z,.16,.51,.28);
+    staticBlock(amber,2.73,y,z,.15,.32,.19);
+    for(const k of [-1,1])staticBlock(iron,2.73,y+.18*k,z,.24,.052,.25);
+  }
   for(const x of [-2.84,.12])for(const y of [2.05,4.92]){
     const z=x<0?-1.12:2.41;
     staticBlock(iron,x,y+.18,z,.24,.055,.24);
@@ -180,9 +195,43 @@ export function createMill({T,scene,rig,mode,getCamera,getAim,hasShovel,onCue=()
   // Closed belt-and-pipe route up to the regulator, giving the coupling a physical origin.
   for(const y of [3.20,3.70,4.15])cylinder(root,iron,.71,y,-2.40,.075,.58,'y');
   cylinder(root,brass,-.60,4.15,-2.40,.085,2.68,'x');cylinder(root,brass,-1.83,3.89,-2.40,.085,.60,'y');
-  for(const x of [-2.7,2.7])for(const z of [-2.2,2.2])staticBlock(beam,x,1.46,z,.19,2.70,.19);
+  for(const x of [-2.7])for(const z of [-2.2,2.2])staticBlock(beam,x,1.46,z,.19,2.70,.19);
+  // Millwright's workshop. Keep the centre and the stair landings free.
+  for(let j=0;j<20;j++)for(let i=0;i<16;i++)
+    staticBlock(stone,-2.84+i*.38,.112,-2.44+j*.255,.372,.026,.249,0,0,0,.68+random()*.44);
+  for(const x of [-2.09,-.77,.57]){
+    staticBlock(beam,x,2.57,0,.15,.19,5.08);
+    staticBlock(beam,x,5.21,0,.17,.22,5.10);
+    for(const d of [-1,1])staticBlock(rotten,x,4.87,d*2.15,.13,.14,1.04,-d*.72);
+  }
+  // Instrument cabinet with brass pulls, ledgers and a wall of spare tools.
+  for(const y of [2.96,3.53,4.13,4.73])staticBlock(rotten,-1.23,y,2.27,2.1,.08,.42);
+  for(const x of [-2.23,-1.23,-.23])staticBlock(beam,x,3.84,2.27,.09,1.88,.43);
+  for(let i=0;i<6;i++){
+    const x=-2.05+i*.327;
+    staticBlock(plank,x,3.24,2.23,.298,.46,.39);
+    staticBlock(iron,x,3.25,2.0,.085,.064,.076);
+  }
+  for(let i=0;i<12;i++){
+    const h=.29+random()*.18;
+    staticBlock([rotten,moss,plank][i%3],-2.09+i*.15,3.58+h/2,2.26,.126,h,.31,0,0,.025);
+  }
+  for(let i=0;i<5;i++){
+    const x=-2.09+i*.39;
+    staticBlock(plank,x,1.72,2.39,.047,.55,.055);
+    staticBlock(iron,x,1.98,2.36,.21,.103,.08);
+  }
+  staticBlock(beam,-1.31,1.86,2.46,2.09,.11,.08);
+  for(const y of [.42,1.04,2.43])staticBlock(beam,-.54,y,-2.46,2.95,.16,.18);
+  for(const x of [-1.76,1.02])staticBlock(beam,x,1.3,-2.43,.17,2.38,.22);
+  for(const x of [-1.66,-.32])for(const y of [2.27,4.64]){
+    const z=x< -1?-1.26:1.55;
+    staticBlock(iron,x,(y+(y>3?5.19:2.56))/2,z,.031,(y>3?5.19:2.56)-y,.031);
+    staticBlock(amber,x,y,z,.165,.29,.165);
+    for(const k of [-1,1])staticBlock(iron,x,y+.16*k,z,.25,.046,.25);
+  }
   // River elevation and eastern gable. The mill race passes under the outer bearing.
-  const lime=mat(0x958975,.97),amber=mat(0xa06632,.5,.1,{emissive:0xff9a42,emissiveIntensity:.68});
+
   const facade=new T.Group(); root.add(facade);
   function wall(e,m,u,y,out,w,h,d,angle=0){
     if(e)staticBlock(m,W+out,y,u,d,h,w,-angle,0,0);
@@ -247,7 +296,7 @@ export function createMill({T,scene,rig,mode,getCamera,getAim,hasShovel,onCue=()
   detailed.visible=distant.visible=false;
   for(const [x,y,z,w,h,d,m,tilt] of [[0,2.72,0,6.24,5.46,5.44,stone,0],[0,6.235,-1.55,6.9,.2,3.54,slate,-slope],[0,6.235,1.55,6.9,.2,3.54,slate,slope]])block(distant,m,x,y,z,w,h,d,tilt);
   let ready=false;
-  const baked=import('./devlan-mulino-bake.mjs?v=239').then(async({default:packed})=>{
+  const baked=import('./devlan-mulino-bake.mjs?v=240').then(async({default:packed})=>{
     const stream=new Blob([Uint8Array.from(atob(packed),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'));
     const data=await new Response(stream).json();
     for(const [id,arr] of Object.entries(data)){
@@ -260,7 +309,14 @@ export function createMill({T,scene,rig,mode,getCamera,getAim,hasShovel,onCue=()
       const geo=new T.BufferGeometry();geo.setIndex(idx);
       for(const [key,values,size] of [['position',pos,3],['uv',uv,2],['color',color,3]])geo.setAttribute(key,new T.Float32BufferAttribute(values,size));
       geo.computeVertexNormals();geo.computeBoundingSphere();
-      const source=surfaces[id],m=source.clone();source.millBake=m;m.vertexColors=true;m.needsUpdate=true;
+      const source=surfaces[id],m=source.clone();source.millBake=m;m.vertexColors=true;
+      // Preserve baked lamp spill in the unlit portions of the DevLAN grid.
+      const light=new T.Float32BufferAttribute(color.map((v,i)=>Math.max(0,v-.58)*[.18,.136,.096][i%3]),3);
+      geo.setAttribute('millLight',light);
+      m.onBeforeCompile=shader=>{
+        shader.vertexShader='attribute vec3 millLight; varying vec3 vMillLight;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvMillLight=millLight;');
+        shader.fragmentShader='varying vec3 vMillLight;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vMillLight;');
+      };m.needsUpdate=true;
       const obj=new T.Mesh(geo,m);obj.name='DevLAN · Blender '+id;obj.receiveShadow=!low;detailed.add(obj);
     }
     ready=true;return true;
@@ -330,5 +386,10 @@ export function createMill({T,scene,rig,mode,getCamera,getAim,hasShovel,onCue=()
     spareGear.visible=!s.gearFound;gearB.visible=!s.gearFixed;repairedGear.visible=s.gearFixed;shards.visible=!s.gearFixed;driftwood.visible=!s.cleared;
     gate.position.y=s.sluiceOpen?1.12:0;handle.rotation.z=s.sluiceOpen?.48:-.42;speed=0;phase=0;
   }
-  return {root,baked,state:s,target,update,blocked:millBlocked,floor:millFloor,inside:millInside,snapshot:()=>({...s}),restore,canActivateTimeMachine:()=>millCanActivate(s),isTimeMachineEnabled:()=>s.activated};
+  function recover(){
+    const p=rig.position;
+    if(p.y<-.3||Math.abs(p.x-MILL_ORIGIN.x)>W+.39||Math.abs(p.z-MILL_ORIGIN.z)>D+.4||!millBlocked(p.x,p.z,p.y))return;
+    p.set(MILL_ORIGIN.x-.55,p.y>1.55?MILL_LEVEL:.12,MILL_ORIGIN.z);
+  }
+  return {root,baked,recover,state:s,target,update,blocked:millBlocked,floor:millFloor,inside:millInside,snapshot:()=>({...s}),restore,canActivateTimeMachine:()=>millCanActivate(s),isTimeMachineEnabled:()=>s.activated};
 }
