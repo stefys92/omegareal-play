@@ -1,0 +1,233 @@
+// V237 · Mulino del custode. All measurements are in world metres.
+// The existing stream at (36.85, 3.8) flows towards +X. No water is duplicated.
+export const MILL_ORIGIN=Object.freeze({x:44.75,z:9.20});
+export const MILL_LEVEL=2.85;
+const P=.22, W=3.12, D=2.72, STAIR_X=2.15, STAIR_W=1.14, STAIR_BOTTOM=1.95, STAIR_TOP=-1.65;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const xy=(x,z)=>[x-MILL_ORIGIN.x,z-MILL_ORIGIN.z];
+const inStair=(x,z)=>Math.abs(x-STAIR_X)<STAIR_W/2&&z>=STAIR_TOP&&z<=STAIR_BOTTOM;
+const inRoom=(x,z)=>Math.abs(x)<W&&Math.abs(z)<D;
+export const millInside=(x,z)=>inRoom(...xy(x,z));
+export function millFloor(x,z,y,base){
+  const [a,b]=xy(x,z);if(!inRoom(a,b)) return base;
+  if(inStair(a,b))return .12+(MILL_LEVEL-.12)*clamp((STAIR_BOTTOM-b)/(STAIR_BOTTOM-STAIR_TOP),0,1);
+  return y>2.42?MILL_LEVEL:.12;
+}
+export function millState(){return {paddleFound:false,paddleFixed:false,gearFound:false,gearFixed:false,cleared:false,sluiceOpen:false,charge:0,activated:false};}
+export function millPowered(s){return s.paddleFixed&&s.gearFixed&&s.cleared&&s.sluiceOpen;}
+export function millCanActivate(s){return millPowered(s)&&s.charge>=1;}
+export function millAdvance(s,dt){s.charge=clamp(s.charge+(millPowered(s)?Math.max(0,dt)/8:0),0,1);}
+// Wall/stair/rail collision, with the doorway facing the existing bridge path.
+export function millBlocked(x,z,y){
+  const [a,b]=xy(x,z);if(y<-.3)return false;
+  const door=Math.abs(b-.66)<.80-P;
+  if(Math.abs(Math.abs(a)-W)<.17+P&&Math.abs(b)<D+.18&&!(a<0&&door&&y<.60))return true;
+  if(Math.abs(Math.abs(b)-D)<.18+P&&Math.abs(a)<W+.18)return true;
+  // The stair can only be entered from its bottom or upper landing; no teleport via the sides.
+  if(b>STAIR_TOP+.10&&b<STAIR_BOTTOM-.10&&Math.abs(Math.abs(a-STAIR_X)-STAIR_W/2)<P+.045){
+    const ramp=.12+(MILL_LEVEL-.12)*clamp((STAIR_BOTTOM-b)/(STAIR_BOTTOM-STAIR_TOP),0,1);
+    if(y>2.30||ramp>y+.42)return true;
+  }
+  if(y<2.2&&Math.abs(a-STAIR_X)<STAIR_W/2+P&&Math.abs(b-STAIR_TOP)<.13&&y<2.2)return true;
+  if(y>2.37&&a>STAIR_X-STAIR_W/2&&b>STAIR_BOTTOM-.18&&b<STAIR_BOTTOM+.22)return true;
+  if(y>2.35&&a>STAIR_X-STAIR_W/2&&b>STAIR_TOP+.18&&b<STAIR_BOTTOM&&Math.abs(y-(.12+(MILL_LEVEL-.12)*clamp((STAIR_BOTTOM-b)/(STAIR_BOTTOM-STAIR_TOP),0,1)))>.55)return true;
+  // Mechanical equipment, bench and console: solid on their respective floors.
+  if(y<1.6&&((Math.abs(a+.48)<1.50&&b< -1.65&&b> -2.55)||(a< -2.12&&a> -2.95&&b>1.40&&b<2.50)))return true;
+  if(y>2.35&&a<-.82&&a> -2.95&&b< -1.38&&b> -2.55)return true;
+  return false;
+}
+
+export function createMill({T,scene,rig,mode,getCamera,getAim,hasShovel,onCue=()=>{}}){
+  const root=new T.Group();root.name='DevLAN · Mulino abbandonato';root.position.set(MILL_ORIGIN.x,0,MILL_ORIGIN.z);scene.add(root);
+  const low=mode!=='pc', s=millState();let seed=4391;const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const mat=(color,roughness=.92,metalness=0,extra={})=>new T.MeshStandardMaterial({color,roughness,metalness,...extra});
+  const loader=new T.TextureLoader();
+  function surface(color,src,metalness=0,bump=.035){const m=mat(color,.89,metalness);loader.load('assets/devlan-materials/'+src,t=>{t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=low?2:6;m.map=t;m.bumpMap=t;m.bumpScale=bump;m.needsUpdate=true;},undefined,()=>{});return m;}
+  const stone=surface(0xa6a49a,'pietra_muschio.webp',0,.055), mortar=mat(0x555952), rotten=surface(0x796245,'legno_vecchio.webp',0,.045), beam=surface(0x514839,'legno_vecchio.webp'), plank=surface(0x9a8159,'legno_vecchio.webp'), iron=surface(0x847267,'metallo_arrugginito.webp',.6,.03), brass=mat(0x9c7951,.51,.73), dark=mat(0x242829,.94), slate=mat(0x41494b,.94), moss=mat(0x414d32,.99), debrisMat=mat(0x635540), cleanWood=surface(0xa18b61,'legno_vecchio.webp'), glass=mat(0x52686a,.3,.2,{transparent:true,opacity:.32,side:T.DoubleSide}), glow=mat(0x33564b,.37,.45,{emissive:0x16352d,emissiveIntensity:.1});
+  const unit=new T.BoxGeometry(1,1,1), tmp=new T.Object3D();
+  // Batch non-interactive blocks into InstancedMeshes, preserving single draw calls per material.
+  const batches=new Map();
+  function block(parent,m,x,y,z,w,h,d,rx=0,ry=0,rz=0){const mesh=new T.Mesh(unit,m);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);mesh.rotation.set(rx,ry,rz);mesh.receiveShadow=mode==='pc';parent.add(mesh);return mesh;}
+  function staticBlock(m,x,y,z,w,h,d,rx=0,ry=0,rz=0,tint=1){let arr=batches.get(m);if(!arr)batches.set(m,arr=[]);tmp.position.set(x,y,z);tmp.scale.set(w,h,d);tmp.rotation.set(rx,ry,rz);tmp.updateMatrix();arr.push({mx:tmp.matrix.clone(),tint});}
+  function cylinder(parent,m,x,y,z,r,h,axis='z',segments=low?16:32){const mesh=new T.Mesh(new T.CylinderGeometry(r,r,h,segments),m);mesh.position.set(x,y,z);if(axis==='z')mesh.rotation.x=Math.PI/2;if(axis==='x')mesh.rotation.z=Math.PI/2;parent.add(mesh);return mesh;}
+  function ring(parent,m,x,y,z,r,tube=.055){const mesh=new T.Mesh(new T.TorusGeometry(r,tube,low?5:8,low?32:56),m);mesh.position.set(x,y,z);parent.add(mesh);return mesh;}
+  function masonry(axis,side,start,end,y0,y1){
+    const width=end-start;
+    for(let row=0;row<Math.ceil((y1-y0)/.34);row++){
+      const y=y0+.17+row*.34; if(y>y1-.05)continue;
+      let u=start;
+      while(u<end-.02){const len=Math.min(end-u,.33+random()*.48);const center=u+len/2;const h=Math.min(.325,y1-(y-.16));const k=.69+random()*.45;
+        if(axis==='x')staticBlock(stone,center,y,side,len-.012,h,.32,0,0,(random()-.5)*.032,k);
+        else staticBlock(stone,side,y,center,.32,h,len-.012,(random()-.5)*.032,0,0,k);
+        if(random()<.13&&y<1.15){if(axis==='x')staticBlock(moss,center,y-.08,side+Math.sign(side)*.165,len*.7,.067,.024,0,0,0,.8+random()*.3);else staticBlock(moss,side+Math.sign(side)*.165,y-.08,center,.024,.067,len*.7,0,0,0,.8+random()*.3);}
+        u+=len;
+      }
+    }
+  }
+  // Plinth and damp stone facade: two floors, real openings, broken shutters.
+  staticBlock(stone,0,.025,0,6.40,.17,5.63);
+  staticBlock(mortar,0,2.77,-D,6.25,5.4,.28);masonry('x',-D,-W,W,.10,5.48);
+  staticBlock(mortar,W,2.77,0,.28,5.4,5.44);masonry('z',W,-D,D,.1,5.48);
+  // West doorway, accessible from the brook path.
+  for(const [a,b] of [[-D,-.24],[1.56,D]]){staticBlock(mortar,-W,2.75,(a+b)/2,.28,5.4,b-a);masonry('z',-W,a,b,.10,5.48);}
+  staticBlock(mortar,-W,3.83,.66,.28,3.28,1.8);masonry('z',-W,-.24,1.56,2.18,5.48);
+  // Front: two ground-floor windows and one upper window; masonry leaves apertures.
+  for(const [a,b] of [[-W,-2.14],[-1.21,.95],[1.88,W]]){staticBlock(mortar,(a+b)/2,1.42,D,b-a,2.7,.28);masonry('x',D,a,b,.10,2.77);}
+  for(const c of [-1.675,1.415]){
+    masonry('x',D,c-.465,c+.465,.10,.95);masonry('x',D,c-.465,c+.465,2.02,2.77);
+    staticBlock(beam,c,1.49,D,.99,.085,.38);staticBlock(beam,c,1.01,D,1.10,.10,.45);staticBlock(beam,c,2.00,D,1.11,.12,.43);
+    for(const d of [-1,1])staticBlock(beam,c+d*.49,1.51,D,.10,1.10,.40);
+    staticBlock(beam,c-.26,1.54,D+.20,.42,1.04,.075,0,-.17,.09);staticBlock(glass,c+.25,1.73,D-.03,.36,.46,.035,0,0,.17);
+  }
+  for(const [a,b] of [[-W,-.62],[.62,W]]){staticBlock(mortar,(a+b)/2,4.14,D,b-a,2.76,.28);masonry('x',D,a,b,2.77,5.48);}
+  masonry('x',D,-.62,.62,2.77,3.66);masonry('x',D,-.62,.62,4.72,5.48);
+  for(const y of [3.65,4.72])staticBlock(beam,0,y,D,1.38,.13,.42);
+  for(const d of [-1,1])staticBlock(beam,d*.62,4.18,D,.11,1.12,.40);
+  staticBlock(beam,-.18,4.14,D+.14,.12,1.0,.085,0,0,.26);
+  // Gabled roof, broad aged slates, missing tiles and rafters visible from below.
+  const ridge=7.02,eave=5.45,span=3.10,slope=Math.atan2(ridge-eave,span),len=Math.hypot(span,ridge-eave);
+  for(const side of [-1,1]){
+    staticBlock(beam,0,(ridge+eave)/2,side*span/2,6.75,.15,len,side*slope,0,0);
+    for(let r=0;r<8;r++)for(let c=0;c<16;c++){
+      const z=side*(r+.5)*span/8,x=-3.48+(c+.5)*6.96/16+(r%2?.025:0),y=ridge-Math.abs(z)*(ridge-eave)/span+.09;
+      if((r===3&&c>=12&&c<=13)||(r===4&&c===13))continue;
+      staticBlock(slate,x,y,z,.45,.078,len/8+.075,side*slope,0,0,.74+random()*.36);
+    }
+  }
+  for(const d of [-1,1]){
+    const shape=new T.Shape();shape.moveTo(-D,5.40);shape.lineTo(0,ridge);shape.lineTo(D,5.40);shape.closePath();
+    const g=new T.Mesh(new T.ShapeGeometry(shape),stone);g.rotation.y=d*Math.PI/2;g.position.x=d*W;g.material=stone;g.material.side=T.DoubleSide;root.add(g);
+  }
+  staticBlock(beam,0,ridge+.03,0,6.98,.16,.22);
+  for(const x of [-2.7,-1.35,0,1.35,2.7]){staticBlock(beam,x,5.40,0,.12,.15,5.45);for(const d of [-1,1])staticBlock(beam,x,(ridge+eave)/2,d*span/2,.12,.13,len,d*slope,0,0);}
+  // Old half-open door, worn threshold, lantern bracket, short approach to the mill.
+  for(const z of [-.24,1.56])staticBlock(beam,-W,1.18,z,.42,2.20,.12);
+  staticBlock(beam,-W,2.20,.66,.42,.18,1.94);staticBlock(stone,-3.23,.085,.66,.56,.14,1.76);
+  const door=new T.Group();door.position.set(-W-.08,.13,1.50);door.rotation.y=1.52;root.add(door);
+  for(let i=0;i<7;i++)block(door,rotten,0,1.0,-(i+.5)*.235,.11,2.0,.227);
+  for(const y of [.35,1.65])block(door,iron,.076,y,-.82,.035,.075,1.65);
+  const signCanvas=document.createElement('canvas');signCanvas.width=512;signCanvas.height=192;
+  const signTexture=new T.CanvasTexture(signCanvas);signTexture.colorSpace=T.SRGBColorSpace;
+  function drawSign(){const c=signCanvas.getContext('2d');const en=document.documentElement.lang==='en';
+    c.fillStyle='#33271e';c.fillRect(0,0,512,192);c.strokeStyle='#9f8050';c.lineWidth=7;c.strokeRect(12,12,488,168);
+    c.fillStyle='#c8ad76';c.textAlign='center';c.font='bold 43px Georgia';c.fillText(en?'THE OLD MILL':'IL VECCHIO MULINO',256,78);c.font='29px Georgia';c.fillText(en?'Chronometric works':'Officina cronomeccanica',256,140);signTexture.needsUpdate=true;}
+  drawSign();window.addEventListener('villa-language',drawSign);
+  const sign=new T.Mesh(new T.PlaneGeometry(1.48,.555),mat(0xffffff,.88,0,{map:signTexture}));sign.position.set(-W-.173,2.52,.66);sign.rotation.y=-Math.PI/2;root.add(sign);
+  // Walkable loft and open stairwell, no invisible floor over the steps.
+  for(let i=0;i<18;i++)staticBlock(rotten,-2.93+i*.25,2.77,0,.24,.14,5.17,0,0,0,.8+random()*.25);
+  for(let i=0;i<6;i++)staticBlock(rotten,1.59+i*.25,2.77,-2.17,.24,.14,.95,0,0,0,.82+random()*.18);
+  for(let i=0;i<15;i++){
+    const z=STAIR_BOTTOM-(i+.5)*(STAIR_BOTTOM-STAIR_TOP)/15,y=.12+(i+1)*(MILL_LEVEL-.12)/15;
+    staticBlock(plank,STAIR_X,y-.045,z,STAIR_W,.09,(STAIR_BOTTOM-STAIR_TOP)/15+.025,0,0,0,.78+random()*.22);
+  }
+  const rise=MILL_LEVEL-.12,run=STAIR_BOTTOM-STAIR_TOP,stairAngle=Math.atan2(rise,run);
+  for(const x of [STAIR_X-.53,STAIR_X+.53])staticBlock(beam,x,.12+rise/2-.14,(STAIR_BOTTOM+STAIR_TOP)/2,.14,.22,Math.hypot(rise,run),stairAngle,0,0);
+  for(let i=0;i<5;i++){const z=STAIR_TOP+.35+i*.78;staticBlock(beam,1.48,3.32,z,.11,.95,.11);}
+  staticBlock(beam,1.48,3.77,.25,.13,.12,3.75);staticBlock(beam,1.48,3.28,.25,.10,.07,3.75);
+  // Bench, old grain sacks, grindstone and scattered broken boards.
+  staticBlock(beam,-2.58,.82,1.98,.76,.14,1.27);for(const a of [-2.86,-2.28])for(const b of [1.50,2.46])staticBlock(beam,a,.40,b,.11,.78,.11);
+  for(let i=0;i<5;i++){let x=-2.55+random()*.34,z=-.95+random()*.76;const sack=new T.Mesh(new T.SphereGeometry(1,low?8:12,8),mat(0x625e4f,.99));sack.position.set(x,.34,z);sack.scale.set(.32,.44,.28);root.add(sack);}
+  cylinder(root,stone,-.46,.33,-2.06,1.05,.34,'y');cylinder(root,stone,-.46,.64,-2.06,.87,.27,'y');cylinder(root,iron,-.46,.82,-2.06,.13,.16,'y');
+  for(let i=0;i<8;i++){const x=-1.7+random()*2.9,z=.15+random()*1.7;staticBlock(rotten,x,.143,z,.17,.035,.40+random()*.65,0,random()*2.8,0,.65+random()*.25);}
+  // Wheel plane XY; water at y=-.145. Radius 1.95m and axle pointing into the mill.
+  const wheel=new T.Group();wheel.name='Ruota a pale del ruscello';wheel.position.set(-.65,1.78,-4.76);root.add(wheel);
+  for(const z of [-.45,.45]){ring(wheel,rotten,0,0,z,1.74,.105);ring(wheel,iron,0,0,z,1.88,.040);for(let i=0;i<8;i++){const a=i*Math.PI/4;block(wheel,beam,Math.sin(a)*.88,Math.cos(a)*.88,z,.14,1.76,.15,0,0,-a);}}
+  cylinder(wheel,iron,0,0,0,.25,1.20,'z');cylinder(root,iron,-.65,1.78,-3.48,.11,2.8,'z');
+  const intactPaddles=new T.Group();wheel.add(intactPaddles);
+  function paddle(i,m,parent=wheel){const a=i*Math.PI/6;const g=new T.Group();g.rotation.z=-a;parent.add(g);block(g,m,0,1.82,0,.36,.18,.94);block(g,beam,0,1.68,0,.09,.19,.94);return g;}
+  for(let i=0;i<12;i++)if(i!==2&&i!==8)paddle(i,rotten,intactPaddles);
+  const brokenPaddles=new T.Group();wheel.add(brokenPaddles);
+  for(const i of [2,8]){const a=i*Math.PI/6;const g=new T.Group();g.rotation.z=-a;brokenPaddles.add(g);block(g,rotten,-.11,1.80,-.28,.14,.18,.32,0,.21,.20);block(g,rotten,.12,1.76,.26,.12,.12,.34,.15,0,-.35);}
+  const newPaddles=[paddle(2,cleanWood),paddle(8,cleanWood)];newPaddles.forEach(o=>o.visible=false);
+  // Sluice and driftwood blockage are on the mill bank, outside the bridge collision.
+  const sluice=new T.Group();sluice.position.set(-3.45,0,-4.55);root.add(sluice);
+  for(const z of [-.82,.82]){block(sluice,beam,0,.55,z,.20,1.70,.20);block(sluice,stone,0,-.06,z,.55,.44,.55);}
+  block(sluice,beam,0,1.38,0,.24,.20,1.91);
+  const gate=new T.Group();sluice.add(gate);for(let i=0;i<6;i++)block(gate,rotten,0,.40,-.72+i*.29,.16,1.04,.28);block(gate,iron,.095,.46,0,.045,.085,1.72);
+  const driftwood=new T.Group();driftwood.position.set(-4.15,.10,-3.59);root.add(driftwood);
+  for(let i=0;i<13;i++)block(driftwood,debrisMat,(random()-.5)*.85,random()*.22,(random()-.5)*.55,.09,.09,.48+random()*.43,(random()-.5)*.25,random()*3.14,(random()-.5)*.22);
+  const lever=new T.Group();lever.position.set(-3.49,.72,-2.62);root.add(lever);block(lever,stone,0,-.39,0,.48,.66,.48);block(lever,iron,0,.11,0,.22,.33,.23);const handle=new T.Group();lever.add(handle);block(handle,iron,0,.32,0,.065,.63,.065);block(handle,plank,0,.64,0,.33,.09,.09);handle.rotation.z=-.42;
+  // Main transmission: real cogs with missing teeth and a disconnected pinion.
+  function cog(parent,r,teeth,m,missing=[],depth=.15){const g=new T.Group();parent.add(g);ring(g,m,0,0,0,r*.77,r*.11);cylinder(g,m,0,0,0,r*.23,depth+.045,'z');for(let i=0;i<6;i++){let a=i*Math.PI/3;block(g,m,Math.sin(a)*r*.48,Math.cos(a)*r*.48,0,r*.13,r*.96,depth,0,0,-a);}
+    for(let i=0;i<teeth;i++){if(missing.includes(i))continue;const a=i*2*Math.PI/teeth;block(g,m,Math.sin(a)*r*.94,Math.cos(a)*r*.94,0,r*.16,r*.22,depth,0,0,-a);}
+    return g;}
+  const gearA=cog(root,.83,26,iron);gearA.position.set(-.65,1.78,-2.31);
+  const gearB=cog(root,.58,18,iron,[2,3,4,10,11]);gearB.position.set(.71,1.78,-2.28);gearB.rotation.z=.38;
+  const repairedGear=cog(root,.58,18,brass);repairedGear.position.copy(gearB.position);repairedGear.visible=false;
+  const gearC=cog(root,.43,14,iron);gearC.position.set(.71,2.75,-2.27);
+  const gearShaft=cylinder(root,iron,.71,2.20,-2.12,.075,1.38,'y');
+  const shards=new T.Group();root.add(shards);for(let i=0;i<5;i++)block(shards,iron,.02+i*.18,.18,-1.55+random()*.15,.12,.07,.17,.18,random()*3,0);
+  // Repair parts have their physical models rather than invisible inventory buttons.
+  const sparePaddles=new T.Group();sparePaddles.position.set(-2.56,1.02,1.98);root.add(sparePaddles);for(const y of [0,.16])block(sparePaddles,cleanWood,0,y,0,.67,.15,.35,0,.08,0);
+  const shelf=new T.Group();shelf.position.set(-2.47,MILL_LEVEL+.85,.82);root.add(shelf);block(shelf,beam,0,-.08,0,.63,.13,1.17);for(const z of [-.46,.46])block(shelf,beam,0,-.45,z,.12,.69,.10);
+  const spareGear=cog(root,.58,18,brass);spareGear.position.set(-2.41,MILL_LEVEL+1.17,.79);spareGear.rotation.y=Math.PI/2;
+  // Energy regulator in the loft. A locked power coupling for the future time-travel machine.
+  const regulator=new T.Group();regulator.name='Regolatore cronomeccanico';regulator.position.set(-1.83,MILL_LEVEL,-2.02);root.add(regulator);
+  block(regulator,beam,0,.52,0,1.52,1.03,.86);block(regulator,iron,0,1.06,0,1.61,.12,.95);block(regulator,brass,0,1.32,-.05,1.32,.42,.64);
+  const dial=new T.Group();dial.position.set(0,1.48,.30);regulator.add(dial);cylinder(dial,brass,0,0,0,.41,.13,'z');cylinder(dial,dark,0,0,.075,.35,.035,'z');ring(dial,brass,0,0,.105,.35,.022);
+  for(let i=0;i<12;i++){const a=i*Math.PI/6;block(dial,brass,Math.sin(a)*.295,Math.cos(a)*.295,.105,.026,.07,.02,0,0,-a);}
+  const needle=new T.Group();dial.add(needle);block(needle,brass,0,.12,.14,.022,.26,.035);cylinder(dial,brass,0,0,.16,.055,.05,'z');
+  const powerLamp=new T.Mesh(new T.SphereGeometry(.10,12,8),glow);powerLamp.position.set(.51,1.39,.33);regulator.add(powerLamp);
+  const switcher=new T.Group();switcher.position.set(.47,1.10,.34);regulator.add(switcher);block(switcher,iron,0,0,0,.22,.17,.12);block(switcher,brass,0,.16,.05,.05,.29,.05,.50,0,0);block(switcher,rotten,0,.28,.13,.19,.07,.07);
+  // Closed belt-and-pipe route up to the regulator, giving the coupling a physical origin.
+  for(const y of [3.20,3.70,4.15])cylinder(root,iron,.71,y,-2.40,.075,.58,'y');
+  cylinder(root,brass,-.60,4.15,-2.40,.085,2.68,'x');cylinder(root,brass,-1.83,3.89,-2.40,.085,.60,'y');
+  for(const x of [-2.7,2.7])for(const z of [-2.2,2.2])staticBlock(beam,x,1.46,z,.19,2.70,.19);
+  for(const [m,arr] of batches){const mesh=new T.InstancedMesh(unit,m,arr.length);mesh.name='Mulino · struttura '+m.id;for(let i=0;i<arr.length;i++){mesh.setMatrixAt(i,arr[i].mx);mesh.setColorAt(i,new T.Color().setScalar(arr[i].tint));}mesh.computeBoundingSphere();mesh.receiveShadow=mode==='pc';root.add(mesh);}
+  // Consolidate rigid moving parts as well as static masonry. Each repairable
+  // assembly stays separate so its visibility, picking and animation still work.
+  function batchBlocks(group,deep=false){
+    const records=new Map(),inv=new T.Matrix4();group.updateWorldMatrix(true,true);inv.copy(group.matrixWorld).invert();
+    const consider=o=>{if(!o.isMesh||o.geometry!==unit||o.isInstancedMesh)return;let a=records.get(o.material);if(!a)records.set(o.material,a=[]);a.push([o,new T.Matrix4().multiplyMatrices(inv,o.matrixWorld)]);};
+    if(deep)group.traverse(consider);else group.children.forEach(consider);
+    for(const [m,a] of records){if(a.length<2)continue;const mesh=new T.InstancedMesh(unit,m,a.length);a.forEach(([o,mx],i)=>{mesh.setMatrixAt(i,mx);o.removeFromParent();});mesh.computeBoundingSphere();mesh.receiveShadow=mode==='pc';group.add(mesh);}
+  }
+  batchBlocks(wheel);batchBlocks(intactPaddles,true);batchBlocks(brokenPaddles,true);newPaddles.forEach(o=>batchBlocks(o,true));
+  for(const g of [door,sluice,gate,driftwood,lever,handle,gearA,gearB,repairedGear,gearC,shards,sparePaddles,shelf,spareGear,regulator,dial,needle,switcher])batchBlocks(g);
+  // Limited particle effect, only active while water is moving the repaired wheel.
+  const droplets=new T.InstancedMesh(new T.SphereGeometry(.038,6,4),mat(0xa2c3c4,.38,.04,{transparent:true,opacity:.6}),low?22:42);root.add(droplets);droplets.visible=false;droplets.frustumCulled=false;
+  const aimRay=new T.Raycaster(), aimBox=new T.Box3(), hitPoint=new T.Vector3(), world=new T.Vector3();
+  function target(controller){
+    const {x,y,z}=rig.position;if(y<-.3||Math.hypot(x-MILL_ORIGIN.x,z-MILL_ORIGIN.z)>8)return null;
+    const view=controller||getCamera();view.updateWorldMatrix(true,false);if(controller)aimRay.setFromXRController(view);else aimRay.setFromCamera(getAim(),view);
+    const candidates=[],inside=millInside(x,z);
+    function add(object,label,action,range=2.6,padding=.12){
+      object.updateWorldMatrix(true,true);aimBox.setFromObject(object).expandByScalar(padding);if(aimBox.isEmpty())return;
+      const hit=aimRay.ray.intersectBox(aimBox,hitPoint);if(!hit)return;
+      const d=hit.distanceTo(aimRay.ray.origin);if(d>range)return;
+      aimBox.getCenter(world);if(Math.abs(world.y-(y+1.3))>2.3)return;
+      candidates.push({d,object,label,action,range,hitPadding:padding,yellow:true,showRay:true});
+    }
+    const change=(fn,cue='click')=>()=>{fn();onCue(cue);};
+    if(inside&&y<1.6&&!s.paddleFound&&!s.paddleFixed)add(sparePaddles,'Raccogli le pale di ricambio',change(()=>{s.paddleFound=true;sparePaddles.visible=false;}));
+    if(!inside&&!s.paddleFixed&&y<1.0)add(wheel,s.paddleFound?'Monta le due pale sulla ruota':'Due pale spezzate — cerca i ricambi nel mulino',s.paddleFound?change(()=>{s.paddleFixed=true;brokenPaddles.visible=false;newPaddles.forEach(o=>o.visible=true);},'touch'):null,3.8,.14);
+    if(inside&&!s.gearFound&&y>2.1)add(spareGear,'Raccogli l’ingranaggio di ricambio',change(()=>{s.gearFound=true;spareGear.visible=false;}));
+    if(inside&&!s.gearFixed&&y<1.45)add(gearB,s.gearFound?'Sostituisci l’ingranaggio rotto':'Ingranaggio rotto — cerca il ricambio al piano superiore',s.gearFound?change(()=>{s.gearFixed=true;gearB.visible=false;repairedGear.visible=true;shards.visible=false;},'drop'):null,2.7,.15);
+    if(!inside&&!s.cleared&&y<1)add(driftwood,hasShovel()?'Libera il canale con la pala':'Fango e rami — serve la pala del capanno',hasShovel()?change(()=>{s.cleared=true;driftwood.visible=false;},'drop'):null,2.8,.20);
+    if(!inside&&y<1)add(lever,s.sluiceOpen?'Paratoia aperta':!s.cleared?'Libera prima il canale':!s.paddleFixed||!s.gearFixed?'Ripara la ruota e gli ingranaggi prima di aprire la paratoia':'Apri la paratoia',!s.sluiceOpen&&s.cleared&&s.paddleFixed&&s.gearFixed?change(()=>{s.sluiceOpen=true;},'drop'):null,2.6,.20);
+    if(inside&&y>2.1)add(regulator,s.activated?'Macchina del tempo abilitata':!millPowered(s)?'Macchina del tempo bloccata — riattiva il mulino':!millCanActivate(s)?'Regolatore in carica…':'Abilita la macchina del tempo',!s.activated&&millCanActivate(s)?change(()=>{s.activated=true;},'light'):null,2.75,.10);
+    candidates.sort((a,b)=>a.d-b.d);return candidates[0]||null;
+  }
+  let phase=0, speed=0;
+  function update(time,dt){
+    const powered=millPowered(s);millAdvance(s,dt);speed=T.MathUtils.lerp(speed,powered?.58:0,1-Math.exp(-dt*1.3));phase+=dt*speed;
+    wheel.rotation.z=phase;gearA.rotation.z=phase;repairedGear.rotation.z=-phase*.83/.58+.38;gearC.rotation.z=phase*.83/.43;
+    gate.position.y=T.MathUtils.lerp(gate.position.y,s.sluiceOpen?1.12:0,1-Math.exp(-dt*1.5));handle.rotation.z=T.MathUtils.lerp(handle.rotation.z,s.sluiceOpen?.48:-.42,1-Math.exp(-dt*2));
+    needle.rotation.z=2.33-4.66*s.charge;glow.emissiveIntensity=s.activated?1.85:millCanActivate(s)?.9:.12+.45*s.charge;
+    const near=rig.position.y>-.3&&Math.hypot(rig.position.x-MILL_ORIGIN.x,rig.position.z-MILL_ORIGIN.z)<24;
+    root.visible=rig.position.y>-.3;droplets.visible=near&&speed>.03;
+    if(droplets.visible){for(let i=0;i<droplets.count;i++){const p=(time*.001*1.3+i*.173)%1;tmp.position.set(-.65+(i%7-3)*.10+p*.52,-.13+Math.sin(p*Math.PI)*(.14+(i%5)*.08),-4.76+(i%9-4)*.09);tmp.rotation.set(0,0,0);tmp.scale.setScalar(1-p*.45);tmp.updateMatrix();droplets.setMatrixAt(i,tmp.matrix);}droplets.instanceMatrix.needsUpdate=true;}
+  }
+  function restore(value){
+    const v=value||{};Object.assign(s,millState());
+    for(const k of ['paddleFound','paddleFixed','gearFound','gearFixed','cleared','sluiceOpen','activated'])s[k]=v[k]===true;
+    if(s.paddleFixed)s.paddleFound=true;if(s.gearFixed)s.gearFound=true;
+    if(!s.paddleFixed||!s.gearFixed||!s.cleared)s.sluiceOpen=false;
+    s.charge=millPowered(s)&&Number.isFinite(v.charge)?clamp(v.charge,0,1):0;
+    if(!millCanActivate(s))s.activated=false;
+    sparePaddles.visible=!s.paddleFound;brokenPaddles.visible=!s.paddleFixed;newPaddles.forEach(o=>o.visible=s.paddleFixed);
+    spareGear.visible=!s.gearFound;gearB.visible=!s.gearFixed;repairedGear.visible=s.gearFixed;shards.visible=!s.gearFixed;driftwood.visible=!s.cleared;
+    gate.position.y=s.sluiceOpen?1.12:0;handle.rotation.z=s.sluiceOpen?.48:-.42;speed=0;phase=0;
+  }
+  return {root,state:s,target,update,blocked:millBlocked,floor:millFloor,inside:millInside,snapshot:()=>({...s}),restore,canActivateTimeMachine:()=>millCanActivate(s),isTimeMachineEnabled:()=>s.activated};
+}

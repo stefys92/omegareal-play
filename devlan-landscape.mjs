@@ -213,7 +213,7 @@ function undergrowth(T,scene,rig,trees,paths,graves,clock,flash,mode,low,groups)
         #include <fog_fragment>
       }`
   });
-  const exclusion=[[40,17,7.19,4.24],[25.1,10.8,2.95,3.35],[34,25.7,1.91,1.34],
+  const exclusion=[[44.75,9.2,3.54,3.02],[40,17,7.19,4.24],[25.1,10.8,2.95,3.35],[34,25.7,1.91,1.34],
     [0,-26.1,3.73,4.55],[11,-25,2.64,2.94],[40,21.5,1.61,.62],[22.3,10.8,.5,1.24],
     [0,30,3.2,.72],[0,-21.65,1.6,.6]];
   // A coarse index keeps setup independent of the total number of headstones.
