@@ -43,7 +43,7 @@ export function createMill({T,scene,rig,mode,getCamera,getAim,hasShovel,onCue=()
   const mat=(color,roughness=.92,metalness=0,extra={})=>new T.MeshStandardMaterial({color,roughness,metalness,...extra});
   const loader=new T.TextureLoader();
   function surface(color,src,metalness=0,bump=.035){const m=mat(color,.89,metalness);loader.load('assets/devlan-materials/'+src,t=>{t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=low?2:6;m.map=t;m.bumpMap=t;m.bumpScale=bump;m.needsUpdate=true;const baked=m.millBake;if(baked){baked.map=baked.bumpMap=t;baked.bumpScale=bump;baked.needsUpdate=true;}},undefined,()=>{});return m;}
-  const stone=surface(0xa6a49a,'pietra_muschio.webp',0,.055), mortar=mat(0x555952), rotten=surface(0x796245,'legno_vecchio.webp',0,.045), beam=surface(0x514839,'legno_vecchio.webp'), plank=surface(0x9a8159,'legno_vecchio.webp'), iron=surface(0x847267,'metallo_arrugginito.webp',.6,.03), brass=mat(0x9c7951,.51,.73), dark=mat(0x242829,.94), slate=mat(0x41494b,.94), moss=mat(0x414d32,.99), debrisMat=mat(0x635540), cleanWood=surface(0xa18b61,'legno_vecchio.webp'), glass=mat(0x52686a,.3,.2,{transparent:true,opacity:.32,side:T.DoubleSide}), glow=mat(0x33564b,.37,.45,{emissive:0x16352d,emissiveIntensity:.1});
+  const stone=surface(0xe0dace,'pietra_muschio.webp',0,.055), mortar=mat(0x555952), rotten=surface(0xb59a78,'legno_vecchio.webp',0,.045), beam=surface(0x8c785f,'legno_vecchio.webp'), plank=surface(0x9a8159,'legno_vecchio.webp'), iron=surface(0x847267,'metallo_arrugginito.webp',.6,.03), brass=mat(0x9c7951,.51,.73), dark=mat(0x242829,.94), slate=mat(0x41494b,.94), moss=mat(0x414d32,.99), debrisMat=mat(0x635540), cleanWood=surface(0xa18b61,'legno_vecchio.webp'), glass=mat(0x52686a,.3,.2,{transparent:true,opacity:.32,side:T.DoubleSide}), glow=mat(0x33564b,.37,.45,{emissive:0x16352d,emissiveIntensity:.1});
   const unit=new T.BoxGeometry(1,1,1), tmp=new T.Object3D();
   // Batch non-interactive blocks into InstancedMeshes, preserving single draw calls per material.
   const batches=new Map();
@@ -181,15 +181,73 @@ export function createMill({T,scene,rig,mode,getCamera,getAim,hasShovel,onCue=()
   for(const y of [3.20,3.70,4.15])cylinder(root,iron,.71,y,-2.40,.075,.58,'y');
   cylinder(root,brass,-.60,4.15,-2.40,.085,2.68,'x');cylinder(root,brass,-1.83,3.89,-2.40,.085,.60,'y');
   for(const x of [-2.7,2.7])for(const z of [-2.2,2.2])staticBlock(beam,x,1.46,z,.19,2.70,.19);
-  const surfaces=[stone,mortar,rotten,beam,plank,iron,slate,moss,glass];
+  // River elevation and eastern gable. The mill race passes under the outer bearing.
+  const lime=mat(0x958975,.97),amber=mat(0xa06632,.5,.1,{emissive:0xff9a42,emissiveIntensity:.68});
+  const facade=new T.Group(); root.add(facade);
+  function wall(e,m,u,y,out,w,h,d,angle=0){
+    if(e)staticBlock(m,W+out,y,u,d,h,w,-angle,0,0);
+    else staticBlock(m,u,y,-D-out,w,h,d,0,0,angle);
+  }
+  for(const east of [false,true]){
+    const span=east?D:W;
+    wall(east,lime,0,4.14,.20,span*2,2.4,.11);
+    for(const y of [.34,2.88,5.32])wall(east,y<1?stone:beam,0,y,.27,span*2+.32,.23,.26);
+    for(const u of [-span,0,span])wall(east,beam,u,4.10,.29,.19,2.58,.22);
+    for(const side of [-1,1]){
+      const u=side*span*.48;
+      wall(east,beam,side*span,1.55,.23,.24,2.86,.24);
+      wall(east,beam,side*(span-.43),3.49,.28,.14,1.34,.16,-side*.54);
+      wall(east,beam,side*(span-.43),4.79,.28,.14,1.24,.16,side*.54);
+      for(const y of east?[1.57,4.17]:side===1?[1.57,4.17]:[4.17]){
+        wall(east,dark,u,y,.31,1.10,1.41,.14);
+        wall(east,side===1&&y>3?dark:amber,u,y,.395,.87,1.14,.025);
+        for(const k of [-1,1]){
+          wall(east,rotten,u+k*.51,y,.43,.105,1.43,.17);
+          wall(east,plank,u,y+.66*k,.44,1.27,.12,.25);
+        }
+        wall(east,beam,u,y,.43,.057,1.22,.08);
+        for(const k of [-1,1])wall(east,beam,u,y+k*.19,.43,.95,.05,.08);
+        if(side===1){wall(east,rotten,u,y+.14,.51,1.20,.16,.07,.29);wall(east,rotten,u,y-.22,.52,1.22,.13,.06,-.13);}
+      }
+    }
+  }
+  for(let k=-8;k<=8;k++){
+    const h=1.5-Math.abs(k)*.166;
+    wall(true,rotten,k*.306,5.44+h/2,.095,.297,h,.15);
+  }
+  for(const k of [-1,1])wall(true,beam,k*1.49,6.21,.21,3.54,.19,.23,-k*.47);
+  wall(true,beam,0,6.16,.22,.21,1.54,.2);
+  // Chimney, projecting eaves and braced masonry footings
+  staticBlock(stone,-2.14,6.63,.69,.66,2.21,.69);
+  for(const y of [7.46,7.77])staticBlock(mortar,-2.14,y,.69,.82,.13,.84);
+  for(let i=-3;i<=3;i++)staticBlock(beam,i*.95,5.21,-3.04,.15,.19,.97,.45);
+  for(const x of [-2.88,2.88]){
+    staticBlock(stone,x,.57,-3.15,.62,1.57,.96);
+    staticBlock(beam,x,1.8,-3.27,.27,2.6,.27);
+    staticBlock(rotten,x,2.83,-3.44,.32,.28,1.52);
+    staticBlock(beam,x,2.19,-3.59,.18,1.47,.18,-.56);
+  }
+  staticBlock(iron,-.65,1.78,-3.52,.38,.38,1.98);
+  for(const k of [-1,1]){
+    staticBlock(stone,-.65+k*.55,.16,-5.62,.47,.86,.54);
+    staticBlock(rotten,-.65+k*.36,1.03,-5.62,.22,1.53,.24,0,0,k*.32);
+  }
+  staticBlock(beam,-.65,1.62,-5.62,1.56,.23,.34);
+  cylinder(facade,iron,-.65,1.78,-5.52,.21,.76);
+  cylinder(facade,brass,-.65,1.78,-5.94,.13,.1);
+  for(const [m,c] of [[stone,0x444342],[rotten,0x493a2b],[beam,0x332b24],[plank,0x524331],[iron,0x393b3b],[slate,0x30363c],[lime,0x49453d],[mortar,0x343434]]){
+    m.emissive.setHex(c);m.emissiveIntensity=.83;
+  }
+  const surfaces=[stone,mortar,rotten,beam,plank,iron,slate,moss,glass,lime,amber,dark];
   const shell=new T.Group();root.add(shell);
   for(const [m,arr] of batches){const mesh=new T.InstancedMesh(unit,m,arr.length);mesh.name='Mulino · struttura '+m.id;for(let i=0;i<arr.length;i++){mesh.setMatrixAt(i,arr[i].mx);mesh.setColorAt(i,new T.Color().setScalar(arr[i].tint));}mesh.computeBoundingSphere();mesh.receiveShadow=mode==='pc';shell.add(mesh);}
+  if(typeof process!=='undefined'&&process.env?.MILL_EXPORT)console.log(JSON.stringify([...batches].flatMap(([m,arr])=>arr.map(a=>[surfaces.indexOf(m),a.tint,a.mx.elements]))));
   // Blender 4.3 corner attributes: position and metric UV in mm, linear illumination in percent.
   const detailed=new T.Group(), distant=new T.Group();root.add(detailed,distant);
   detailed.visible=distant.visible=false;
   for(const [x,y,z,w,h,d,m,tilt] of [[0,2.72,0,6.24,5.46,5.44,stone,0],[0,6.235,-1.55,6.9,.2,3.54,slate,-slope],[0,6.235,1.55,6.9,.2,3.54,slate,slope]])block(distant,m,x,y,z,w,h,d,tilt);
   let ready=false;
-  const baked=import('./devlan-mulino-bake.mjs?v=238').then(async({default:packed})=>{
+  const baked=import('./devlan-mulino-bake.mjs?v=239').then(async({default:packed})=>{
     const stream=new Blob([Uint8Array.from(atob(packed),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'));
     const data=await new Response(stream).json();
     for(const [id,arr] of Object.entries(data)){
@@ -242,7 +300,7 @@ export function createMill({T,scene,rig,mode,getCamera,getAim,hasShovel,onCue=()
     candidates.sort((a,b)=>a.d-b.d);return candidates[0]||null;
   }
   let phase=0, speed=0;
-  const props=root.children.filter(o=>![shell,detailed,distant,wheel,droplets].includes(o)).map(o=>[o,o.layers.mask]);
+  const props=root.children.filter(o=>![shell,detailed,distant,wheel,droplets,facade].includes(o)).map(o=>[o,o.layers.mask]);
   let level=-1;
   function update(time,dt){
     const dist=Math.hypot(rig.position.x-MILL_ORIGIN.x,rig.position.z-MILL_ORIGIN.z);
