@@ -130,27 +130,28 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   const spareGear=cog(root,.526,18,brass);spareGear.position.set(-2.05,1.72,-.97);spareGear.rotation.y=Math.PI/2;
   // Energy regulator in the loft. A locked power coupling for the future time-travel machine.
   const regulator=new T.Group();regulator.name='Regolatore cronomeccanico';regulator.position.set(-1.83,MILL_LEVEL,-2.02);root.add(regulator);
-  block(regulator,beam,0,.52,0,1.52,1.03,.86);block(regulator,iron,0,1.06,0,1.61,.12,.95);block(regulator,brass,0,1.32,-.05,1.32,.42,.64);
-  const dial=new T.Group();dial.position.set(0,1.48,.30);regulator.add(dial);cylinder(dial,brass,0,0,0,.41,.13,'z');cylinder(dial,dark,0,0,.075,.35,.035,'z');ring(dial,brass,0,0,.105,.35,.022);
-  for(let i=0;i<12;i++){const a=i*Math.PI/6;block(dial,brass,Math.sin(a)*.295,Math.cos(a)*.295,.105,.026,.07,.02,0,0,-a);}
+  const regulatorFallback=new T.Group();regulator.add(regulatorFallback);
+  block(regulatorFallback,beam,0,.52,0,1.52,1.03,.86);block(regulatorFallback,iron,0,1.06,0,1.61,.12,.95);block(regulatorFallback,brass,0,1.32,-.05,1.32,.42,.64);
+  const dial=new T.Group();dial.position.set(0,1.48,.30);regulator.add(dial);const dialFallback=new T.Group();dial.add(dialFallback);cylinder(dialFallback,brass,0,0,0,.41,.13,'z');cylinder(dialFallback,dark,0,0,.075,.35,.035,'z');ring(dialFallback,brass,0,0,.105,.35,.022);
+  for(let i=0;i<12;i++){const a=i*Math.PI/6;block(dialFallback,brass,Math.sin(a)*.295,Math.cos(a)*.295,.105,.026,.07,.02,0,0,-a);}
   for(let i=0;i<60;i++)if(i%5){
-    const a=i*Math.PI/30;block(dial,brass,Math.sin(a)*.316,Math.cos(a)*.316,.099,.006,.025,.009,0,0,-a);
+    const a=i*Math.PI/30;block(dialFallback,brass,Math.sin(a)*.316,Math.cos(a)*.316,.099,.006,.025,.009,0,0,-a);
   }
-  ring(dial,brass,0,0,.098,.246,.004);
+  ring(dialFallback,brass,0,0,.098,.246,.004);
   for(let i=0;i<8;i++){
-    const a=(i+.5)*Math.PI/4;cylinder(dial,iron,.382*Math.sin(a),.382*Math.cos(a),.069,.013,.017,'z',6);
+    const a=(i+.5)*Math.PI/4;cylinder(dialFallback,iron,.382*Math.sin(a),.382*Math.cos(a),.069,.013,.017,'z',6);
   }
-  const needle=new T.Group();dial.add(needle);block(needle,brass,0,.12,.14,.022,.26,.035);cylinder(dial,brass,0,0,.16,.055,.05,'z');
-  const powerLamp=new T.Mesh(new T.SphereGeometry(.10,12,8),glow);powerLamp.position.set(.51,1.39,.33);regulator.add(powerLamp);
-  const switcher=new T.Group();switcher.position.set(.47,1.10,.34);regulator.add(switcher);block(switcher,iron,0,0,0,.22,.17,.12);block(switcher,brass,0,.16,.05,.05,.29,.05,.50,0,0);block(switcher,rotten,0,.28,.13,.19,.07,.07);
+  const needle=new T.Group();dial.add(needle);const needleFallback=new T.Group();needle.add(needleFallback);block(needleFallback,brass,0,.12,.14,.022,.26,.035);cylinder(dialFallback,brass,0,0,.16,.055,.05,'z');
+  const powerLamp=new T.Mesh(new T.SphereGeometry(.10,12,8),glow);powerLamp.position.set(.51,1.39,.33);regulatorFallback.add(powerLamp);
+  const switcher=new T.Group();switcher.position.set(.47,1.10,.34);regulator.add(switcher);const switchFallback=new T.Group();switcher.add(switchFallback);block(switchFallback,iron,0,0,0,.22,.17,.12);block(switchFallback,brass,0,.16,.05,.05,.29,.05,.50,0,0);block(switchFallback,rotten,0,.28,.13,.19,.07,.07);
 
   // Cabinet mouldings, copper contacts, inspection plates and insulated feed on the rear wall.
-  for(const y of [.09,.19,.94,1.02])block(regulator,walnut,0,y,0,1.62,.065,.93);
-  for(const x of [-.67,-.34,0,.34,.67])block(regulator,walnut,x,.56,.45,.06,.73,.067);
+  for(const y of [.09,.19,.94,1.02])block(regulatorFallback,walnut,0,y,0,1.62,.065,.93);
+  for(const x of [-.67,-.34,0,.34,.67])block(regulatorFallback,walnut,x,.56,.45,.06,.73,.067);
   for(const x of [-.5,.5]){
-    for(const y of [.31,.81])cylinder(regulator,brass,x,y,.482,.033,.026,'z',6);
-    cylinder(regulator,brass,x,1.49,-.18,.072,.73,'y');
-    for(let i=0;i<5;i++)cylinder(regulator,iron,x,1.58+i*.06,-.18,.114,.028,'y');
+    for(const y of [.31,.81])cylinder(regulatorFallback,brass,x,y,.482,.033,.026,'z',6);
+    cylinder(regulatorFallback,brass,x,1.49,-.18,.072,.73,'y');
+    for(let i=0;i<5;i++)cylinder(regulatorFallback,iron,x,1.58+i*.06,-.18,.114,.028,'y');
   }
   for(const x of [-1.23,-1.11])cylinder(root,brass,x,2.73,-2.49,.024,2.91,'y');
   for(const y of [1.5,2.32,3.12,4.12])block(root,iron,-1.17,y,-2.49,.26,.055,.095);
@@ -187,6 +188,49 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     }
   }
   let ready=false;
+  // V253 · Original Blender geometry in DevLAN's compressed, indexed material batches.
+  // Keep the low-cost V249 model until every new batch is decoded; no missing interactable.
+  const chronometerBaked=import('./devlan-chronometer-bake253.mjs?v=253').then(async({default:packed})=>{
+    const stream=new Blob([Uint8Array.from(atob(packed),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const data=await new Response(stream).json();
+    if(data.version!==1||!Array.isArray(data.entries)||!data.entries.length)throw Error('Chronometer bake schema');
+    function metalOrWood(source,color,roughness,metalness){
+      const m=source.clone();m.color.setHex(color);m.roughness=roughness;m.metalness=metalness;m.vertexColors=true;bind(source,m);return m;
+    }
+    const materials={
+      wood:metalOrWood(walnut,0xad8e66,.74,0),
+      woodDark:metalOrWood(walnut,0x806d55,.79,0),
+      iron:metalOrWood(iron,0x85817a,.62,.56),
+      brass:metalOrWood(brass,0xd3b27e,.50,.66),
+      polished:metalOrWood(brass,0xffdba0,.42,.66),
+      copper:metalOrWood(brass,0xc17d57,.50,.60),
+      ceramic:mat(0x73614e,.72,.10,{vertexColors:true}),
+      enamel:mat(0x193b30,.60,.13,{vertexColors:true,emissive:0x1b3828,emissiveIntensity:.13}),
+      mark:mat(0xe4cda2,.48,.26,{vertexColors:true,emissive:0x594326,emissiveIntensity:.12}),
+      rubber:mat(0x2d2924,.89,.02,{vertexColors:true}),
+      glow
+    };
+    const parents={body:regulator,dial,needle,switch:switcher,lamp:regulator},groups={};
+    for(const key of Object.keys(parents)){const g=new T.Group();g.name='DevLAN · Blender cronomeccanica '+key;groups[key]=g;}
+    for(const {part,mat:key,v,i} of data.entries){
+      if(!parents[part]||!materials[key]||!Array.isArray(v)||v.length%9||!Array.isArray(i)||i.length%3)throw Error('Invalid chronometer mesh');
+      const count=v.length/9,pos=new Float32Array(count*3),normal=new Float32Array(count*3),uv=new Float32Array(count*2),color=new Float32Array(count*3);
+      for(let j=0;j<count;j++){
+        const k=j*9,p=j*3,t=j*2;
+        pos[p]=v[k]/10000;pos[p+1]=v[k+1]/10000;pos[p+2]=v[k+2]/10000;
+        normal[p]=v[k+3]/1000;normal[p+1]=v[k+4]/1000;normal[p+2]=v[k+5]/1000;
+        uv[t]=v[k+6]/1000;uv[t+1]=v[k+7]/1000;
+        color[p]=color[p+1]=color[p+2]=v[k+8]/1000;
+      }
+      const geo=new T.BufferGeometry();geo.setIndex(i);
+      for(const [name,arr,size] of [['position',pos,3],['normal',normal,3],['uv',uv,2],['color',color,3]])geo.setAttribute(name,new T.BufferAttribute(arr,size));
+      geo.normalizeNormals();geo.computeBoundingSphere();geo.computeBoundingBox();
+      const mesh=new T.Mesh(geo,materials[key]);mesh.name='DevLAN · Cronometro '+part+' '+key;mesh.receiveShadow=!low;groups[part].add(mesh);
+    }
+    for(const [part,g] of Object.entries(groups))parents[part].add(g);
+    for(const f of [regulatorFallback,dialFallback,needleFallback,switchFallback])f.visible=false;
+    level=-1;return true;
+  }).catch(e=>{console.warn('Cronometro V253 · modello di riserva',e);return false;});
   const baked=import('./devlan-mulino-bake249.mjs?v=249').then(async({default:packed})=>{
     const stream=new Blob([Uint8Array.from(atob(packed),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'));
     const data=await new Response(stream).json();
@@ -225,7 +269,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     for(const [m,a] of records){if(a.length<2)continue;const mesh=new T.InstancedMesh(unit,m,a.length);a.forEach(([o,mx],i)=>{mesh.setMatrixAt(i,mx);o.removeFromParent();});mesh.computeBoundingSphere();mesh.receiveShadow=mode==='pc';group.add(mesh);}
   }
   batchBlocks(wheel);batchBlocks(intactPaddles,true);batchBlocks(brokenPaddles,true);newPaddles.forEach(o=>batchBlocks(o,true));
-  for(const g of [door,driftwood,lever,handle,gearA,gearB,repairedGear,gearC,sparePaddles,shelf,spareGear,regulator,dial,needle,switcher])batchBlocks(g);
+  for(const g of [door,driftwood,lever,handle,gearA,gearB,repairedGear,gearC,sparePaddles,shelf,spareGear,regulatorFallback,dialFallback,needleFallback,switchFallback])batchBlocks(g);
   // DevLAN particles. One reusable batch, triggered by entry and exit of each blade.
   const waterMotion={travel:0,velocity:.68,phase:0,speed:0,x:MILL_ORIGIN.x+wheel.position.x,z:MILL_ORIGIN.z-wheel.position.z};
   const pool=Array.from({length:low?24:60},()=>({life:0}));
@@ -329,5 +373,5 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     if(p.y<-.3||Math.abs(p.x-MILL_ORIGIN.x)>W+.39||Math.abs(p.z-MILL_ORIGIN.z)>D+.4||!millBlocked(p.x,p.z,p.y))return;
     p.set(MILL_ORIGIN.x-.55,p.y>1.55?MILL_LEVEL:.12,MILL_ORIGIN.z);
   }
-  return {root,waterMotion,baked,recover,state:s,target,update,blocked:millBlocked,floor:millFloor,inside:millInside,snapshot:()=>({...s}),restore,canActivateTimeMachine:()=>millCanActivate(s),isTimeMachineEnabled:()=>s.activated};
+  return {root,waterMotion,baked,chronometerBaked,recover,state:s,target,update,blocked:millBlocked,floor:millFloor,inside:millInside,snapshot:()=>({...s}),restore,canActivateTimeMachine:()=>millCanActivate(s),isTimeMachineEnabled:()=>s.activated};
 }
