@@ -236,7 +236,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   let cursor=0;
   function spray(before,dt,near){
     droplets.visible=false;
-    if(!near){droplets.count=0;for(const d of pool)d.life=0;return;}
+    if(!near){if(droplets.count){droplets.count=0;for(const d of pool)d.life=0;}return;}
     if(speed>.04)for(let side=-1;side<=1;side+=2){
       const offset=side*contact;
       if(Math.floor((phase-offset)/pitch)===Math.floor((before-offset)/pitch))continue;
