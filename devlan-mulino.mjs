@@ -132,7 +132,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   const regulator=new T.Group();regulator.name='Regolatore cronomeccanico';regulator.position.set(-1.83,MILL_LEVEL,-2.02);root.add(regulator);
   const regulatorFallback=new T.Group();regulator.add(regulatorFallback);
   block(regulatorFallback,beam,0,.52,0,1.52,1.03,.86);block(regulatorFallback,iron,0,1.06,0,1.61,.12,.95);block(regulatorFallback,brass,0,1.32,-.05,1.32,.42,.64);
-  const dial=new T.Group();dial.position.set(0,1.48,.30);regulator.add(dial);const dialFallback=new T.Group();dial.add(dialFallback);cylinder(dialFallback,brass,0,0,0,.41,.13,'z');cylinder(dialFallback,dark,0,0,.075,.35,.035,'z');ring(dialFallback,brass,0,0,.105,.35,.022);
+  const dial=new T.Group();dial.position.set(0,1.54,.30);regulator.add(dial);const dialFallback=new T.Group();dial.add(dialFallback);cylinder(dialFallback,brass,0,0,0,.41,.13,'z');cylinder(dialFallback,dark,0,0,.075,.35,.035,'z');ring(dialFallback,brass,0,0,.105,.35,.022);
   for(let i=0;i<12;i++){const a=i*Math.PI/6;block(dialFallback,brass,Math.sin(a)*.295,Math.cos(a)*.295,.105,.026,.07,.02,0,0,-a);}
   for(let i=0;i<60;i++)if(i%5){
     const a=i*Math.PI/30;block(dialFallback,brass,Math.sin(a)*.316,Math.cos(a)*.316,.099,.006,.025,.009,0,0,-a);
@@ -188,9 +188,9 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     }
   }
   let ready=false;
-  // V253 · Original Blender geometry in DevLAN's compressed, indexed material batches.
+  // V254 · Original Blender geometry in DevLAN's compressed, indexed material batches.
   // Keep the low-cost V249 model until every new batch is decoded; no missing interactable.
-  const chronometerBaked=import('./devlan-chronometer-bake253.mjs?v=253').then(async({default:packed})=>{
+  const chronometerBaked=import('./devlan-chronometer-bake254.mjs?v=254').then(async({default:packed})=>{
     const stream=new Blob([Uint8Array.from(atob(packed),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'));
     const data=await new Response(stream).json();
     if(data.version!==1||!Array.isArray(data.entries)||!data.entries.length)throw Error('Chronometer bake schema');
@@ -230,7 +230,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     for(const [part,g] of Object.entries(groups))parents[part].add(g);
     for(const f of [regulatorFallback,dialFallback,needleFallback,switchFallback])f.visible=false;
     level=-1;return true;
-  }).catch(e=>{console.warn('Cronometro V253 · modello di riserva',e);return false;});
+  }).catch(e=>{console.warn('Cronometro V254 · modello di riserva',e);return false;});
   const baked=import('./devlan-mulino-bake249.mjs?v=249').then(async({default:packed})=>{
     const stream=new Blob([Uint8Array.from(atob(packed),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'));
     const data=await new Response(stream).json();
