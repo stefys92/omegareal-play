@@ -59,6 +59,37 @@ export function createBootExperience({T,renderer,mode}){
  renderer.setAnimationLoop(drawBoot);paint();if(unlocked)syncAudio();
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
  async function stage(n,name){baseCount=assetDone;phase=n;percentage=Math.max(percentage,n);label=name;paint();await wait(25);}
- async function finish(scene,camera,prepare){await stage(82,'Caricamento delle texture');const deadline=performance.now()+30000;while(assetsBusy&&performance.now()<deadline)await wait(60);if(prepare)await prepare();await stage(95,'Preparazione grafica');let compilePending=false;try{if(renderer.compileAsync){let compiled=false;await Promise.race([renderer.compileAsync(scene,camera).then(()=>{compiled=true;}),wait(15000)]);compilePending=!compiled;}else renderer.compile(scene,camera);}catch(e){console.warn('Preparazione grafica',e);compilePending=true;}if(mode==='pc'&&!renderer.xr.isPresenting){try{renderer.render(scene,camera);}catch(err){console.warn('DevLAN warmup',err);}}await stage(100,assetErrors?'Pronto · alcune risorse non disponibili':assetsBusy||compilePending?'Pronto · risorse residue in caricamento':'Pronto');finished=true;loadPanel.visible=false;menuScene.remove(loadPanel);loadPanel.geometry.dispose();loadPanel.material.dispose();texture.dispose();if(boot)boot.hidden=true;manager.onStart=old.start;manager.onProgress=old.progress;manager.onLoad=old.load;manager.onError=old.error;}
+ async function finish(scene,camera,prepare){await stage(82,'Caricamento delle texture');const deadline=performance.now()+30000;while(assetsBusy&&performance.now()<deadline)await wait(60);if(prepare)await prepare();await stage(95,'Preparazione grafica');let compilePending=false;
+ if(mode==='cel'){
+   // Upload only visible resources on demand. Share resized static maps across clones.
+   const seen=new Set(),small=new WeakMap();
+   scene.traverse(o=>{
+     if(!o.material)return;
+     for(const m of Array.isArray(o.material)?o.material:[o.material]){
+       if(!m||seen.has(m))continue;
+       seen.add(m);
+       for(const t of Object.values(m)){
+         if(!t?.isTexture||t.isVideoTexture||t.isRenderTargetTexture)continue;
+         const img=t.image;
+         if(img instanceof HTMLImageElement&&img.complete&&Math.max(img.width,img.height)>1024)small.set(img,null);
+       }
+     }
+   });
+   let batch=0;
+   for(const m of seen)for(const t of Object.values(m)){
+     if(!t?.isTexture||!small.has(t.image))continue;
+     const img=t.image;
+     let dst=small.get(img);
+     if(!dst){
+       const ratio=1024/Math.max(img.width,img.height);
+       dst=document.createElement('canvas');
+       dst.width=Math.max(1,Math.round(img.width*ratio));dst.height=Math.max(1,Math.round(img.height*ratio));
+       try{dst.getContext('2d').drawImage(img,0,0,dst.width,dst.height);}catch{small.delete(img);continue;}
+       small.set(img,dst);
+       if(++batch%3===0)await wait(16);
+     }
+     t.image=dst;t.needsUpdate=true;
+   }
+ }else try{if(renderer.compileAsync){let compiled=false;await Promise.race([renderer.compileAsync(scene,camera).then(()=>{compiled=true;}),wait(15000)]);compilePending=!compiled;}else renderer.compile(scene,camera);}catch(e){console.warn('Preparazione grafica',e);compilePending=true;}if(mode==='pc'&&!renderer.xr.isPresenting){try{renderer.render(scene,camera);}catch(err){console.warn('DevLAN warmup',err);}}await stage(100,assetErrors?'Pronto · alcune risorse non disponibili':assetsBusy||compilePending?'Pronto · risorse residue in caricamento':'Pronto');finished=true;loadPanel.visible=false;menuScene.remove(loadPanel);loadPanel.geometry.dispose();loadPanel.material.dispose();texture.dispose();if(boot&&boot.dataset.failed!=='true')boot.hidden=true;manager.onStart=old.start;manager.onProgress=old.progress;manager.onLoad=old.load;manager.onError=old.error;}
  return {menuScene,stage,finish,renderMenu,setMenuAudio,unlock,place,enterVR,ready:()=>finished};
 }
