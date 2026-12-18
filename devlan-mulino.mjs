@@ -154,7 +154,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   }
   for(const x of [-1.23,-1.11])cylinder(root,brass,x,2.73,-2.49,.024,2.91,'y');
   for(const y of [1.5,2.32,3.12,4.12])block(root,iron,-1.17,y,-2.49,.26,.055,.095);
-  const surfaces=[stone,mortar,rotten,beam,plank,iron,slate,cloth,glass,lime,amber,dark,brass,ashlar,calcare,walnut,iron,iron,brass,iron,calcare,cleanWood,iron];
+  const surfaces=[stone,mortar,rotten,beam,plank,iron,slate,cloth,glass,lime,amber,dark,brass,ashlar,calcare,walnut,iron,iron,brass,iron,calcare,cleanWood,iron,mat(0xc9ae7b,.99),mat(0x632720,.81),mat(0x344c39,.84)];
   const shell=new T.Group();root.add(shell);
   for(const [m,arr] of batches){const mesh=new T.InstancedMesh(unit,m,arr.length);mesh.name='Mulino · struttura '+m.id;for(let i=0;i<arr.length;i++){mesh.setMatrixAt(i,arr[i].mx);mesh.setColorAt(i,new T.Color().setScalar(arr[i].tint));}mesh.computeBoundingSphere();mesh.receiveShadow=mode==='pc';shell.add(mesh);}
   // Blender 4.3 corner attributes: position and metric UV in mm, linear illumination in percent.
@@ -187,7 +187,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     }
   }
   let ready=false;
-  const baked=import('./devlan-mulino-bake.mjs?v=245').then(async({default:packed})=>{
+  const baked=import('./devlan-mulino-bake249.mjs?v=249').then(async({default:packed})=>{
     const stream=new Blob([Uint8Array.from(atob(packed),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'));
     const data=await new Response(stream).json();
     for(const [id,arr] of Object.entries(data)){
@@ -209,7 +209,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
         shader.vertexShader='attribute vec3 millLight; varying vec3 vMillLight;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvMillLight=millLight;');
         shader.fragmentShader='varying vec3 vMillLight;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vMillLight;');
       };m.needsUpdate=true;
-      m.customProgramCacheKey=()=> 'mill-baked-245-'+id;
+      m.customProgramCacheKey=()=> 'mill-baked-249-'+id;
       bind(source,m);
       const obj=new T.Mesh(geo,m);obj.name='DevLAN · Blender '+id;obj.receiveShadow=!low;const parent=({16:gearA,17:gearB,18:repairedGear,19:gearC,21:sparePaddles,22:sparePaddles})[id]||detailed;
       parent.add(obj);if(id==='18')spareGear.add(obj.clone());
