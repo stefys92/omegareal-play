@@ -14,7 +14,7 @@ export function applyMaterialRelief(material, detail) {
   const height = authoredHeight ? "sampleColor.r" : alphaHeight ? "sampleColor.a" :
     "sqrt(max(dot(sampleColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.0))";
   const strength = detail ? detail.strength.toFixed(3) : authoredHeight ? "0.035" : material.normalMap ? "0.027" : "0.045";
-  const distanceFade = detail ? " * (1.0 - smoothstep(4.0, 11.0, length(vViewPosition)))" : "";
+  const distanceFade = " * (1.0 - smoothstep(3.0, 10.0, length(vViewPosition)))";
   const previous = material.onBeforeCompile;
   const cacheKey = material.customProgramCacheKey();
 

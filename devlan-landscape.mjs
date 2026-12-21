@@ -144,7 +144,7 @@ function soilShader(m,soil,cover,clouds,drift,lite){
 function undergrowth(T,scene,rig,trees,paths,graves,clock,flash,mode,low,groups){
   let seed=81253;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-  const reach=low?9:mode==='vr'?12:14,cell=low?8:10;
+  const reach=low?9:mode==='vr'?11:12,cell=low?8:10;
   const base=[],ids=[],ramp=[];
   const shape=low?7:mode==='vr'?10:11;
   for(let i=0;i<shape;i++){
@@ -312,7 +312,7 @@ function undergrowth(T,scene,rig,trees,paths,graves,clock,flash,mode,low,groups)
       for(let j=0;j<r.length;j+=4){
         const d2=(x-r[j])**2+(z-r[j+1])**2;
         if(d2>=limit2)continue;
-        const s=d2<7.5**2?near:far,a=s.attr.array;
+        const s=d2<6.7**2?near:far,a=s.attr.array;
         a[s.used++]=r[j];a[s.used++]=r[j+1];a[s.used++]=r[j+2];a[s.used++]=r[j+3];
       }
     }

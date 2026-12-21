@@ -101,7 +101,7 @@ export function createSceneProfiler(T,renderer,scene){
  camera.updateMatrixWorld();frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
  groups.clear();scene.traverseVisible(o=>{if(!o.isMesh||!o.geometry||!o.material)return;
  const g=o.geometry;if(o.frustumCulled){const bound=o.isInstancedMesh?o.boundingSphere:g.boundingSphere;if(!bound){if(o.isInstancedMesh)o.computeBoundingSphere();else g.computeBoundingSphere();}const s=o.isInstancedMesh?o.boundingSphere:g.boundingSphere;if(s&&!frustum.intersectsSphere(sphere.copy(s).applyMatrix4(o.matrixWorld)))return;}
- const count=o.isInstancedMesh?o.count:1;const total=Math.floor((g.index?.count||g.attributes.position?.count||0)/3)*count;
+ const count=o.isInstancedMesh?o.count:g.isInstancedBufferGeometry&&Number.isFinite(g.instanceCount)?g.instanceCount:1;const available=g.index?.count||g.attributes.position?.count||0;const start=g.drawRange?.start||0;const total=Math.floor(Math.max(0,Math.min(available-start,g.drawRange?.count??available))/3)*count;
  const mats=Array.isArray(o.material)?o.material:[o.material];const key=(o.name||g.name||o.parent?.name||'Mesh')+' / '+mats.map(m=>m.name||m.type+'#'+m.id).join(',');const e=groups.get(key)||{object:key,triangles:0,drawCalls:0};e.triangles+=total;e.drawCalls+=Array.isArray(o.material)?Math.max(1,g.groups.length):1;groups.set(key,e);
  });return [...groups.values()].sort((a,b)=>b.triangles-a.triangles).slice(0,20);
  }

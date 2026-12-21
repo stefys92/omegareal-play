@@ -51,11 +51,13 @@ const bakeCode=`
 const dampCode=`
   vec3 dlN=inverseTransformDirection(normal,viewMatrix);
   float dlLow=1.-smoothstep(.15,.55,vDlWorld.y);
+  if(dlLow>.001){
   float dlPores=sin(dot(vDlWorld.xz,vec2(2.1,3.8))+sin(vDlWorld.z*6.))
                  +sin(dot(vDlWorld.xz,vec2(4.7,-1.7)))+.48*sin(vDlWorld.x*13.);
   float dlFilm=dlLow*smoothstep(-.8,1.35,dlPores+dlN.y*.65);
   roughnessFactor=mix(roughnessFactor,min(roughnessFactor,.31),dlFilm*.77);
   diffuseColor.rgb*=1.-.13*dlFilm;
+  }
 `;
 const glassCode=`
   vec3 dlEye=normalize(vDlWorld-cameraPosition);
