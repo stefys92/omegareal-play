@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {createFrameBudget} from '../devlan-runtime.mjs';
+import {millState,millPowered,millAdvance,millCanActivate,millInside,MILL_ORIGIN} from '../devlan-mulino.mjs';
+const scales=[];const budget=createFrameBudget(s=>scales.push(s),.7);
+for(let i=0;i<1000;i++)budget.update(.055,true);
+assert.equal(scales.at(-1),.7);assert.equal(scales[0],.95);
+for(let i=0;i<6000;i++)budget.update(.01,true);
+assert.equal(scales.at(-1),1);
+const state=millState();assert.equal(millPowered(state),false);millAdvance(state,8);assert.equal(state.charge,0);
+Object.assign(state,{paddleFixed:true,gearFixed:true,cleared:true,sluiceOpen:true});millAdvance(state,8);assert.equal(millCanActivate(state),true);assert.equal(millInside(MILL_ORIGIN.x,MILL_ORIGIN.z),true);
+console.log('V258: adaptive resolution and mill puzzle checks passed');

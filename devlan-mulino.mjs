@@ -73,7 +73,8 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   function block(parent,m,x,y,z,w,h,d,rx=0,ry=0,rz=0){const mesh=new T.Mesh(unit,m);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);mesh.rotation.set(rx,ry,rz);mesh.receiveShadow=mode==='pc';parent.add(mesh);return mesh;}
   function staticBlock(m,x,y,z,w,h,d,rx=0,ry=0,rz=0,tint=1){let arr=batches.get(m);if(!arr)batches.set(m,arr=[]);tmp.position.set(x,y,z);tmp.scale.set(w,h,d);tmp.rotation.set(rx,ry,rz);tmp.updateMatrix();arr.push({mx:tmp.matrix.clone(),tint});}
   function cylinder(parent,m,x,y,z,r,h,axis='z',segments=low?16:32){const mesh=new T.Mesh(new T.CylinderGeometry(r,r,h,segments),m);mesh.position.set(x,y,z);if(axis==='z')mesh.rotation.x=Math.PI/2;if(axis==='x')mesh.rotation.z=Math.PI/2;parent.add(mesh);return mesh;}
-  function ring(parent,m,x,y,z,r,tube=.055){const mesh=new T.Mesh(new T.TorusGeometry(r,tube,low?5:8,low?32:56),m);mesh.position.set(x,y,z);parent.add(mesh);return mesh;}
+  const ringGeometries=new Map();
+  function ring(parent,m,x,y,z,r,tube=.055){const key=r+':'+tube;let geo=ringGeometries.get(key);if(!geo){geo=new T.TorusGeometry(r,tube,low?5:8,low?32:56);ringGeometries.set(key,geo);}const mesh=new T.Mesh(geo,m);mesh.position.set(x,y,z);parent.add(mesh);return mesh;}
 
   const slope=.64,facade=new T.Group();root.add(facade);
   const lime=surface(0xd0cec1,'intonaco_umido.webp'),amber=mat(0xe4aa67,.4,0,{emissive:0xffae57,emissiveIntensity:1.55});
@@ -330,7 +331,9 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   let level=-1;
   function update(time,dt){
     const dist=Math.hypot(rig.position.x-MILL_ORIGIN.x,rig.position.z-MILL_ORIGIN.z);
-    const next=dist>(low?30:40)?2:dist>(low?13:19)?1:0;
+    // Hysteresis prevents repeated LOD switching around thresholds.
+    const nearLimit=low?11:16, farLimit=low?26:35;
+    const next=dist>farLimit+(level===2?-2:2)?2:dist>nearLimit+(level===0?2:-2)?1:0;
     flameTime+=Math.min(.08,dt);
     for(const {flame,light,halo,phase} of fires){
       if(next!==0){light.intensity=0;continue;}
@@ -342,6 +345,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
       light.intensity=(1.68+.105*f)*clamp((11-dist)/4,0,1);
     }
     lamps.visible=next===0;distant.visible=next===2;detailed.visible=ready&&next!==2;shell.visible=!distant.visible&&!detailed.visible;
+
     if(next!==level){for(const [obj] of props){
       if(obj===sign||obj===door||obj===lever||obj===driftwood||obj.geometry?.type==='ShapeGeometry')continue;
       obj.traverse(o=>{if(o.isMesh)o.layers.mask=next===0?1:0;});
@@ -354,7 +358,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     wheel.rotation.z=phase;gearA.rotation.z=phase;repairedGear.rotation.z=-phase*26/18+Math.PI/18;gearC.rotation.z=phase*26/12+Math.PI/12;
     handle.rotation.z=T.MathUtils.lerp(handle.rotation.z,s.sluiceOpen?.48:-.42,1-Math.exp(-dt*2));
     needle.rotation.z=2.33-4.66*s.charge;glow.emissiveIntensity=s.activated?1.85:millCanActivate(s)?.9:.12+.45*s.charge;
-    const near=rig.position.y>-.3&&Math.hypot(rig.position.x-MILL_ORIGIN.x,rig.position.z-MILL_ORIGIN.z)<24;
+    const near=rig.position.y>-.3&&dist<24;
     root.visible=rig.position.y>-.3;spray(before,dt,near);
   }
   function restore(value){

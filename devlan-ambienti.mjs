@@ -126,8 +126,12 @@ export function stream(T,scene,kit){
       #include <colorspace_fragment>
       #include <fog_fragment>
     }`});
-  const water=new T.Mesh(new T.PlaneGeometry(26.7,3.54,192,24),mat);
-  water.rotation.x=-Math.PI*.5;water.position.set(5.5,-.145,0);group.add(water);
+  const water=new T.Group();
+  for(let i=0;i<4;i++){
+    const tile=new T.Mesh(new T.PlaneGeometry(26.7/4,3.54,48,24),mat);
+    tile.rotation.x=-Math.PI*.5;tile.position.set(5.5-26.7/2+(i+.5)*26.7/4,-.145,0);water.add(tile);
+  }
+  group.add(water);
   return (time,p,motion)=>{
     group.visible=p.y>-.3;
     water.visible=group.visible;

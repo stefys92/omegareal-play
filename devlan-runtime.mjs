@@ -1,4 +1,4 @@
-const levels = [1, 0.9, 0.8, 0.7, 0.6, 0.5];
+const levels = [1, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.6, 0.5];
 
 export function createFrameBudget(onScale, minScale = .5) {
   const available=levels.filter(s=>s>=minScale);
@@ -12,12 +12,12 @@ export function createFrameBudget(onScale, minScale = .5) {
       if (!Number.isFinite(delta) || delta <= 0) return;
       seconds += Math.min(delta, 0.25);
       frames++;
-      if (seconds < 1) return;
+      if (seconds < 1.5) return;
       const average = seconds / frames;
       seconds = frames = 0;
       slow = average > 0.019 ? slow + 1 : 0;
       fast = average < 0.015 ? fast + 1 : 0;
-      const next = average > 0.040 ? Math.min(level + 2, available.length - 1) : slow >= 2 ? Math.min(level + 1, available.length - 1) :
+      const next = average > 0.040 ? Math.min(level + 1, available.length - 1) : slow >= 2 ? Math.min(level + 1, available.length - 1) :
         fast >= 5 ? Math.max(level - 1, 0) : level;
       if (next === level) return;
       level = next;

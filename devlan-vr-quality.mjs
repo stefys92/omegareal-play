@@ -36,8 +36,8 @@ export function createXRQuality(renderer) {
   },status(){return {foveation, targetHz:target, scale:profile.scale};}};
 }
 // Preserve hand-authored maps and lighting bakes; improve only regular mipmapped surface textures.
-export function tuneVRTextures(T,scene,renderer){
-  const limit=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+export function tuneVRTextures(T,scene,renderer,maxAnisotropy=8){
+  const limit=Math.min(maxAnisotropy,renderer.capabilities.getMaxAnisotropy());
   const seen=new Set();let changed=0;
   const keys=['map','normalMap','roughnessMap','metalnessMap','aoMap','bumpMap','emissiveMap'];
   scene.traverse(o=>{
