@@ -1,4 +1,4 @@
-import {bowlWater,fireVolume,bridgeBlocked,bridgeFloor} from './devlan-ambienti.mjs?v=263';
+import {bowlWater,fireVolume,bridgeBlocked,bridgeFloor} from './devlan-ambienti.mjs?v=264';
 import salaBake from './devlan-sala.mjs?v=220';
 import {buildSparks,moveSparks} from './devlan-actions.mjs?v=212';
 import {makeGardenShed,bakedWorkshopLight} from './devlan-shed.mjs?v=259';
@@ -890,6 +890,14 @@ const rightBed=bed.clone(true);
  // V103: drawer front and handle are attached to the sliding drawer, not the fixed cabinet.
  // Enclosed Victorian carriage with side doorway, step and interior bench.
  const cx=34,cz=25.7;
+ let seated=false,seatBlend=0;
+ const inCoach=(x,z)=>state.coachOpen&&Math.abs(x-cx)<.72&&Math.abs(z-cz)<1.12;
+ function seatView(dt,enabled){
+  const {x,z}=rig.position;
+  if(!enabled||!inCoach(x,z)){seated=false;seatBlend=0;}
+  seatBlend=T.MathUtils.damp(seatBlend,seated?1:0,7,dt);
+  return seatBlend;
+ }
  const carriage=new T.Group();carriage.name="DevLAN-carriage";carriage.scale.z=-1;carriage.position.z=2*cz;outside.add(carriage);
  const trim=mats.iron;
  const coachFabric=finish(new T.MeshStandardMaterial({color:0xffffff,roughness:.96}),'velluto_damasco_v9',1.0,{bump:.0015,relief:false});
@@ -961,7 +969,26 @@ const rightBed=bed.clone(true);
   leaf.position.set(0,0,.052);coachDoor.add(leaf);
   // The hinge plates, metalwork, threshold and fixed sills are already
   // included in the GLB. The door pivots outside the wooden post.
-  batchBathAsset(shell);batchBathAsset(leaf);
+  // Walnut headliner, shaded in texture space. One opaque draw for boards and ribs.
+ const canvas=document.createElement("canvas");canvas.width=1024;canvas.height=512;
+ const ctx=canvas.getContext("2d"),im=ctx.createImageData(1024,512);
+ let seed=264;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ for(let y=0;y<512;y++){const row=y>>6,v=y%64,grain=rnd()*8;
+  for(let x=0;x<1024;x++){
+   const k=(y*1024+x)*4,d=Math.min(x,1023-x,y,511-y);
+   const w=v+2*Math.sin(x*.014+row)+1.4*Math.sin(x*.029+row*.7+v*.08);
+   const l=(72+row*2+grain+9*Math.sin(w*.72)+6*Math.sin(w*2.7+x*.035)+rnd()*8)*(v<2?.36:v===2?1.32:1)*(.51+.49*Math.min(1,d/65))*(.67+.33*Math.min(1,Math.abs((x+128)%256-128)/39));
+   im.data[k]=l*1.35;im.data[k+1]=l*.84;im.data[k+2]=l*.48;im.data[k+3]=255;
+  }
+ }
+ ctx.putImageData(im,0,0);const walnut=new T.CanvasTexture(canvas);walnut.colorSpace=T.SRGBColorSpace;walnut.anisotropy=4;
+ const lining=new T.MeshBasicMaterial({map:walnut,vertexColors:true});
+ const pieces=[];function board(x,y,z,w,h,d,c){const g=new T.BoxGeometry(w,h,d).translate(x,y,z);const tint=new T.Color(c);const a=[];for(let i=0;i<g.attributes.position.count;i++)a.push(tint.r,tint.g,tint.b);g.setAttribute("color",new T.Float32BufferAttribute(a,3));pieces.push(g)}
+ board(0,2.608,0,3.04,.04,1.66,0xffffff);
+ for(const x of [-1.46,-.76,0,.76,1.46]){board(x,2.567,0,.071,.044,1.62,0xb59579);board(x,2.544,0,.046,.01,1.61,0xe7cdac)}
+ for(const z of [-.78,.78])board(0,2.56,z,3,.06,.062,0xbfa28c);
+ const roof=new T.Mesh(mergeGeometries(pieces),lining);roof.name="Cielo in noce";shell.add(roof);
+ batchBathAsset(shell);batchBathAsset(leaf);
  },undefined,()=>console.warn('Carrozza Blender non caricata'));
  // Interactive 3D props (not billboards).
  function item(id,x,y,z,build){const g=new T.Group();g.position.set(x,y,z);root.add(g);build(g);items[id]={g,x,y,z};}
@@ -1526,7 +1553,7 @@ hearthFire.add(fireVolume(T,hearthClock,decor221.lite));
   if(hatchClear()&&onRamp&&nearRamp(x)&&rig.position.y<.5){below=true;return rampY;}if(!inside(x,z)){base=bridgeFloor(x,z,base);if(state.coachOpen&&Math.abs(x-cx)<.72&&Math.abs(z-cz)<1.12)return 1.10;if(state.coachOpen&&Math.abs(x-cx)<.72&&z<cz-1.12&&z>cz-1.42)return .48;return base;}if(stair(x,z)){const ramp=(hz+2.65-z)/4.5*level;if(rig.position.y<.35&&ramp>2.25)return .10;return Math.max(.10,Math.min(state.lit?level:.35,ramp));}return rig.position.y>2.6?level:.10;}
  const glowMats=new Map();let glowObject=null;
  function glow(object){if(object===glowObject)return;for(const [mesh,entry] of glowMats){for(const mat of entry.clones)mat.dispose();mesh.material=entry.original;}glowMats.clear();glowObject=object;if(object)object.traverse(m=>{if(!m.isMesh||!m.material)return;const original=m.material,clones=[];const highlight=mat=>{if(!mat?.emissive)return mat;const copy=mat.clone();copy.color.lerp(new T.Color(0xe4c58a),.035);clones.push(copy);return copy;};const next=Array.isArray(original)?original.map(highlight):highlight(original);if(clones.length){glowMats.set(m,{original,clones});m.material=next;}});}
- function rawTarget(controller){const {x,y,z}=rig.position;const aim=(objects,range)=>aimed(objects,range,controller);const near=(a,b,c,r=1.65)=>Math.hypot(x-a,z-b)<r&&Math.abs(y-c)<1.6;
+ function rawTarget(controller){if(seated)return {label:'Alzati — E / tocca',action:()=>{seated=false}};const {x,y,z}=rig.position;const aim=(objects,range)=>aimed(objects,range,controller);const near=(a,b,c,r=1.65)=>Math.hypot(x-a,z-b)<r&&Math.abs(y-c)<1.6;
  if(!below){
   const benchHit=shed.drawerTarget(rig.position,aim,dirty,onCue);
   if(benchHit)return benchHit;
@@ -1549,6 +1576,7 @@ hearthFire.add(fireVolume(T,hearthClock,decor221.lite));
  // Collect by gaze OR proximity once the drawer is physically open; don't require hitting a 17 cm box.
  if(!below&&state.drawer&&!state.fiammiferi&&near(hx-5.45,drawer.position.z,0,1.75)&&drawer.position.z>hz-2.45)return {object:items.fiammiferi.g,label:'Raccogli i fiammiferi — E / grilletto VR / tocca',action:()=>{state.fiammiferi=true;items.fiammiferi.g.visible=false;dirty();}};
  if(!below&&state.drawer&&!state.fiammiferi&&near(hx-5.45,drawer.position.z,0,1.75))return {label:'Apertura del cassetto…'};
+ if(mode!=='vr'&&!controller&&inCoach(x,z)&&y>.92&&z>cz-.92)return {label:'Siediti sulla panca — E / tocca',action:()=>{seated=true}};
  if(state.lanterna&&state.fiammiferi&&!state.lit)return {label:'Accendi la lanterna — E / grilletto VR / tocca',action:igniteLantern};
  if(!below&&near(hx-.2,hz-1.25,0,2.8)){if(!rugOpen&&aim([rug],3.5))return {label:"Sposta il tappeto — E",action:()=>{rugOpen=true;}};if(rugOpen&&rugProgress===1&&!hatchOpen&&aim([hatch],3.5)){
    if(withinRamp(x,z))return {label:'Spostati sul bordo per aprire la botola'};
@@ -1692,7 +1720,7 @@ hearthFire.add(fireVolume(T,hearthClock,decor221.lite));
  function snapshot(){
   return {...state,shedDrawers:shed.snapshot(),lanternStowed,rugOpen,hatchOpen,below,doors:moving.map(door=>door.open)};
  }
- function restore(saved){ignitionElapsed=-1;ignitionRig.visible=false;
+ function restore(saved){seated=false;seatBlend=0;ignitionElapsed=-1;ignitionRig.visible=false;
   shed.restore(saved?.shedDrawers);
   for(const f of flames)f.hatch.rotation.y=0;
   for(const f of flames){f.flame.scale.setScalar(1);f.core.scale.setScalar(1);}
@@ -1718,5 +1746,5 @@ hearthFire.add(fireVolume(T,hearthClock,decor221.lite));
   });
   lastDetail=-Infinity;shed.update(rig.position,state.pala,!below);syncEntrance();dirty();
  }
- return {coachDrop:(x,z,height)=>state.coachOpen&&Math.abs(x-cx)<1.5&&Math.abs(z-cz)<2.1?T.MathUtils.clamp(height/1.10,0,1)*.60:0,entranceClosed:()=>Math.abs(front.g.rotation.y)<.001&&Math.abs(rightLeaf.rotation.y-Math.PI)<.001,trees,paths,state,shovel:shed.shovel,blocked,floor,target,setAim,update,inside,snapshot,restore,occlusionStats:()=>({hidden:occlusionHidden,total:occlusionStatic.length}),setLanternStowed,igniteLantern,isIgniting:()=>ignitionElapsed>=0,isWellPlaying:()=>wellPlaying,setMatchVRHand:hand=>{matchVRHand=hand;},setLanternVRHand:hand=>{lanternVRHand=hand;},isLanternStowed:()=>lanternStowed,underground:()=>below};
+ return {seatView,seated:()=>seated,coachDrop:(x,z,height)=>state.coachOpen&&Math.abs(x-cx)<1.5&&Math.abs(z-cz)<2.1?T.MathUtils.clamp(height/1.10,0,1)*.60:0,entranceClosed:()=>Math.abs(front.g.rotation.y)<.001&&Math.abs(rightLeaf.rotation.y-Math.PI)<.001,trees,paths,state,shovel:shed.shovel,blocked,floor,target,setAim,update,inside,snapshot,restore,occlusionStats:()=>({hidden:occlusionHidden,total:occlusionStatic.length}),setLanternStowed,igniteLantern,isIgniting:()=>ignitionElapsed>=0,isWellPlaying:()=>wellPlaying,setMatchVRHand:hand=>{matchVRHand=hand;},setLanternVRHand:hand=>{lanternVRHand=hand;},isLanternStowed:()=>lanternStowed,underground:()=>below};
 }

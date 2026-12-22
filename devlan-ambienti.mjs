@@ -102,7 +102,7 @@ export function stream(T,scene,kit){
       float strength=.24+.76*flow.z;
       float eddy=strength*(wake+.45*wash+.74*contact);
       float u=adv+.09*sin(z*5.+adv*1.7)+.13*eddy*pulse;
-      float bends=sin(3.1*u+2.*z)+.44*sin(5.2*u-4.*z);
+      float bends=sin(3.1*u+2.*z)+.44*sin(5.2*u-4.*z)+.23*sin(12.*z-1.6*clock);
       float a=sin(11.*u+4.*z+bends),b=sin(27.*z+2.1*bends+3.*u);
       float c=sin(32.*u+1.6*b+7.*z+clock*.7);
       float detail=1.-smoothstep(.012,.065,fwidth(u)+fwidth(z));
@@ -113,10 +113,15 @@ export function stream(T,scene,kit){
       float f=pow(1.-clamp(dot(N,V),0.,1.),3.);
       vec3 mirror=reflect(-V,N);
       float sky=smoothstep(.03,.45,mirror.y+.13*sin(17.*mirror.x+bends));
-      float trees=smoothstep(.15,.64,mirror.y+.17*sin(mirror.x*21.+bends*.24)+.09*b);
+      float trees=smoothstep(.12,.72,mirror.y+.13*sin(mirror.x*21.+bends*.24)+.065*b+.06*c);
       vec3 bed=mix(vec3(.006,.014,.013),vec3(.019,.034,.029),.5+.5*sin(x*3.+z*6.+a*.28));
       vec3 reflection=mix(vec3(.009,.017,.021),vec3(.108,.151,.194),sky*trees);
-      vec3 color=mix(bed,reflection,.18+.78*f);
+      float ripple=sin(57.*z+5.*bends+6.*u+clock)*detail;
+vec3 color=mix(bed,reflection,.20+.74*f);
+color+=vec3(.034,.051,.056)*smoothstep(.72,1.0,.62*b+.28*ripple+.22*c)*detail;
+float ring=length(q*vec2(.78,1.));
+float splash=smoothstep(.66,1.,sin(26.*ring-12.*flow.y+1.6*b))*(1.-smoothstep(.14,1.36,ring));
+color+=vec3(.105,.142,.15)*splash*strength*detail;
       color+=vec3(.18,.22,.24)*pow(max(0.,dot(mirror,normalize(vec3(-.2,.51,-.82)))),48.);
       float bank=.84+.165*sin(x*1.38+sign(z))+.102*sin(x*2.35-sign(z)*.73);
       float edge=abs(z)-bank;

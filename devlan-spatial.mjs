@@ -58,7 +58,18 @@ export function enclosedTunnel(eye,below){
 }
 export function rearWallPass(T,scene,camera,renderer,entranceClosed=()=>false,underground=()=>false){
  const cache=new WeakMap();
- let closed=false,tunnel=false;
+ let closed=false,tunnel=false,coach=false;
+ const frustum=new T.Frustum(),vp=new T.Matrix4();
+ function coachCull(b){
+  const dx=Math.max(0,b.min.x-eye.x,eye.x-b.max.x),dz=Math.max(0,b.min.z-eye.z,eye.z-b.max.z);
+  const d2=dx*dx+dz*dz;
+  if(d2<9)return false;
+  const size=Math.max(b.max.x-b.min.x,b.max.y-b.min.y,b.max.z-b.min.z);
+  // Mobile coach view: omit distant details behind the mist, keep large silhouettes.
+  if(d2>27*27||d2>17*17&&size<7||d2>11*11&&size<1.6)return true;
+  if(b.min.y>2.65&&b.max.y<8&&d2<100)return false;
+  return b.max.y<1.1&&d2>14*14;
+ }
  function blocked(bounds){
   if(tunnel)return bounds.min.y>-.15;
   if(behindRearWall(eye,bounds))return true;
@@ -93,7 +104,7 @@ export function rearWallPass(T,scene,camera,renderer,entranceClosed=()=>false,un
   if(moved||!c.eye.equals(eye)||closed!==c.closed||tunnel!==c.tunnel){
    c.eye.copy(eye);c.closed=closed;c.tunnel=tunnel;c.skip=blocked(c.bounds);
   }
-  if(c.skip){hidden.push(o);o.visible=false;}
+  if(c.skip||(coach&&(!frustum.intersectsBox(c.bounds)||coachCull(c.bounds)))){hidden.push(o);o.visible=false;}
  }
  // Three.js updates world matrices before this hook. The lens, shadow and XR
  // passes must retain independent visibility.
@@ -103,7 +114,7 @@ export function rearWallPass(T,scene,camera,renderer,entranceClosed=()=>false,un
   eye.setFromMatrixPosition(camera.matrixWorld);closed=entranceClosed();tunnel=enclosedTunnel(eye,underground());
   if(tunnel||(eye.z>12&&eye.z<30&&eye.x>30&&eye.x<50&&eye.y>0&&eye.y<6))scene.traverseVisible(test);
  };
- return {begin(){enabled=true},end(){enabled=false;for(const o of hidden)o.visible=true;hidden.length=0}};
+ return {begin(inCoach=false){coach=inCoach;if(coach)frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));enabled=true},end(){enabled=false;for(const o of hidden)o.visible=true;hidden.length=0}};
 }
 export function batchGate(T,pivot,material){
  const groups=new Map();
