@@ -608,7 +608,7 @@ for(const b of ignitions)b.userData.fire=b.material.isMeshBasicMaterial;
 const oldGlass=lampParts.VetroFisso;
 let ignition=-1,litCount=0,lightReady=false,activated=false,progressMark=0;
 const fastRide=new URLSearchParams(location.search).get('prova')==='carrello';
-if(fastRide){ignition=20;lightReady=true;activated=true;litCount=lightMatrices.length}
+const minerStart=new URLSearchParams(location.search).get('prova')==='minatore';if(fastRide||minerStart){ignition=20;lightReady=true;activated=true;litCount=lightMatrices.length}
 function lightMatch(){
  ignition=0;knock(580,.09);keys.clear();sx=sy=0;
  if(!renderer.xr.isPresenting){yaw=Math.atan2(x+1.04,z+3.62);pitch=-.18}
@@ -860,6 +860,7 @@ function xrInput(dt){quality.update(dt);
 
 if(new URLSearchParams(location.search).has('quest')&&navigator.xr&&!renderer.xr.isPresenting)navigator.xr.isSessionSupported('immersive-vr').then(ok=>ok&&navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor','layers']}).then(s=>renderer.xr.setSession(s))).catch(console.warn);
 // Isolated ride preview without inventory or save changes.
+if(minerStart){h=-12;Lift.position.y=-12;x=-15.27;z=-10.1;yaw=1.85;pitch=-.54}
 if(new URLSearchParams(location.search).get('prova')==='officina'){h=-12;Lift.position.y=-12;x=0;z=-2.03;yaw=.56;pitch=-.17}
 if(new URLSearchParams(location.search).get('prova')==='carrello'){
  h=-12;Lift.position.y=-12;x=0;z=-4.35;step=3;open=true
@@ -892,4 +893,3 @@ renderer.setAnimationLoop((t,frame)=>{
  }
 let dt=last?(t-last)/1000:0;last=t;mineBudget(dt);dl.animate(['mine'],t,Math.min(dt,.06));renderer.render(scene,camera);total+=dt;frames++;if(total>.9){const i=renderer.info.render;stats.textContent=Math.round(frames/total)+' FPS · '+i.calls+' draw · '+i.triangles+' tri';total=frames=0}});
 </script></html>
-
