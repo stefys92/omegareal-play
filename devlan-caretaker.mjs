@@ -1316,7 +1316,7 @@ const rightBed=bed.clone(true);
  outside.add(wellModel);
  const wellWater=new T.MeshStandardMaterial({color:0x435f60,roughness:.23,metalness:.08});
  const wellRope=finish(new T.MeshStandardMaterial({color:0x92816a,roughness:.95}),'tessuto_polveroso',.5,{relief:false});
- let wellBucket,wellMixer,wellAction,wellPlaying=false,fillNoticeUntil=0,fillSplash=0;
+ let wellBucket,wellMixer,wellAction,wellPlaying=false,fillNoticeUntil=0,pourTime=-1,bucketWater;
  const dropMat=new T.MeshBasicMaterial({color:0x9ac4d2,transparent:true,opacity:.8});const splash=new T.InstancedMesh(new T.SphereGeometry(.025,5,4),dropMat,12),splashDummy=new T.Object3D();splash.instanceMatrix.setUsage(T.DynamicDrawUsage);splash.frustumCulled=false;scene.add(splash);splash.visible=false;
  new GLTFLoader().load('assets/models/pozzo-custode.glb?v=220',gltf=>{
   const staticStone=new T.Group(),wheelAxes=new Set(),fixed=[];
@@ -1326,7 +1326,7 @@ const rightBed=bed.clone(true);
    if(!object.isMesh)return;
    const name=object.material.name;
    if(/acqua/i.test(name)){
-    object.material=wellWater;
+    object.material=wellWater;if(/secchio/i.test(name))bucketWater=object;
     if(/vano/i.test(object.name))object.position.y=.932;
    }else if(/canapa/i.test(name))object.material=wellRope;
    else if(/doghe/i.test(name)){object.material=timber;wellBucket=object;}
@@ -1352,11 +1352,98 @@ const rightBed=bed.clone(true);
   wellMixer=new T.AnimationMixer(gltf.scene);
   wellAction=wellMixer.clipAction(clip).setLoop(T.LoopOnce,1);
   wellAction.clampWhenFinished=true;
-  wellMixer.addEventListener('finished',()=>{wellPlaying=false;if(state.innaffiatoio&&state.waterAmount<100){state.water=true;state.waterAmount=100;fillNoticeUntil=performance.now()+3500;fillSplash=.8;dirty();}});
+  wellMixer.addEventListener('finished',startPour);
  },undefined,error=>console.warn('Pozzo non caricato',error));
+  // Keep the pulley and handle anchored. Pivot only the staves at the top hoop.
+ const pourGroup=new T.Group(),toward=new T.Vector3(),pivot=new T.Vector3(.291,2.38,.378);
+ const axisPour=new T.Vector3(),rim=new T.Vector3(),mouth=new T.Vector3(),anchor=new T.Vector3(),rest=new T.Vector3();
+ let vessel,levelDisk,jet,pool,startAmount=0,displayAmount=0;
+ pourGroup.visible=false;scene.add(pourGroup);
+ function startPour(){
+  if(!wellPlaying)return;
+  if(!vessel){
+   pool=new T.Mesh(new T.CircleGeometry(1,36),new T.MeshBasicMaterial({color:0x507684,side:T.DoubleSide}));
+   pool.geometry.attributes.position.setUsage(T.DynamicDrawUsage);pool.frustumCulled=false;pourGroup.add(pool);
+   vessel=items.innaffiatoio.g.clone(true);vessel.visible=true;
+   pourGroup.add(vessel);
+   levelDisk=new T.Mesh(new T.CircleGeometry(.081,24),new T.MeshBasicMaterial({color:0x639fac,side:T.DoubleSide}));
+   levelDisk.rotation.x=-Math.PI/2;vessel.add(levelDisk);
+   const geo=new T.CylinderGeometry(1,1,1,8,12,true);
+   geo.userData.original=geo.attributes.position.array.slice();
+   jet=new T.Mesh(geo,new T.MeshBasicMaterial({color:0x94d1e1,transparent:true,opacity:.78,side:T.DoubleSide,depthWrite:false}));
+   jet.material.forceSinglePass=true;jet.frustumCulled=false;pourGroup.add(jet);
+  }
+  rest.copy(wellBucket.position);
+  wellBucket.localToWorld(anchor.copy(pivot));
+  toward.subVectors(rig.position,anchor);toward.y=0;toward.normalize();
+  axisPour.set(toward.z,0,-toward.x);
+  vessel.rotation.y=Math.atan2(toward.x,toward.z);
+  displayAmount=startAmount=state.waterAmount;pourTime=0;pourGroup.visible=true;updatePour(0);
+ }
+ function resetPour(){
+  if(pourTime>=0&&wellBucket){wellBucket.quaternion.identity();wellBucket.position.copy(rest);}
+  pourTime=-1;pourGroup.visible=splash.visible=false;
+  if(bucketWater)bucketWater.visible=true;
+ }
+ function updatePour(dt){
+  const t=pourTime+=Math.min(.06,dt),smooth=T.MathUtils.smoothstep;
+  const raise=smooth(t,0,.62)*(1-smooth(t,2.98,3.55));
+  const tilt=smooth(t,.36,1.08)*(1-smooth(t,2.48,3.03));
+  const fill=smooth(t,.68,2.56),flow=smooth(t,.62,.9)*(1-smooth(t,2.34,2.61));
+  wellBucket.quaternion.setFromAxisAngle(axisPour,1.13*tilt);
+  wellBucket.position.copy(rest).add(pivot).sub(rim.copy(pivot).applyQuaternion(wellBucket.quaternion));
+  if(bucketWater){
+   bucketWater.visible=false;
+   bucketWater.position.y=.383-.14*tilt;
+  }
+  // Intersect the horizontal water plane with the tilted interior of the pail.
+  const angle=tilt*1.13,sn=Math.sin(angle),cs=Math.cos(angle);
+  const height=Math.min(-.075,-.32*sn)-.16*smooth(t,2.1,2.52);
+  const radius=.306,lo=Math.max(-radius,(-.438*cs-height)/Math.max(sn,.0001));
+  const high=Math.min(radius,-height/Math.max(.0001,sn));
+  pool.visible=lo<high&&t<2.52;
+  if(pool.visible){
+   pool.position.copy(anchor);pool.position.y+=height*wellScale;
+   const v=pool.geometry.attributes.position;
+   for(let i=0;i<v.count;i++){
+    const a=2*Math.PI*(i-1)/36,x=(high+lo)*.5+(i?Math.cos(a)*(high-lo)*.5:0);
+    const z=i?Math.sign(Math.sin(a))*Math.sqrt(Math.max(0,radius*radius-x*x)):0;
+    const u=(x+sn*height)/cs;
+    v.setXYZ(i,wellScale*(toward.x*u+toward.z*z),.001*Math.sin(t*17+i),wellScale*(toward.z*u-toward.x*z));
+   }v.needsUpdate=true;
+  }
+  wellBucket.localToWorld(rim.copy(pivot).addScaledVector(toward,.35));rim.y+=.008;
+  vessel.position.copy(anchor).addScaledVector(toward,.56+.22*(1-raise));
+  vessel.position.y=anchor.y-.632-.48*(1-raise);
+  vessel.scale.setScalar(.05+.95*raise);
+  displayAmount=Math.round(startAmount+(100-startAmount)*fill);
+  levelDisk.position.y=.035+.198*displayAmount/100;
+  mouth.copy(vessel.position);mouth.y+=.246;
+  jet.visible=splash.visible=flow>.001;
+  if(jet.visible){
+   const p=jet.geometry.attributes.position,src=jet.geometry.userData.original;
+   jet.position.copy(rim);
+   for(let i=0;i<p.count;i++){
+    const u=.5-src[i*3+1],r=.021*flow*(1-.38*u+.075*Math.sin(22*u-31*t));
+    const a=1.09*u-.09*u*u;
+    p.setXYZ(i,(mouth.x-rim.x)*a+r*src[3*i],(mouth.y-rim.y-.025)*u*u,(mouth.z-rim.z)*a+r*src[3*i+2]);
+   }
+   p.needsUpdate=true;
+   splash.position.copy(mouth);splash.scale.setScalar(1);
+   for(let i=0;i<splash.count;i++){
+    const f=(t*3.4+i*.618)%1,a=i*2.399;
+    splashDummy.position.set(Math.cos(a)*f*.071,.055*4*f*(1-f),Math.sin(a)*f*.071);
+    splashDummy.scale.setScalar(.20*flow*(1-.52*f));splashDummy.updateMatrix();splash.setMatrixAt(i,splashDummy.matrix);
+   }
+   splash.instanceMatrix.needsUpdate=true;
+  }
+  if(t>=2.61&&state.waterAmount<100){state.waterAmount=100;state.water=true;dirty();}
+  if(t>=3.55){resetPour();if(bucketWater)bucketWater.visible=false;wellPlaying=false;fillNoticeUntil=performance.now()+2400;}
+ }
+
  function playWell(){
   if(!wellAction||wellPlaying||!state.innaffiatoio||state.waterAmount>=100)return;
-  wellPlaying=true;
+  wellPlaying=true;if(bucketWater)bucketWater.visible=true;
   wellAction.reset().play();
  }
  function panelBlocked(a,x,z){
@@ -1553,7 +1640,7 @@ hearthFire.add(fireVolume(T,hearthClock,decor221.lite));
   if(hatchClear()&&onRamp&&nearRamp(x)&&rig.position.y<.5){below=true;return rampY;}if(!inside(x,z)){base=bridgeFloor(x,z,base);if(state.coachOpen&&Math.abs(x-cx)<.72&&Math.abs(z-cz)<1.12)return 1.10;if(state.coachOpen&&Math.abs(x-cx)<.72&&z<cz-1.12&&z>cz-1.42)return .48;return base;}if(stair(x,z)){const ramp=(hz+2.65-z)/4.5*level;if(rig.position.y<.35&&ramp>2.25)return .10;return Math.max(.10,Math.min(state.lit?level:.35,ramp));}return rig.position.y>2.6?level:.10;}
  const glowMats=new Map();let glowObject=null;
  function glow(object){if(object===glowObject)return;for(const [mesh,entry] of glowMats){for(const mat of entry.clones)mat.dispose();mesh.material=entry.original;}glowMats.clear();glowObject=object;if(object)object.traverse(m=>{if(!m.isMesh||!m.material)return;const original=m.material,clones=[];const highlight=mat=>{if(!mat?.emissive)return mat;const copy=mat.clone();copy.color.lerp(new T.Color(0xe4c58a),.035);clones.push(copy);return copy;};const next=Array.isArray(original)?original.map(highlight):highlight(original);if(clones.length){glowMats.set(m,{original,clones});m.material=next;}});}
- function rawTarget(controller){if(seated)return {label:'Alzati — E / tocca',action:()=>{seated=false}};const {x,y,z}=rig.position;const aim=(objects,range)=>aimed(objects,range,controller);const near=(a,b,c,r=1.65)=>Math.hypot(x-a,z-b)<r&&Math.abs(y-c)<1.6;
+ function rawTarget(controller){if(wellPlaying)return {label:pourTime<0?'Il secchio è in movimento…':'Riempio l’innaffiatoio · '+displayAmount+'%'};if(seated)return {label:'Alzati — E / tocca',action:()=>{seated=false}};const {x,y,z}=rig.position;const aim=(objects,range)=>aimed(objects,range,controller);const near=(a,b,c,r=1.65)=>Math.hypot(x-a,z-b)<r&&Math.abs(y-c)<1.6;
  if(!below){
   const benchHit=shed.drawerTarget(rig.position,aim,dirty,onCue);
   if(benchHit)return benchHit;
@@ -1715,7 +1802,7 @@ hearthFire.add(fireVolume(T,hearthClock,decor221.lite));
   lanternSafe.copy(lanternProbe);
  }
  const clearance=lanternSafe.distanceTo(lanternHead);carriedLantern.scale.setScalar((mode==='cel'?.47:.68)*T.MathUtils.smoothstep(clearance,.16,.43));carriedLantern.position.copy(rig.worldToLocal(lanternSafe));rig.getWorldQuaternion(rigQ);const heading=new T.Vector3(0,0,-1).applyQuaternion(lanternQ);lanternQ.setFromAxisAngle(new T.Vector3(0,1,0),Math.atan2(-heading.x,-heading.z));carriedLantern.quaternion.copy(rigQ.invert().multiply(lanternQ));}
- let previousTime;let darkRefresh=-Infinity; function update(time){if(time-darkRefresh>1000){darkRefresh=time;upper.traverse(o=>{if(o.isMesh){for(const m of Array.isArray(o.material)?o.material:[o.material])darkenUpperMaterial(m);}});}updateRoomOcclusion(time);if(time-lastTreeLod>100){lastTreeLod=time;treeSlice=(treeSlice+1)%4;for(let j=treeSlice;j<treeLods.length;j+=4){const e=treeLods[j];lodCenter.copy(e.center);e.m.localToWorld(lodCenter);const d=lodCenter.distanceTo(rig.position);const geo=d>(mode==='vr'?18:24)?e.low:d<(mode==='vr'?14:19)?e.high:e.m.geometry;if(geo!==e.m.geometry){e.m.geometry=geo;e.m.computeBoundingSphere();}}}const elapsed=previousTime===undefined?1/60:Math.max(0,Math.min(.1,(time-previousTime)/1000));previousTime=time;if(wellPlaying)wellMixer.update(elapsed);if(fillSplash>0&&wellBucket){fillSplash=Math.max(0,fillSplash-elapsed);wellBucket.localToWorld(splash.position.set(.291,2.395,.378));splash.scale.setScalar(wellScale);splash.visible=fillSplash>0;for(let i=0;i<splash.count;i++){const a=i*2.399,t=1-fillSplash/.8;splashDummy.position.set(Math.cos(a)*(.12+t*.3),.15+.35*Math.sin(t*Math.PI)-t*.3,Math.sin(a)*(.12+t*.3));splashDummy.updateMatrix();splash.setMatrixAt(i,splashDummy.matrix);}splash.instanceMatrix.needsUpdate=true;}else splash.visible=false;wellModel.visible=Math.hypot(rig.position.x-wellPos.x,rig.position.z-wellPos.z)<26;for(const a of moving){const goal=a.slide?a.z+(a.open?a.travel:0):(a.open?(a.openRotation??-1.5):(a.baseRotation??0));if(Math.abs((a.slide?a.g.position.z:a.g.rotation.y)-goal)<.0005)continue;const oldAngle=a.g.rotation.y,oldZ=a.g.position.z,wasTouching=panelBlocked(a,rig.position.x,rig.position.z);const blend=1-Math.exp(-(a.slide?4.8:3.2)*elapsed);if(a.slide){a.g.position.z=T.MathUtils.lerp(a.g.position.z,a.z+(a.open?a.travel:0),blend);}else a.g.rotation.y=T.MathUtils.lerp(a.g.rotation.y,a.open?(a.openRotation??-1.5):(a.baseRotation??0),blend);if(!a.slide&&!wasTouching&&panelBlocked(a,rig.position.x,rig.position.z)){a.g.rotation.y=oldAngle;a.g.position.z=oldZ;}}syncEntrance();if(rugOpen&&rugProgress<1)setRugProgress(Math.min(1,rugProgress+elapsed*2.4));hatch.rotation.x=T.MathUtils.lerp(hatch.rotation.x,hatchOpen?hatchOpenAngle:0,1-Math.exp(-2.6*elapsed));cellar.visible=below||hatchOpen;updateCellarLights(time);flameClock.value=time/1000;bathClock.value=time/1000;updateHearth(time);const bathDistance=Math.hypot(rig.position.x-(hx+4.78),rig.position.z-(hz-2.95));const bathActive=!below&&rig.position.y<1.6&&rig.position.x>hx+2.6&&rig.position.x<hx+7&&Math.abs(rig.position.z-hz)<4.0;bathLight.userData.lightBudgetPriority=bathActive;bathFill.userData.lightBudgetPriority=bathActive;chandelierFlame.scale.y=1+.12*Math.sin(time*.011)+.07*Math.sin(time*.023);bathLight.intensity=bathActive?2.8+.28*Math.sin(time*.011)+.14*Math.sin(time*.023):0;bathFill.intensity=bathActive&&state.bathCandlesLit?3.5+.25*Math.sin(time*.009):0;for(const c of bathCandles){c.g.visible=state.bathCandlesLit;if(!c.g.visible)continue;c.f.scale.y=1+.09*Math.sin(time*.013+c.g.position.x);for(let i=0;i<c.smoke.length;i++){const p=c.smoke[i],t=(time*.00045+i/c.smoke.length)%1;p.position.set(Math.sin(t*5+i)*.035*t,.08+t*.32,Math.cos(t*4+i)*.025*t);p.scale.setScalar(.025+.085*t);p.material.opacity=.24*Math.sin(Math.PI*t);}}const {x,y,z}=rig.position;const showSurface=!below||(x>=ramp.left-.5&&x<=ramp.right+.5&&z>=ramp.foot-4&&z<=ramp.lip+.5);approach.visible=showSurface;shed.update(rig.position,state.pala,showSurface,elapsed);detailVisibility(time);outside.visible=showSurface&&x>12;house.visible=showSurface&&x>22;upper.visible=showSurface&&x>22;const nearHouse=Math.hypot(x-hx,z-hz)<12; const fade=1-Math.exp(-5*elapsed),lower=1-T.MathUtils.smoothstep(y,.65,2.85),boost=mode==='pc'?1:mode==='vr'?.6:0;kitchenLight.intensity=T.MathUtils.lerp(kitchenLight.intensity,nearHouse&&!below? (4.65+.8*boost)*lower:0,fade);kitchenFlame.scale.y=1+.09*Math.sin(time*.011);landingLight.userData.lightBudgetPriority=!below&&inside(x,z)&&y>.55;landingLight.intensity=0;stairLantern.value=T.MathUtils.lerp(stairLantern.value,state.lit&&!lanternStowed?1:0,1-Math.exp(-elapsed*9));entryLight.intensity=T.MathUtils.lerp(entryLight.intensity,nearHouse&&!below?(11.9+1.8*boost)*(1-.98*T.MathUtils.smoothstep(y,.65,2.85)):0,fade);porchLight.intensity=T.MathUtils.lerp(porchLight.intensity,nearHouse?12+2*boost:0,fade);drawer.position.z=T.MathUtils.lerp(drawer.position.z,hz-2.68+(state.drawer?.397:0),1-Math.exp(-4.8*elapsed));state.lensDrawer=lensCabinet.open;coachDoor.rotation.y=T.MathUtils.lerp(coachDoor.rotation.y,state.coachOpen?1.5:0,1-Math.exp(-3.2*elapsed));carriedLantern.visible=state.lanterna&&!lanternStowed;if(carriedLantern.visible)placeCarriedLantern();lanternWorld.set(0,.085,0);carriedLantern.localToWorld(lanternWorld);light.position.copy(lanternWorld).lerp(lanternHead,.12);for(const f of flames){f.flame.visible=f.core.visible=state.lit&&f.g===carriedLantern;f.flame.scale.y=1*(1+.12*Math.sin(time*.015));}light.intensity=state.lit&&!lanternStowed?lanternLightProfile.intensity+wick(time)*lanternLightProfile.flicker:0;lanternGlass.emissiveIntensity=state.lit&&!lanternStowed?1.15+.09*wick(time):0;animateIgnition(elapsed,time);for(const [id,it] of Object.entries(items))it.g.visible=!state[id]&&x>20&&(id!=='tenaglie'||(y>2.2&&moving.some(a=>a.label==='armadio'&&a.x<hx&&Math.abs(a.g.rotation.y)>.02)))&&(id!=='lente'||state.lensDrawer)&&(id!=='fiammiferi'||state.drawer||drawer.position.z>hz-2.73);}
+ let previousTime;let darkRefresh=-Infinity; function update(time){if(time-darkRefresh>1000){darkRefresh=time;upper.traverse(o=>{if(o.isMesh){for(const m of Array.isArray(o.material)?o.material:[o.material])darkenUpperMaterial(m);}});}updateRoomOcclusion(time);if(time-lastTreeLod>100){lastTreeLod=time;treeSlice=(treeSlice+1)%4;for(let j=treeSlice;j<treeLods.length;j+=4){const e=treeLods[j];lodCenter.copy(e.center);e.m.localToWorld(lodCenter);const d=lodCenter.distanceTo(rig.position);const geo=d>(mode==='vr'?18:24)?e.low:d<(mode==='vr'?14:19)?e.high:e.m.geometry;if(geo!==e.m.geometry){e.m.geometry=geo;e.m.computeBoundingSphere();}}}const elapsed=previousTime===undefined?1/60:Math.max(0,Math.min(.1,(time-previousTime)/1000));previousTime=time;if(wellPlaying){if(pourTime<0)wellMixer.update(elapsed);else updatePour(elapsed);}wellModel.visible=Math.hypot(rig.position.x-wellPos.x,rig.position.z-wellPos.z)<26;for(const a of moving){const goal=a.slide?a.z+(a.open?a.travel:0):(a.open?(a.openRotation??-1.5):(a.baseRotation??0));if(Math.abs((a.slide?a.g.position.z:a.g.rotation.y)-goal)<.0005)continue;const oldAngle=a.g.rotation.y,oldZ=a.g.position.z,wasTouching=panelBlocked(a,rig.position.x,rig.position.z);const blend=1-Math.exp(-(a.slide?4.8:3.2)*elapsed);if(a.slide){a.g.position.z=T.MathUtils.lerp(a.g.position.z,a.z+(a.open?a.travel:0),blend);}else a.g.rotation.y=T.MathUtils.lerp(a.g.rotation.y,a.open?(a.openRotation??-1.5):(a.baseRotation??0),blend);if(!a.slide&&!wasTouching&&panelBlocked(a,rig.position.x,rig.position.z)){a.g.rotation.y=oldAngle;a.g.position.z=oldZ;}}syncEntrance();if(rugOpen&&rugProgress<1)setRugProgress(Math.min(1,rugProgress+elapsed*2.4));hatch.rotation.x=T.MathUtils.lerp(hatch.rotation.x,hatchOpen?hatchOpenAngle:0,1-Math.exp(-2.6*elapsed));cellar.visible=below||hatchOpen;updateCellarLights(time);flameClock.value=time/1000;bathClock.value=time/1000;updateHearth(time);const bathDistance=Math.hypot(rig.position.x-(hx+4.78),rig.position.z-(hz-2.95));const bathActive=!below&&rig.position.y<1.6&&rig.position.x>hx+2.6&&rig.position.x<hx+7&&Math.abs(rig.position.z-hz)<4.0;bathLight.userData.lightBudgetPriority=bathActive;bathFill.userData.lightBudgetPriority=bathActive;chandelierFlame.scale.y=1+.12*Math.sin(time*.011)+.07*Math.sin(time*.023);bathLight.intensity=bathActive?2.8+.28*Math.sin(time*.011)+.14*Math.sin(time*.023):0;bathFill.intensity=bathActive&&state.bathCandlesLit?3.5+.25*Math.sin(time*.009):0;for(const c of bathCandles){c.g.visible=state.bathCandlesLit;if(!c.g.visible)continue;c.f.scale.y=1+.09*Math.sin(time*.013+c.g.position.x);for(let i=0;i<c.smoke.length;i++){const p=c.smoke[i],t=(time*.00045+i/c.smoke.length)%1;p.position.set(Math.sin(t*5+i)*.035*t,.08+t*.32,Math.cos(t*4+i)*.025*t);p.scale.setScalar(.025+.085*t);p.material.opacity=.24*Math.sin(Math.PI*t);}}const {x,y,z}=rig.position;const showSurface=!below||(x>=ramp.left-.5&&x<=ramp.right+.5&&z>=ramp.foot-4&&z<=ramp.lip+.5);approach.visible=showSurface;shed.update(rig.position,state.pala,showSurface,elapsed);detailVisibility(time);outside.visible=showSurface&&x>12;house.visible=showSurface&&x>22;upper.visible=showSurface&&x>22;const nearHouse=Math.hypot(x-hx,z-hz)<12; const fade=1-Math.exp(-5*elapsed),lower=1-T.MathUtils.smoothstep(y,.65,2.85),boost=mode==='pc'?1:mode==='vr'?.6:0;kitchenLight.intensity=T.MathUtils.lerp(kitchenLight.intensity,nearHouse&&!below? (4.65+.8*boost)*lower:0,fade);kitchenFlame.scale.y=1+.09*Math.sin(time*.011);landingLight.userData.lightBudgetPriority=!below&&inside(x,z)&&y>.55;landingLight.intensity=0;stairLantern.value=T.MathUtils.lerp(stairLantern.value,state.lit&&!lanternStowed?1:0,1-Math.exp(-elapsed*9));entryLight.intensity=T.MathUtils.lerp(entryLight.intensity,nearHouse&&!below?(11.9+1.8*boost)*(1-.98*T.MathUtils.smoothstep(y,.65,2.85)):0,fade);porchLight.intensity=T.MathUtils.lerp(porchLight.intensity,nearHouse?12+2*boost:0,fade);drawer.position.z=T.MathUtils.lerp(drawer.position.z,hz-2.68+(state.drawer?.397:0),1-Math.exp(-4.8*elapsed));state.lensDrawer=lensCabinet.open;coachDoor.rotation.y=T.MathUtils.lerp(coachDoor.rotation.y,state.coachOpen?1.5:0,1-Math.exp(-3.2*elapsed));carriedLantern.visible=state.lanterna&&!lanternStowed&&!wellPlaying;if(carriedLantern.visible)placeCarriedLantern();lanternWorld.set(0,.085,0);carriedLantern.localToWorld(lanternWorld);light.position.copy(lanternWorld).lerp(lanternHead,.12);for(const f of flames){f.flame.visible=f.core.visible=state.lit&&f.g===carriedLantern;f.flame.scale.y=1*(1+.12*Math.sin(time*.015));}light.intensity=state.lit&&!lanternStowed?lanternLightProfile.intensity+wick(time)*lanternLightProfile.flicker:0;lanternGlass.emissiveIntensity=state.lit&&!lanternStowed?1.15+.09*wick(time):0;animateIgnition(elapsed,time);for(const [id,it] of Object.entries(items))it.g.visible=!state[id]&&x>20&&(id!=='tenaglie'||(y>2.2&&moving.some(a=>a.label==='armadio'&&a.x<hx&&Math.abs(a.g.rotation.y)>.02)))&&(id!=='lente'||state.lensDrawer)&&(id!=='fiammiferi'||state.drawer||drawer.position.z>hz-2.73);}
  metricCache.clear();
  function snapshot(){
   return {...state,shedDrawers:shed.snapshot(),lanternStowed,rugOpen,hatchOpen,below,doors:moving.map(door=>door.open)};
@@ -1727,7 +1814,7 @@ hearthFire.add(fireVolume(T,hearthClock,decor221.lite));
   if(mode==='cel')carriedLantern.traverse(o=>o.layers.set(0));
   for(const key of Object.keys(state))state[key]=!!saved?.[key];
   state.waterAmount=state.innaffiatoio?(Number.isFinite(saved?.waterAmount)?Math.max(0,Math.min(100,saved.waterAmount)):(saved?.water?100:0)):0;state.water=state.waterAmount>0;
-  fillNoticeUntil=0;fillSplash=0;splash.visible=false;if(wellAction)wellAction.stop();wellPlaying=false;
+  fillNoticeUntil=0;resetPour();if(wellAction)wellAction.stop();wellPlaying=false;
   if(inside(rig.position.x,rig.position.z)&&rig.position.y>2.6){state.lanterna=true;state.fiammiferi=true;state.lit=true;}
   drawer.position.z=hz-2.68+(state.drawer?.397:0);
   lanternStowed=!!saved?.lanternStowed;carriedLantern.visible=state.lanterna&&!lanternStowed;
