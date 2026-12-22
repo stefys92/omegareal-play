@@ -1,5 +1,5 @@
-<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII V274 · La Villa di Sangue</title>
-<style>body{margin:0;background:#101a24;color:#ffebc4;font:15px Georgia;overflow:hidden;touch-action:none;user-select:none}canvas{display:block;touch-action:none}header,button,aside{position:fixed;background:#100e0bce;border:1px solid #94754599;color:inherit;padding:12px 17px;border-radius:4px}header{top:54px;left:8px;letter-spacing:2px;pointer-events:none}small{display:block;font:12px system-ui;letter-spacing:0;color:#e3c9a0}button{font:16px Georgia;cursor:pointer;touch-action:none}#use{bottom:23px;right:18px;max-width:49%}#joy{position:fixed;left:20px;bottom:22px;width:104px;height:104px;background:#14141780;border-radius:50%;border:1px solid #c6995c99;touch-action:none}#dot{display:block;margin:33px;width:38px;height:38px;background:#ffedc599;border-radius:50%}aside{left:50%;top:78%;transform:translate(-50%,-50%);pointer-events:none;text-align:center;width:max-content;max-width:82%}#stats{position:fixed;right:12px;top:10px;font:12px monospace;background:#10191ec2;color:#fff;padding:6px;pointer-events:none}@media(max-width:620px){header{font-size:12px;padding:8px}#stats{top:114px;left:12px;right:auto}aside{top:68%}}</style>
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII V275 · La Villa di Sangue</title>
+<style>body{margin:0;background:#101a24;color:#ffebc4;font:15px Georgia;overflow:hidden;touch-action:none;user-select:none}canvas{display:block;touch-action:none}header,button,aside{position:fixed;background:#100e0bce;border:1px solid #94754599;color:inherit;padding:12px 17px;border-radius:4px}header{top:54px;left:8px;letter-spacing:2px;pointer-events:none}small{display:block;font:12px system-ui;letter-spacing:0;color:#e3c9a0}button{font:16px Georgia;cursor:pointer;touch-action:none}#use{bottom:23px;right:18px;max-width:49%}#joy{position:fixed;left:20px;bottom:22px;width:104px;height:104px;background:#14141780;border-radius:50%;border:1px solid #c6995c99;touch-action:none}#dot{display:block;margin:33px;width:38px;height:38px;background:#ffedc599;border-radius:50%}aside{left:50%;top:78%;transform:translate(-50%,-50%);pointer-events:none;text-align:center;width:max-content;max-width:82%}#stats{position:fixed;right:12px;top:10px;font:12px monospace;background:#10191ec2;color:#fff;padding:6px;pointer-events:none}@media(max-width:620px){header{font-size:12px;padding:8px}#stats{top:114px;left:12px;right:auto}aside{top:68%}}@media(max-width:620px){aside{max-width:84vw;font-size:14px;padding:8px;top:61%}#use{max-width:53vw;font-size:14px;padding:11px 9px}header{letter-spacing:1px}} </style>
 <header>MINIERA XVII<small id="zone">La Villa di Sangue · Capitolo I</small></header><aside id="msg">Caricamento della miniera…</aside><div id="stats"></div><div id="joy"><i id="dot"></i></div><button id="use" hidden>Entra</button>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
@@ -7,6 +7,7 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {attachDevLan} from './devlan-runtime.mjs';
+import {mineMaterials,mineTexture,mineUV,mountPlates,propSurface} from './miniera-nightlow.mjs?v=275';
 import {configureRelief,applyMaterialRelief} from './devlan-relief.mjs';
 const $=id=>document.getElementById(id),stats=$('stats'),msg=$('msg'),use=$('use'),zone=$('zone'),joy=$('joy'),dot=$('dot');
 const mobile=matchMedia('(pointer:coarse)').matches,renderer=new T.WebGLRenderer({antialias:!mobile&&new URLSearchParams(location.search).has('msaa'),powerPreference:'high-performance'});
@@ -16,17 +17,9 @@ configureRelief(mobile||new URLSearchParams(location.search).get('mode')==='vr'?
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(70,1,.045,83);
 scene.background=new T.Color(0x162839);scene.fog=new T.FogExp2(0x233d55,.034);
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}resize();addEventListener('resize',resize);
-const cache=new Map(),loader=new T.TextureLoader(),mats={},pending=[];
-function texture(name,color){
- if(cache.has(name))return cache.get(name);const t=loader.load('./assets/devlan-materials/'+name);cache.set(name,t);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;if(color)t.colorSpace=T.SRGBColorSpace;return t
-}
-const files={Matrix:'stone',Azur:'stone',Honey:'stone',Garnet:'stone',Grip:'legno_vecchio',Patina:'iron',Oxide:'metallo_arrugginito',Steel:'iron',Block:'conci-220',Rock:'pietra_muschio',Pave:'pavimento_usurato',Oak:'legno_vecchio',Iron:'metallo_arrugginito',Brass:'iron'};
-for(const [id,name] of Object.entries(files)){
- const ext=['stone','iron'].includes(name)?'.jpg':'.webp',map=texture(name+(['stone','iron'].includes(name)?'-color':'')+ext,true);
- const m=mats[id]=new T.MeshStandardMaterial({map,roughnessMap:texture(name+'-rough'+ext,false),normalMap:texture(name+'-normal'+ext,false),vertexColors:true,roughness:id==='Brass'?.33:id==='Iron'?.63:id==='Rock'?.59:.84,metalness:id==='Brass'?.32:.04,side:T.DoubleSide});
- m.normalScale.setScalar(id==='Rock'?1.2:.78);
- if(['Block','Pave'].includes(id))applyMaterialRelief(m);
-}
+const mats=mineMaterials();
+for(const id of ['Block','Pave'])applyMaterialRelief(mats[id]);
+for(const id of ['Matrix','Azur','Honey','Garnet'])mats[id]=mats.Pave.clone();
 const runoff={value:0};
 mats.Rock.onBeforeCompile=shader=>{
  shader.uniforms.runoff=runoff;
@@ -43,11 +36,11 @@ mats.Steel.color.setHex(0x9ca9ba);mats.Steel.metalness=.42;mats.Steel.roughness=
 const hemi=new T.HemisphereLight(0xfffaf4,0xa2afcb,2.9);scene.add(hemi);
 const sun=new T.DirectionalLight(0xfff0db,1.88);sun.position.set(6,13,-4);scene.add(sun);
 for(const k of ['Azur','Honey','Garnet','Matrix']){
- const m=mats[k];m.roughness=k==='Matrix'?.92:.5;m.normalScale.setScalar(k==='Matrix'?1:.37);m.metalness=k==='Garnet'?.32:.09;m.color.setScalar(k==='Matrix'?1.65:1.55)
+ const m=mats[k];m.roughness=k==='Matrix'?.92:.5;m.bumpScale=k==='Matrix'?.05:.018;m.metalness=k==='Garnet'?.32:.09;m.color.setScalar(k==='Matrix'?1.65:1.55)
 }
 mats.Grip.roughness=.69;mats.Patina.metalness=.38;mats.Patina.roughness=.62;
 for(const k of ['Azur','Honey','Garnet']){
- const m=mats[k];m.normalScale.setScalar(.24);m.color.setScalar(2.6);
+ const m=mats[k];m.bumpScale=.012;m.color.setScalar(2.6);
  m.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
   vec3 eyeDir=normalize(vViewPosition);
   vec3 rv=reflect(-eyeDir,normal);
@@ -59,24 +52,26 @@ for(const k of ['Azur','Honey','Garnet']){
   #include <opaque_fragment>
  `)};
 }
-const aged=mats.Iron.clone();aged.normalScale.setScalar(.91);aged.metalness=.22;aged.roughness=.88;aged.color.setScalar(1.42);
-const wood=mats.Oak.clone();wood.normalScale.setScalar(1.05);wood.roughness=.88;wood.color.setScalar(1.28);
+const aged=mats.Oxide.clone();aged.metalness=.22;aged.roughness=.88;aged.color.setScalar(1.42);
+const wood=mats.Oak.clone();wood.roughness=.88;wood.color.setScalar(1.28);
 const model=(await new GLTFLoader().loadAsync('./miniera.glb?v=270')).scene;
 const groups={};for(const o of [...model.children]){
  const [part,id]=o.name.split('_');const group=groups[part]??=new T.Group();group.add(o);
+ mineUV(o.geometry,id);
  if(['Cart','Door','Brake','Control','Lift'].includes(part)&&['Oak','Iron','Oxide'].includes(id)){o.material=id==='Oak'?wood:aged;continue}
  o.material=mats[id]??=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
 }
 scene.add(...Object.values(groups));const {Lift,Cart,Bridge,Workshop}=groups;
+const signs=mountPlates(Lift,mats);
 const tarnished=mats.Patina.clone();tarnished.onBeforeCompile=shader=>{
- shader.uniforms.corrosion={value:mats.Iron.map};
+ shader.uniforms.corrosion={value:mats.Oxide.map};
  shader.fragmentShader='uniform sampler2D corrosion;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
  vec3 oxidized=texture2D(corrosion,vMapUv*1.85).rgb;
  diffuseColor.rgb=mix(diffuseColor.rgb,oxidized*vec3(.69,.45,.28),.24+.64*smoothstep(.04,.25,oxidized.r-oxidized.b));`)
 };
 for(const name of ['Lift','Cart','Door','Brake','Control'])for(const o of groups[name].children)if(o.material===mats.Patina||o.material===mats.Brass)o.material=tarnished;
 const control=new T.Group();Lift.add(control);control.position.set(.93,1.06,-.31);control.add(groups.Control);groups.Control.position.copy(control.position).negate();
-const glass=mats.Glow;glass.map=texture('metallo_arrugginito.webp',true);glass.color.setRGB(6.7,5.1,3.8);glass.needsUpdate=true;
+const glass=mats.Glow;glass.map=mineTexture('mine-ossido.jpg');glass.color.setRGB(6.7,5.1,3.8);glass.needsUpdate=true;
 // Shared additive halos with a single batched points draw per level
 const canvas=document.createElement('canvas');canvas.width=canvas.height=96;
 const ctx=canvas.getContext('2d'),g=ctx.createRadialGradient(48,48,0,48,48,48);
@@ -130,10 +125,11 @@ const patches=[];for(let i=0;i<9;i++){
 }
 Bridge.add(new T.Mesh(mergeGeometries(patches),puddleMat));
 const drive=new T.Group();scene.add(drive);drive.position.set(0,5,.7);groups.Wheel.position.set(0,-5,-.7);drive.add(groups.Wheel);
-const hoist=c=>{const line=new T.Mesh(new T.CylinderGeometry(.036,.036,1,7),new T.MeshStandardMaterial({color:0x493a28}));line.position.set(c,0,.84);scene.add(line);return line};
+const hoistMetal=propSurface(mats.Oxide);
+const hoist=c=>{const line=new T.Mesh(new T.CylinderGeometry(.036,.036,1,7),hoistMetal);line.position.set(c,0,.84);scene.add(line);return line};
 const ropes=[hoist(.81),hoist(-.81)];
 const backGate=groups.Gate.clone();scene.add(backGate);
-const cable=new T.Mesh(new T.CylinderGeometry(.028,.028,1,7),new T.MeshStandardMaterial({color:0x39322a}));scene.add(cable);
+const cable=new T.Mesh(new T.CylinderGeometry(.028,.028,1,7),hoistMetal);scene.add(cable);
 function effects(t){
  control.rotation.z=lerp(control.rotation.z,ride?.kind==='lift'?(ride.to===0?.59:-.59):.16,.12);runoff.value=t;drive.rotation.z=h/.88;drive.visible=Lift.visible;for(const line of ropes){line.position.y=2.84+h*.5;line.scale.y=.1-h;line.visible=Lift.visible}const elapsed=ride?.kind==='lift'?ride.t:0;
  const closed=T.MathUtils.smoothstep(elapsed,.12,.76)*(1-T.MathUtils.smoothstep(elapsed,8.05,8.76));
@@ -168,10 +164,10 @@ joy.onlostpointercapture=()=>{sx=sy=0;dot.style.transform=''};
 // The repaired left rail matches the original foot, web and railhead elevations.
 const spare=new T.Group();scene.add(spare);spare.position.set(-.67,-12,-8.2);
 let fitting=-1;
-const oxidised=new T.MeshStandardMaterial({map:mats.Iron.map,color:0xbb9880,roughness:.72,metalness:.4});
-const burnished=new T.MeshStandardMaterial({map:mats.Steel.map,color:0x867e72,metalness:.46,roughness:.65,emissive:0x0b0b0a});
+const oxidised=propSurface(mats.Oxide),burnished=propSurface(mats.Steel);
+oxidised.color.setHex(0xbb9880);burnished.color.setHex(0x867e72);burnished.emissive.setHex(0x0b0b0a);
 function railBatch(list,mat){
- const mesh=new T.Mesh(mergeGeometries(list),mat);spare.add(mesh);return mesh
+ const mesh=new T.Mesh(mergeGeometries(list),mat);mineUV(mesh.geometry,mat===burnished?'Steel':'Oxide');spare.add(mesh);return mesh
 }
 const railBody=railBatch([
  new T.BoxGeometry(.15,.025,.999).translate(0,.154,0),
@@ -204,7 +200,7 @@ const door=hinge(Door,-.39,1,1.19),lever=hinge(Brake,.595,.989,1.242);
 const bay=new T.Group();scene.add(bay);bay.position.y=-21;
 let loaded=false,seated=false,open=false,pick=false,charge=false,ore=0,strikes=0,swing=0,collapse=-1,blast=-1,cleared=false,delivered=false,doorT=0;
 const smooth=T.MathUtils.smoothstep,lerp=T.MathUtils.lerp;
-// V274. World metres along -Z. Gameplay coordinates at both stations stay unchanged.
+// V275. World metres along -Z. Gameplay coordinates at both stations stay unchanged.
 const EXTRA=160, RUN=66+EXTRA, END=6+RUN;
 const clamp=T.MathUtils.clamp;
 const oldX=u=>4.4*Math.sin(Math.PI*u)**2;
@@ -333,9 +329,8 @@ function seatView(){
 }
 
 function part(parent,geo,mat,x,y,z){const o=new T.Mesh(geo,mat);parent.add(o);o.position.set(x,y,z);return o}
-const steel=new T.MeshStandardMaterial({color:0x998e78,metalness:.45,roughness:.43}),timber=new T.MeshStandardMaterial({color:0x70472c,roughness:.9}),red=new T.MeshStandardMaterial({color:0xb02c1d}),gold=new T.MeshStandardMaterial({color:0xd19c44,metalness:.27});
-timber.map=mats.Oak.map;timber.normalMap=mats.Oak.normalMap;timber.color.setHex(0xc69a77);
-steel.map=mats.Iron.map;steel.normalMap=mats.Iron.normalMap;steel.roughnessMap=mats.Iron.roughnessMap;steel.color.setHex(0x9b9891);
+const steel=propSurface(mats.Iron),timber=propSurface(mats.Oak),red=new T.MeshStandardMaterial({color:0xb02c1d}),gold=propSurface(mats.Brass);
+timber.color.setHex(0xc69a77);steel.color.setHex(0x9b9891);
 const tool=new T.Group();bay.add(tool);tool.position.set(-1.88,.75,-70.1);
 part(tool,new T.CylinderGeometry(.036,.054,1.36,10),timber,0,0,0);
 part(tool,new T.BoxGeometry(.24,.17,.13),steel,0,.57,0);
@@ -365,8 +360,8 @@ for(let i=0;i<3;i++){
 const lightMount=new T.Vector3(-.564,1.56,-.89);
 const houseLamp=(await new GLTFLoader().loadAsync('./assets/models/lanterna-218.glb')).scene;
 houseLamp.scale.setScalar(.75);houseLamp.position.copy(lightMount);car.add(houseLamp);
-const brassLamp=new T.MeshStandardMaterial({map:texture('ottone-brunito.png',true),roughness:.52,metalness:.5,emissive:0x241403});
-const lampParts={Ferro:new T.MeshStandardMaterial({map:texture('metallo_arrugginito.webp',true),roughness:.65,metalness:.51}),Ottone:brassLamp,Sportello:brassLamp,Cera:new T.MeshStandardMaterial({color:0xe4cfa1,roughness:.83}),VetroFisso:new T.MeshBasicMaterial({color:0xffbb67,transparent:true,opacity:.12,depthWrite:false})};
+const brassLamp=propSurface(mats.Brass);brassLamp.emissive.setHex(0x241403);
+const lampParts={Ferro:propSurface(mats.Oxide),Ottone:brassLamp,Sportello:brassLamp,Cera:new T.MeshStandardMaterial({color:0xe4cfa1,roughness:.83}),VetroFisso:new T.MeshBasicMaterial({color:0xffbb67,transparent:true,opacity:.12,depthWrite:false})};
 lampParts.VetroMobile=lampParts.VetroFisso;
 houseLamp.traverse(o=>{if(o.isMesh)o.material=lampParts[o.name]||o.material});
 const flame=part(houseLamp,new T.SphereGeometry(.027,10,7),new T.MeshBasicMaterial({color:0xffe6a1}),0,.094,0);
@@ -419,12 +414,12 @@ sideGlow.material.size=1.05;sideGlow.material.opacity=.63;scene.add(sideGlow);
 let firstLamp=-1,lastLamp=-1,nearest=-1;
 function showLamps(s,visible){
  const lo=Math.max(0,Math.ceil((s-32-12)/4)),hi=Math.min(lightMatrices.length,1+Math.floor((s+32-12)/4));
- const center=Math.floor((s-12)/4);sideGlow.visible=visible;sideGlow.geometry.setDrawRange(lo,hi-lo);
+ const center=Math.floor((s-12)/4);sideGlow.visible=visible;sideGlow.geometry.setDrawRange(lo,Math.max(0,Math.min(hi,litCount)-lo));
  for(const batch of sideLights){
   batch.visible=visible;
   if(firstLamp===lo&&lastLamp===hi&&center===nearest)continue;
   let count=0;
-  for(let i=lo;i<hi;i++)if(batch.userData.near===(i>=center-1&&i<=center+2))batch.setMatrixAt(count++,lightMatrices[i]);
+  for(let i=lo;i<hi;i++)if((!ignitions.includes(batch)||i<litCount)&&batch.userData.near===(i>=center-1&&i<=center+2))batch.setMatrixAt(count++,lightMatrices[i]);
   batch.count=count;batch.instanceMatrix.needsUpdate=true
  }
  nearest=center;firstLamp=lo;lastLamp=hi
@@ -521,10 +516,176 @@ let audio;
 function knock(f=80,d=.22){
  try{audio??=new AudioContext();audio.resume();const a=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime;a.type='triangle';a.frequency.setValueAtTime(f,t);a.frequency.exponentialRampToValueAtTime(28,t+d);gain.gain.setValueAtTime(.16,t);gain.gain.exponentialRampToValueAtTime(.001,t+d);a.connect(gain);gain.connect(audio.destination);a.start(t);a.stop(t+d)}catch{}
 }
+// V275 | La seconda corrente. Blender coordinates use the workshop floor as datum.
+const extension=(await new GLTFLoader().loadAsync('./gallerie-275.glb')).scene;
+const rooms={}, finishes=new Map();
+for(const obj of [...extension.children]){
+ const [name,id]=obj.name.split('_'),key=name+'_'+id;
+ const partGroup=rooms[name]??=new T.Group();partGroup.add(obj);
+ if(!obj.isMesh)continue;
+ if(!finishes.has(key)){
+  const mat=obj.material.clone();
+  const surface={Rock:'Rock',Shale:'Matrix',Timber:'Oak',Brick:'Block',Mortar:'Pave',Steel:'Steel',Rust:'Iron',Paint:'Iron',Brass:'Brass',Leather:'Oak',Cloth:'Matrix'}[id];
+  mat.side=T.DoubleSide;
+  if(surface&&obj.geometry.attributes.uv){
+   const ref=mats[surface];mat.map=ref.map;mat.normalMap=ref.normalMap;mat.normalScale.setScalar(.54);
+   mat.color.multiplyScalar(id==='Paint'?3.3:2.1);
+   if(id==='Paint'){mat.color.setHex(0x74aaa5);mat.roughness=.85}
+   if(id==='Rust')mat.color.setHex(0xffad74);
+   if(id==='Brass'){mat.map=new T.TextureLoader().load('./assets/devlan-materials/ottone-brunito.png');mat.map.colorSpace=T.SRGBColorSpace;mat.map.wrapS=mat.map.wrapT=T.RepeatWrapping;mat.map.anisotropy=4;mat.color.setHex(0xffda90)}
+  }
+  if(name==='Mano'&&id==='Leather')mat.emissive.setHex(0x371c0d);
+  if(name==='Targa'&&id==='Brass'){mat.map=null;mat.color.setHex(0xb9864c);mat.emissive.setHex(0x533012)}
+  if(id==='Teal'||id==='Amber')mat.emissiveIntensity=.9;
+  finishes.set(key,mat)
+ }
+ obj.material=finishes.get(key)
+}
+const {Scavo,Dinamo,Minatore,Alternatore,Mano,Targa}=rooms;
+const below=new T.Group();below.position.y=-12;scene.add(below);below.add(Scavo,Dinamo,Minatore,Alternatore,Mano);Lift.add(Targa);
+Targa.rotation.y=-1.05;Targa.position.set(.14,.155,-1.03);
+below.add(rooms.Officina);
+const roof=part(rooms.Officina,new T.BoxGeometry(7.84,.12,10.86),timber,0,4.2,-6.8);
+const rotor=rooms.Rotore;Alternatore.add(rotor);
+rotor.position.set(15.59,.94,-5.84);rotor.children.forEach(o=>o.position.sub(rotor.position));
+// The old guard rails on the two open sides cross both new doorways.
+const fence=Workshop.children.find(m=>m.name==='Workshop_Iron').geometry;
+const fp=fence.attributes.position,fi=fence.index,kept=[];
+for(let i=0;i<fi.count;i+=3){
+ const a=fi.getX(i),b=fi.getX(i+1),c=fi.getX(i+2);
+ if(Math.abs(fp.getX(a))>3.64&&fp.getY(a)>-11.04&&fp.getY(a)<-10.83)continue;
+ kept.push(a,b,c)
+}
+fence.setIndex(kept);
+const bend=u=>8.67+1.15*(1-Math.cos(Math.max(0,u-4)*.37));
+function sign(parent,px,py,pz,angle,w,top,bottom){
+ const c=document.createElement('canvas');c.width=768;c.height=192;
+ const ctx=c.getContext('2d');ctx.fillStyle='#271f16';ctx.fillRect(0,0,768,192);
+ for(let i=0;i<2400;i++){ctx.fillStyle=i%2?'#e7bb7020':'#00000038';ctx.fillRect(rnd(i)*768,rnd(i+33)*192,1+i%19,2)}
+ ctx.strokeStyle='#b38d54';ctx.lineWidth=5;ctx.strokeRect(9,9,750,174);
+ ctx.fillStyle='#f9dda4';ctx.textAlign='center';ctx.font='bold 67px Georgia';ctx.fillText(top,384,87,704);ctx.font='40px Georgia';ctx.fillText(bottom,384,150,702);
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
+ const label=part(parent,new T.PlaneGeometry(w,w/4),new T.MeshBasicMaterial({map}),px,py,pz);label.rotation.y=angle;return label
+}
+sign(Scavo,-2.83,2.4,-8.67,Math.PI/2,1.94,'SCAVO III','Fronte abbandonato');
+sign(Dinamo,2.91,2.32,-5.52,-Math.PI/2,1.94,'SALA POMPE','Condotta orientale');
+const serial=sign(Alternatore,15.733,.322,-5.52,-Math.PI/2,1.22,'GX 17   /   2089','REV. 04      •      T-01');
+const dial=sign(Alternatore,15.682,1.19,-5.11,-Math.PI/2,.49,'—','');
+const dialCtx=dial.material.map.image.getContext('2d');
+const badge=sign(Minatore,-16.935,.715,-(bend(17)-.424),Math.PI/2,.22,'17','');
+let found=false,engine=false,dialRunning=false,dialTime=0,dialValue=0,lastDigit=-1,notice='',reading=0;
+function tell(line,seconds=4){notice=line;reading=seconds}
+function sideAction(){
+ if(x< -14.65){
+  if(!found)prompt('Esamina il minatore',()=>{found=true;badge.visible=false;knock(465,.22);tell('La piastrina reca il numero 17. Sul retro, una saetta.',6)});
+  else prompt('Leggi il registro di turno',()=>tell('«1891. Lo straniero ha portato la macchina. Era già coperta di ruggine.»',6))
+ }else if(x>13.45){
+  if(engine)prompt('Leggi la matricola',()=>tell('Revisione 2089. Lo stesso marchio del cronometro del viaggiatore.',7));
+  else if(!found)prompt('Ispeziona il generatore',()=>tell('Una fessura a forma di piastrina. La saetta indica il vecchio scavo.',5));
+  else if(!dialRunning)prompt('Inserisci la piastrina n. 17',()=>{dialRunning=true;dialTime=0;tell('Ferma il contatore sul numero della piastrina.',4)});
+  else prompt('Ferma il contatore · '+dialValue,()=>{
+   if(dialValue===17){engine=true;serial.visible=true;dialRunning=false;knock(71,1.1);tell('Il quadro si illumina. Sotto la ruggine affiora una data.',5)}
+   else{knock(84,.23);tell('Il relè scatta a vuoto. Cerca il 17.',1.4)}
+  })
+ }
+}
+const first=new T.Group();below.add(first);first.position.set(-1.04,0,-3.62);
+part(first,new T.BoxGeometry(.145,1.09,.15),timber,0,.54,0);
+part(first,new T.BoxGeometry(.48,.085,.45),steel,0,1.09,0);
+const pilot=houseLamp.clone(true);pilot.position.set(0,1.326,0);pilot.rotation.y=.51;first.add(pilot);
+const handFire=part(Mano,new T.SphereGeometry(.012,8,6),flame.material,-.036,.105,-.082);
+handFire.position.set(-.036,.052,-.082);
+const matchHalo=wick.clone();matchHalo.material=wick.material.clone();matchHalo.material.size=.21;matchHalo.position.set(-.036,.041,-.082);Mano.add(matchHalo);
+
+const starterFlames=[],cartFlames=[];
+for(const [lamp,out] of [[pilot,starterFlames],[houseLamp,cartFlames]])lamp.traverse(o=>{if(o.isPoints||o.material===flame.material)out.push(o)});
+const starterGlass=pilot.getObjectByName('VetroMobile'),hatch=pilot.getObjectByName('Sportello');
+const workLights=Workshop.children.filter(o=>o.isPoints||o.name.endsWith('_Glow'));
+const metalGlow=finishes.get('Alternatore_Teal');
+
+const ignitions=sideLights.filter(b=>b.material.color.getHex()===flame.material.color.getHex()||b.material.emissive?.getHex()===0xff9b34);
+for(const b of ignitions)b.userData.fire=b.material.isMeshBasicMaterial;
+const oldGlass=lampParts.VetroFisso;
+let ignition=-1,litCount=0,lightReady=false,activated=false,progressMark=0;
+const fastRide=new URLSearchParams(location.search).get('prova')==='carrello';
+if(fastRide){ignition=20;lightReady=true;activated=true;litCount=lightMatrices.length}
+function lightMatch(){
+ ignition=0;knock(580,.09);keys.clear();sx=sy=0;
+ if(!renderer.xr.isPresenting){yaw=Math.atan2(x+1.04,z+3.62);pitch=-.18}
+}
+function story(dt,t){
+ const down=h===-12&&cart===0;
+ if(reading>0)reading-=dt;
+ if(ignition>=0)ignition+=dt;
+ if(ignition>=2.04&&!activated){activated=true;knock(398,.19)}
+ lightReady=ignition>=3.65;
+ const glow=smooth(ignition,2.04,2.5);
+ const workshopLit=ignition>2.9;
+ const travelling=cart>0||ride?.kind==='cart'||seated;
+ below.visible=Workshop.visible&&!travelling&&h< -4;
+ Scavo.visible=Minatore.visible=x<3.12;Dinamo.visible=Alternatore.visible=x> -3.12;
+ if(down&&!travelling){groups.Ravine.visible=false;Bridge.visible=false}
+ serial.visible=engine;
+ if(engine)rotor.rotation.x+=dt*6.8;
+ finishes.get('Dinamo_Teal').emissiveIntensity=engine?1.8:0;
+ finishes.get('Dinamo_Teal').color.setHex(engine?0x36b1ab:0x203133);
+ finishes.get('Scavo_Amber').emissiveIntensity=ignition>2.9?1:0;
+ if(dialRunning&&down&&x>13.45){dialTime+=dt;dialValue=14+Math.floor(dialTime/1.15)%7}
+ const digit=engine?17:dialRunning?dialValue:0;
+ if(lastDigit!==digit){
+  lastDigit=digit;dialCtx.fillStyle='#101917';dialCtx.fillRect(0,0,768,192);dialCtx.fillStyle=engine?'#65ffe9':'#feb561';dialCtx.font='bold 162px monospace';dialCtx.textAlign='center';dialCtx.fillText(digit||'—',384,150);dial.material.map.needsUpdate=true
+ }
+ metalGlow.emissiveIntensity=engine?2+.17*Math.sin(t*23):.02;
+ const on=down&&ignition>=0&&ignition<3.32;
+ Mano.visible=on;
+ if(on){
+  const u=smooth(ignition,.79,2.05),w=smooth(ignition,2.33,3.32),strike=smooth(ignition,.32,.49);
+  Mano.position.set(lerp(-.52,-.969,u)+.24*w+.09*(1-strike),lerp(1.11,1.35,u)-.4*w+.075*strike-.075,lerp(-3.16,-3.468,u)+.32*w);
+  Mano.position.y+=.075*u;
+  Mano.scale.set(1,1,1);
+  Mano.rotation.y=-.14*(1-u)+.17*w;
+  handFire.visible=matchHalo.visible=ignition>.41&&ignition<2.61;
+  handFire.scale.y=1.75+.32*Math.sin(t*35);
+  if(ignition>.41&&progressMark===0){knock(728,.145);progressMark=1}
+ }
+ const opening=smooth(ignition,0,.55)*(1-smooth(ignition,2.51,3.4));
+ if(hatch)hatch.rotation.y=opening*1.35;if(starterGlass)starterGlass.rotation.y=opening*1.35;
+ for(const o of starterFlames)o.visible=activated;
+ for(const o of cartFlames)o.visible=ignition>2.7;
+ for(const o of workLights)o.visible=workshopLit;
+ oldGlass.opacity=activated?.12:.035;
+ const count=clamp(Math.floor((ignition-3.05)/.098)+1,0,lightMatrices.length);
+ if(count!==litCount){litCount=count;firstLampIndexReset()}
+ if(down){
+  const branch=Math.abs(x)>3.1;
+  if(ignition>.4&&ignition<2.07){
+   cartLamp.position.copy(Mano.position).add(new T.Vector3(-.036,-11.948,-.082));cartLamp.intensity=1.2+.22*Math.sin(t*31)
+  }else if(branch){
+   cartLamp.position.set(x+Math.sign(x)*.68,-10.32,z+.38);cartLamp.color.setHex(x>0?(engine?0x83eadf:0x9ac4dc):0xffbd78);cartLamp.intensity=engine&&x>0?6.8:4
+  }else{
+   cartLamp.position.set(-.86,-10.55,-3.46);cartLamp.intensity=glow*(2.25+.12*Math.sin(t*19))
+  }
+ }
+ if(!travelling&&h< -5){
+  const darkness=smooth(-h,5,12)*(1-smooth(ignition,2.5,3.4));hemi.intensity=2.9-2.43*darkness;sun.intensity=1.88-1.6*darkness;
+  
+ }else{hemi.intensity=2.9;sun.intensity=1.88}
+ if(down&&!travelling){
+  let label=x< -3?'Scavo III · La frana':x>3?'Sala pompe · Est':'−1 · Officina';
+  if(!lightReady)label=ignition<0?'−1 · Accendi la lanterna':'−1 · La prima fiamma';
+  setLabel(zone,label);
+  const info=reading>0?notice:!lightReady?(ignition<0?'Avvicinati alla lanterna sul piedistallo':'Una luce dopo l’altra…'):x< -3?'Segui i puntelli fino alla frana':x>3?(engine?'Il generatore è in funzione':'Segui la condotta'):'';
+  if(info){msg.hidden=!!action&&reading<=0;setLabel(msg,info)}
+ }
+}
+function firstLampIndexReset(){firstLamp=-1}
+
+
 function station(dt,t){
  const s=6+cart+offset(),[cx,cy,angle,tilt]=path(s);car.position.set(cx,cy+.265,-s);car.rotation.set(tilt,angle,0,'YXZ');
  doorT=lerp(doorT,open?1:0,1-Math.exp(-dt*8));door.rotation.y=-1.52*doorT;Brake.visible=step>=2;lever.rotation.z=lerp(lever.rotation.z,ride?.kind==='cart'?-.55:.14,.12);
  const far=s>22,deep=s>30;
+ signs.visible=Math.hypot(x,z)<16 && !far;
  groups.Ravine.visible=!far;Bridge.visible=Lift.visible=!far;// Preserve the view down the sides of the bridge and through the cage.
  const upper=h===0&&z>2.65&&Math.abs(yaw% (2*Math.PI))<.32&&pitch>-.19&&Math.abs(x)<.68;
  Workshop.visible=!far&&!upper;car.visible=!upper;spare.visible=Workshop.visible&&step>=3;fitTrack(dt);
@@ -557,6 +718,12 @@ function enter(kind,to){ride={kind,to,t:0,x,z,h,cart};keys.clear();sx=sy=0}
 function walk(X,Z){
  if(cart===66)return Math.abs(X)<2.01&&Z< -68.74&&Z> -75.71&&!(Math.abs(X)<1.12&&Z< -70.47&&Z> -74.19)&&!(X< -1.67&&Math.abs(Z+70)<.68);
 
+ if(h===-12&&lightReady){
+  if(X>2.58&&X<=14.57&&Math.abs(Z+5.52)<1.02)return true;
+  if(X< -2.58&&X>=-15.73&&Math.abs(Z+bend(-X))<1.01)return true
+ }
+ if(h===-12&&!lightReady&&Z< -3.08)return false;
+ if(h===-12&&Math.hypot(X+1.04,Z+3.62)<.48)return false;
  if(h===-12&&Math.abs(X)>2.02&&Z> -3.72&&Z< -1.85)return false;
  if(Math.abs(X)<1.07&&Math.abs(Z)<1.12)return true;
  if(h===0)return Z>=1&&Z<16.2&&Math.abs(X)<1.07;
@@ -584,11 +751,15 @@ function update(dt){
   prompt('Apri e scendi',()=>{enter('exit',0);yaw=Math.PI;pitch=-.19});
  }else{
   let f=forwardXR+sy+Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown')),s=sideXR+sx+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft')),v=dt*2.9/Math.max(1,Math.hypot(f,s));
-  if(swing>0||blast>=0&&blast<3.4)v=0;
+  if(swing>0||blast>=0&&blast<3.4||ignition>=0&&ignition<3.42)v=0;
   const X=x+(s*Math.cos(directionXR())-f*Math.sin(directionXR()))*v,Z=z-(f*Math.cos(directionXR())+s*Math.sin(directionXR()))*v;
   if(walk(X,z))x=X;if(walk(x,Z))z=Z;
   if(cart===66)stationPrompt();
   else if(Math.abs(z)<1.1)prompt(h===0?'Scendi al piano −1':'Risali al ponte',()=>enter('lift',h===0?-12:0));
+  else if(h===-12&&!lightReady){
+   if(ignition<0&&Math.hypot(x+1.04,z+3.62)<2.15)prompt('Accendi la lanterna con il fiammifero',lightMatch)
+  }
+  else if(h===-12&&Math.abs(x)>3.15)sideAction();
   else if(h===-12&&step===0&&Math.hypot(x+2,z+5.7)<2.35)prompt('Prendi la leva e le staffe',()=>step=1);
   else if(h===-12&&step===1&&Math.hypot(x,z+6)<2.6)prompt('Ripara la leva',()=>step=2);
   else if(h===-12&&step===2&&Math.hypot(x+.67,z+8.2)<2)prompt('Ripara la rotaia',()=>{step=3;fitting=0});
@@ -599,7 +770,7 @@ function update(dt){
  if(use.hidden===!!action)use.hidden=!action;
  msg.hidden=aboard||!!action||(!ride&&h===0&&z<12);
  setLabel(msg,ride?(aboard?'Galleria XVII':'Montacarichi in movimento'):h===0?(mobile?'Usa il joystick e trascina per guardarti intorno':'WASD o frecce · Trascina per guardarti intorno') :cart===66?(!pick?'Prendi il piccone alla banchina':blast>=0&&blast<3.4?'Al riparo!':cleared?'Passaggio libero · torna allo sportello':ore<3?'Vai alla parete · '+names[ore]:!loaded?'Deposita i minerali accanto al carrello':!charge?'Recupera il candelotto al banco':'Raggiungi il crollo dietro il carrello'):delivered?'Carico consegnato · torna al montacarichi':['Cerca i ricambi sul banco a sinistra','Porta la leva al carrello','Raggiungi il tratto di binario interrotto','Raggiungi lo sportello posteriore'][step]);
- station(dt,tick.value);seatView();
+ station(dt,tick.value);story(dt,tick.value);seatView();
 }
 dl.addAnimation('mine',(t,dt)=>{tick.value=t*.001;motes.position.y=Math.sin(t*.0003)*.65;update(dt);if(cart<17)effects(t*.001);else{FX.visible=false;groups.Gate.visible=backGate.visible=groups.Weight.visible=cable.visible=drive.visible=false;for(const line of ropes)line.visible=false}});
 document.addEventListener('visibilitychange',()=>{last=total=frames=0});
@@ -617,7 +788,7 @@ function mineBudget(dt){if(renderer.xr.isPresenting)return;
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1.1:1.15)*scale);
  renderer.domElement.dataset.devlanScale=String(scale);
 }
-﻿import {createXRQuality} from './devlan-vr-quality.mjs?v=274';
+﻿import {createXRQuality} from './devlan-vr-quality.mjs?v=275';
 renderer.xr.enabled=true;
 const base=new T.Group();scene.add(base);base.add(camera);
 const quality=createXRQuality(renderer);
@@ -625,12 +796,12 @@ quality.configure(new URLSearchParams(location.search).get('vrQuality')||(/Quest
 const bar=document.createElement('nav');bar.style='position:fixed;top:8px;left:8px;z-index:90;display:flex;gap:5px';
 document.body.append(bar);
 function xrButton(label,cb){const btn=document.createElement('button');btn.textContent=label;btn.style='position:static;background:#120d0dee;border:1px solid #aa8552;color:#ffe7bd;padding:9px;font:14px Georgia;border-radius:4px;display:block;width:auto;height:auto;transform:none';btn.onclick=cb;bar.append(btn);return btn}
-function back(){const q=new URLSearchParams(location.search);q.delete('prova');q.set('v','274');location.assign('./?'+q)}
+function back(){const q=new URLSearchParams(location.search);q.delete('prova');q.set('v','275');location.assign('./?'+q)}
 
 let paused=false,menuHeld=false,xHeld=false;
 const pauseBox=document.createElement('div');
 pauseBox.style='position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#070504bb;color:#ffe7bd;z-index:110;font:22px Georgia';
-pauseBox.innerHTML='<small>MINIERA XVII · V274</small><strong>Partita in pausa</strong>';
+pauseBox.innerHTML='<small>MINIERA XVII · V275</small><strong>Partita in pausa</strong>';
 document.body.append(pauseBox);
 function togglePause(value){
  paused=value;keys.clear();sx=sy=0;finger=null;previous='';
@@ -641,7 +812,7 @@ function leaveMine(destination){
  if(leaving)return;
  leaving=true;
  const go=()=>{if(destination==='home'){back();return}
- const u=new URL(location.href);u.searchParams.set('v','274');u.searchParams.set('refresh',Date.now());location.replace(u.href)};
+ const u=new URL(location.href);u.searchParams.set('v','275');u.searchParams.set('refresh',Date.now());location.replace(u.href)};
  const session=renderer.xr.getSession();
  if(session)session.end().then(go).catch(()=>leaving=false);else go()
 }
@@ -660,7 +831,7 @@ const panel=document.createElement('canvas');panel.width=1024;panel.height=112;
 const ink=panel.getContext('2d'),map=new T.CanvasTexture(panel);map.colorSpace=T.SRGBColorSpace;
 const hint=new T.Mesh(new T.PlaneGeometry(1.05,.115),new T.MeshBasicMaterial({map,transparent:true,depthTest:false,depthWrite:false}));hint.renderOrder=999;hint.position.set(0,-.32,-1);camera.add(hint);hint.visible=false;
 function drawHint(){
- const label=paused?'B/Y · Riprendi     A · Menu principale     X · Aggiorna e riavvia':showVR&&vrLabel?vrLabel:ride?.kind==='cart'?Math.round(metres)+' m    ·    '+Math.round(speed*3.6)+' km/h'+(showVR?'    ·    '+vrLabel:''):action?use.textContent.replace(/ · E$/,'')+'  ·  A':(!msg.hidden?msg.textContent:'Stick SX · Cammina     DX · Ruota     B/Y · Menu');
+ const label=paused?'B/Y · Riprendi     A · Menu principale     X · Aggiorna e riavvia':reading>0?notice:showVR&&vrLabel?vrLabel:ride?.kind==='cart'?Math.round(metres)+' m    ·    '+Math.round(speed*3.6)+' km/h'+(showVR?'    ·    '+vrLabel:''):action?use.textContent.replace(/ · E$/,'')+'  ·  A':(!msg.hidden?msg.textContent:'Stick SX · Cammina     DX · Ruota     B/Y · Menu');
  if(previous===label)return;previous=label;ink.clearRect(0,0,1024,112);ink.fillStyle='#100c09dd';ink.fillRect(0,0,1024,112);ink.fillStyle='#ffe2ad';ink.font='36px Georgia';ink.textAlign='center';ink.fillText(label,512,69,980);map.needsUpdate=true
 }
 renderer.xr.addEventListener('sessionstart',()=>{anchored=false;resetVR();hint.visible=true;bar.style.display='none';keys.clear()});
@@ -689,6 +860,7 @@ function xrInput(dt){quality.update(dt);
 
 if(new URLSearchParams(location.search).has('quest')&&navigator.xr&&!renderer.xr.isPresenting)navigator.xr.isSessionSupported('immersive-vr').then(ok=>ok&&navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor','layers']}).then(s=>renderer.xr.setSession(s))).catch(console.warn);
 // Isolated ride preview without inventory or save changes.
+if(new URLSearchParams(location.search).get('prova')==='officina'){h=-12;Lift.position.y=-12;x=0;z=-2.03;yaw=.56;pitch=-.17}
 if(new URLSearchParams(location.search).get('prova')==='carrello'){
  h=-12;Lift.position.y=-12;x=0;z=-4.35;step=3;open=true
 }
@@ -720,3 +892,4 @@ renderer.setAnimationLoop((t,frame)=>{
  }
 let dt=last?(t-last)/1000:0;last=t;mineBudget(dt);dl.animate(['mine'],t,Math.min(dt,.06));renderer.render(scene,camera);total+=dt;frames++;if(total>.9){const i=renderer.info.render;stats.textContent=Math.round(frames/total)+' FPS · '+i.calls+' draw · '+i.triangles+' tri';total=frames=0}});
 </script></html>
+
