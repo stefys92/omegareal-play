@@ -24,7 +24,7 @@ export function createXRQuality(renderer) {
     renderer.domElement.dataset.devlanXRScale=String(profile.scale);
     reset();set(profile.foveation);
   }
-  renderer.xr.addEventListener('sessionstart',()=>{active=true;target=renderer.xr.getSession()?.frameRate||72;reset();set(profile.foveation);});
+  renderer.xr.addEventListener('sessionstart',()=>{active=true;const session=renderer.xr.getSession();if(/Quest/i.test(navigator.userAgent)&&session?.supportedFrameRates?.includes(72)&&session.updateTargetFrameRate)session.updateTargetFrameRate(72).catch(console.warn);target=renderer.xr.getSession()?.frameRate||72;reset();set(profile.foveation);});
   renderer.xr.addEventListener('sessionend',()=>{active=false;reset();});
   return {configure, update(delta){
     if(!active||!Number.isFinite(delta)||delta<=0||delta>.2)return;

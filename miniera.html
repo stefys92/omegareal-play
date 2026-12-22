@@ -1,4 +1,4 @@
-<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Miniera XVII · La Villa di Sangue</title>
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII · La Villa di Sangue</title>
 <style>body{margin:0;background:#101a24;color:#ffebc4;font:15px Georgia;overflow:hidden;touch-action:none;user-select:none}canvas{display:block;touch-action:none}header,button,aside{position:fixed;background:#100e0bce;border:1px solid #94754599;color:inherit;padding:12px 17px;border-radius:4px}header{top:12px;left:12px;letter-spacing:2px;pointer-events:none}small{display:block;font:12px system-ui;letter-spacing:0;color:#e3c9a0}button{font:16px Georgia;cursor:pointer;touch-action:none}#use{bottom:23px;right:18px;max-width:49%}#joy{position:fixed;left:20px;bottom:22px;width:104px;height:104px;background:#14141780;border-radius:50%;border:1px solid #c6995c99;touch-action:none}#dot{display:block;margin:33px;width:38px;height:38px;background:#ffedc599;border-radius:50%}aside{left:50%;top:78%;transform:translate(-50%,-50%);pointer-events:none;text-align:center;width:max-content;max-width:82%}#stats{position:fixed;right:12px;top:10px;font:12px monospace;background:#10191ec2;color:#fff;padding:6px;pointer-events:none}@media(max-width:620px){header{font-size:12px;padding:8px}#stats{top:68px;left:12px;right:auto}aside{top:68%}}</style>
 <header>MINIERA XVII<small id="zone">La Villa di Sangue · Capitolo I</small></header><aside id="msg">Caricamento della miniera…</aside><div id="stats"></div><div id="joy"><i id="dot"></i></div><button id="use" hidden>Entra</button>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -259,6 +259,7 @@ function walk(X,Z){
  return Z<=-1&&Z>=-11.8&&Math.abs(X)<(Z> -1.85?1.07:3.37)&&!(Math.abs(Z+6)<1.39&&Math.abs(X)<1.05)&&!(X< -1.35&&Z< -4.08&&Z> -7.52)&&!(X>1.45&&Z< -6.9&&Z> -10.9)&&!(Math.abs(Math.abs(X)-2.76)<.39&&Math.abs(Z+4-Math.round((Z+4)/3)*3)<.4)
 }
 function update(dt){
+ xrInput(dt);
  action=null;
  if(ride){
   const r=ride;r.t+=dt;
@@ -278,9 +279,9 @@ function update(dt){
  }else if(seated){
   prompt('Apri e scendi',()=>{enter('exit',0);yaw=Math.PI;pitch=-.19});
  }else{
-  let f=sy+Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown')),s=sx+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft')),v=dt*2.9/Math.max(1,Math.hypot(f,s));
+  let f=forwardXR+sy+Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown')),s=sideXR+sx+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft')),v=dt*2.9/Math.max(1,Math.hypot(f,s));
   if(swing>0||blast>=0&&blast<3.4)v=0;
-  const X=x+(s*Math.cos(yaw)-f*Math.sin(yaw))*v,Z=z-(f*Math.cos(yaw)+s*Math.sin(yaw))*v;
+  const X=x+(s*Math.cos(directionXR())-f*Math.sin(directionXR()))*v,Z=z-(f*Math.cos(directionXR())+s*Math.sin(directionXR()))*v;
   if(walk(X,z))x=X;if(walk(x,Z))z=Z;
   if(cart===66)stationPrompt();
   else if(Math.abs(z)<1.1)prompt(h===0?'Scendi al piano −1':'Risali al ponte',()=>enter('lift',h===0?-12:0));
@@ -295,13 +296,13 @@ function update(dt){
  msg.hidden=!!action||(!ride&&h===0&&z<12);
  setLabel(msg,ride?(aboard?'Galleria XVII':'Montacarichi in movimento'):h===0?(mobile?'Usa il joystick e trascina per guardarti intorno':'WASD o frecce · Trascina per guardarti intorno') :cart===66?(!pick?'Prendi il piccone alla banchina':blast>=0&&!cleared?'Al riparo!':cleared?'Passaggio libero · torna allo sportello':ore<3?'Vai alla parete · '+names[ore]:!loaded?'Deposita i minerali accanto al carrello':!charge?'Recupera il candelotto al banco':'Raggiungi il crollo dietro il carrello'):delivered?'Carico consegnato · torna al montacarichi':['Cerca i ricambi sul banco a sinistra','Porta la leva al carrello','Raggiungi il tratto di binario interrotto','Raggiungi lo sportello posteriore'][step]);
  station(dt,tick.value);camera.position.set(x,h+1.64+.54*phase,z);
- camera.rotation.set(pitch,yaw,0,'YXZ');
+ camera.rotation.set(pitch,yaw,0,'YXZ');if(renderer.xr.isPresenting){base.position.set(x,h+.54*phase,z);base.rotation.y=yaw;camera.position.set(0,0,0);camera.rotation.set(0,0,0);drawHint()}
 }
 dl.addAnimation('mine',(t,dt)=>{tick.value=t*.001;motes.position.y=Math.sin(t*.0003)*.65;update(dt);effects(t*.001)});
 document.addEventListener('visibilitychange',()=>{last=total=frames=0});
 // Mine-specific DevLAN frame budget. Ignore first-frame uploads and long pauses.
 let budgetTime=0,count=0,stable=0,scale=1;
-function mineBudget(dt){
+function mineBudget(dt){if(renderer.xr.isPresenting)return;
  if(dt<=0||dt>.45)return;
  budgetTime+=dt;count++;
  if(budgetTime<.75||count<5)return;
@@ -313,6 +314,46 @@ function mineBudget(dt){
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1.1:1.15)*scale);
  renderer.domElement.dataset.devlanScale=String(scale);
 }
+﻿import {createXRQuality} from './devlan-vr-quality.mjs?v=272';
+renderer.xr.enabled=true;
+const base=new T.Group();scene.add(base);base.add(camera);
+const quality=createXRQuality(renderer);
+quality.configure(new URLSearchParams(location.search).get('vrQuality')||(/Quest 2\b/i.test(navigator.userAgent)?'performance':'standard'));
+const bar=document.createElement('nav');bar.style='position:fixed;top:8px;left:8px;z-index:90;display:flex;gap:5px';
+document.body.append(bar);
+function xrButton(label,cb){const btn=document.createElement('button');btn.textContent=label;btn.style='position:static;background:#120d0dee;border:1px solid #aa8552;color:#ffe7bd;padding:9px;font:14px Georgia;border-radius:4px;display:block;width:auto;height:auto;transform:none';btn.onclick=cb;bar.append(btn);return btn}
+function back(){location.assign('./'+location.search)}
+xrButton('‹ Cimitero',back);
+if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok)xrButton('Entra in VR',async()=>{try{await renderer.xr.setSession(await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','layers']}))}catch{alert('Sessione VR non disponibile')}})}).catch(console.warn);
+let forwardXR=0,sideXR=0,snap=false,pressed=false,previous='',leaving=false;
+const directionXR=()=>renderer.xr.isPresenting?yaw+headAngle:yaw;
+let headAngle=0;
+const panel=document.createElement('canvas');panel.width=1024;panel.height=112;
+const ink=panel.getContext('2d'),map=new T.CanvasTexture(panel);map.colorSpace=T.SRGBColorSpace;
+const hint=new T.Mesh(new T.PlaneGeometry(1.05,.115),new T.MeshBasicMaterial({map,transparent:true,depthTest:false,depthWrite:false}));hint.renderOrder=999;hint.position.set(0,-.32,-1);camera.add(hint);hint.visible=false;
+function drawHint(){
+ const label=action?use.textContent.replace(/ · E$/,'')+'  ·  A':(!msg.hidden?msg.textContent:'Stick SX · Cammina     DX · Ruota     B · Cimitero');
+ if(previous===label)return;previous=label;ink.clearRect(0,0,1024,112);ink.fillStyle='#100c09dd';ink.fillRect(0,0,1024,112);ink.fillStyle='#ffe2ad';ink.font='36px Georgia';ink.textAlign='center';ink.fillText(label,512,69,980);map.needsUpdate=true
+}
+renderer.xr.addEventListener('sessionstart',()=>{hint.visible=true;bar.style.display='none';keys.clear()});
+renderer.xr.addEventListener('sessionend',()=>{hint.visible=false;bar.style.display='flex';base.position.set(0,0,0);base.rotation.y=0;camera.scale.setScalar(1);pressed=snap=false});
+function xrInput(dt){quality.update(dt);
+ forwardXR=sideXR=0;const session=renderer.xr.getSession();if(!session)return;
+ const pose=renderer.xr.getCamera().quaternion;headAngle=new T.Euler().setFromQuaternion(pose,'YXZ').y;
+ let trigger=false,turn=0;
+ for(const source of session.inputSources){
+ const pad=source.gamepad;if(!pad)continue;
+ const axis=i=>Math.abs(pad.axes[i]||0)>.19?pad.axes[i]:0;
+ if(source.handedness==='left'){sideXR=axis(2);forwardXR=-axis(3)}
+ else {turn=axis(2);trigger=pad.buttons[0]?.pressed||pad.buttons[4]?.pressed;
+ if(pad.buttons[5]?.pressed&&!leaving){leaving=true;session.end().then(back).catch(()=>leaving=false)}}
+ }
+ if(!snap&&Math.abs(turn)>.7){yaw-=Math.sign(turn)*Math.PI/6;snap=true}
+ if(Math.abs(turn)<.3)snap=false;
+ if(trigger&&!pressed)activate();pressed=trigger;
+}
+
+if(new URLSearchParams(location.search).has('quest')&&navigator.xr&&!renderer.xr.isPresenting)navigator.xr.isSessionSupported('immersive-vr').then(ok=>ok&&navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor','layers']}).then(s=>renderer.xr.setSession(s))).catch(console.warn);
 let last=0,frames=0,total=0;
 renderer.setAnimationLoop(t=>{if(document.hidden)return;let dt=last?(t-last)/1000:0;last=t;mineBudget(dt);dl.animate(['mine'],t,dt);renderer.render(scene,camera);total+=dt;frames++;if(total>.9){const i=renderer.info.render;stats.textContent=Math.round(frames/total)+' FPS · '+i.calls+' draw · '+i.triangles+' tri';total=frames=0}});
 </script></html>
