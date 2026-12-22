@@ -164,7 +164,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   detailed.visible=distant.visible=false;
   for(const [x,y,z,w,h,d,m,tilt] of [[0,2.72,0,6.24,5.46,5.44,stone,0],[0,6.235,-1.55,6.9,.2,3.54,slate,-slope],[0,6.235,1.55,6.9,.2,3.54,slate,slope]])block(distant,m,x,y,z,w,h,d,tilt);
   const lamps=new T.Group();detailed.add(lamps);
-  const fires=[];let flameTime=0;
+  const fires=[],lampModels=[];let flameTime=0;
   if(lanternAsset){
     const waxFire=new T.LatheGeometry([[0,0],[.014,.009],[.019,.026],[.014,.049],[.007,.066],[0,.094]].map(([r,h])=>new T.Vector2(r,h)),12);
     const fireMat=new T.MeshBasicMaterial({color:0xffac41,transparent:true,opacity:.76,depthWrite:false,toneMapped:false,blending:T.AdditiveBlending});
@@ -179,8 +179,24 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     const model=lanternAsset.clone(true),bounds=new T.Box3().setFromObject(model);
     const scale=.48/bounds.getSize(new T.Vector3()).y;
     model.scale.multiplyScalar(scale);model.position.sub(bounds.getCenter(new T.Vector3()).multiplyScalar(scale));
+    // Reuse a single low-poly frame per distant lamp. Fire, halo and light stay independent.
+    const frame=new T.CylinderGeometry(.098,.088,.32,6,1,true);
+    const cap=new T.CylinderGeometry(.034,.12,.08,6);
+    const base=new T.CylinderGeometry(.11,.082,.046,6);
+    const casing=mat(0x392b1b,.73,.45);
+    const panes=mat(0xd59852,.5,0,{transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide});
     for(const xyz of [[-1.6,2.28,-.48],[-.62,2.28,1.55],[2.65,4.87,-1.04],[-1.39,4.92,-1.22],[.22,4.97,1.58],[-3.64,2.55,-.58],[2.11,3.04,-3.32]]){
-      const holder=new T.Group();holder.position.set(...xyz);lamps.add(holder);holder.add(model.clone(true));
+      const holder=new T.Group();holder.position.set(...xyz);lamps.add(holder);const original=model.clone(true),simple=new T.Group();
+      holder.add(original,simple);
+      const top=new T.Mesh(cap,casing),bottom=new T.Mesh(base,casing);
+      top.position.y=.16;bottom.position.y=-.18;
+      simple.add(top,bottom,new T.Mesh(frame,panes));
+      for(let j=0;j<3;j++){
+        const rod=new T.Mesh(unit,casing);rod.scale.set(.012,.33,.012);
+        rod.position.set(.09*Math.cos(j*2.094),-.01,.09*Math.sin(j*2.094));simple.add(rod);
+      }
+      batchBlocks(simple);simple.visible=false;
+      lampModels.push({original,simple,point:holder.getWorldPosition(new T.Vector3())});
       const flame=new T.Mesh(waxFire,fireMat);flame.name='Fiamma';flame.position.y=-.042;holder.add(flame);
       const heart=new T.Mesh(waxFire,heartMat);heart.scale.set(.62,.67,.62);flame.add(heart);
       const halo=new T.Sprite(haloMat);halo.position.y=.044;flame.add(halo);
@@ -328,7 +344,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   }
   let phase=0, speed=0;
   const props=root.children.filter(o=>![shell,detailed,distant,wheel,droplets,facade].includes(o)).map(o=>[o,o.layers.mask]);
-  let level=-1;
+  const lampEye=new T.Vector3();let level=-1;
   function update(time,dt){
     const dist=Math.hypot(rig.position.x-MILL_ORIGIN.x,rig.position.z-MILL_ORIGIN.z);
     // Hysteresis prevents repeated LOD switching around thresholds.
@@ -343,6 +359,11 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
       flame.rotation.x=.066*Math.cos(8.1*t);
       halo.scale.setScalar(.59+.045*f);
       light.intensity=(1.68+.105*f)*clamp((11-dist)/4,0,1);
+    }
+    if(next===0)for(const {original,simple,point} of lampModels){
+      const limit=original.visible?5:4.3;
+      original.visible=point.distanceToSquared(lampEye.set(rig.position.x,rig.position.y+1.65,rig.position.z))<limit*limit;
+      simple.visible=!original.visible;
     }
     lamps.visible=next===0;distant.visible=next===2;detailed.visible=ready&&next!==2;shell.visible=!distant.visible&&!detailed.visible;
 
