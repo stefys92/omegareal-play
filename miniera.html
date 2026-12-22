@@ -61,7 +61,7 @@ for(const k of ['Azur','Honey','Garnet']){
 }
 const aged=mats.Iron.clone();aged.normalScale.setScalar(.91);aged.metalness=.22;aged.roughness=.88;aged.color.setScalar(1.42);
 const wood=mats.Oak.clone();wood.normalScale.setScalar(1.05);wood.roughness=.88;wood.color.setScalar(1.28);
-const model=(await new GLTFLoader().loadAsync('./miniera.glb?v=269')).scene;
+const model=(await new GLTFLoader().loadAsync('./miniera.glb?v=270')).scene;
 const groups={};for(const o of [...model.children]){
  const [part,id]=o.name.split('_');const group=groups[part]??=new T.Group();group.add(o);
  if(['Cart','Door','Brake','Control','Lift'].includes(part)&&['Oak','Iron','Oxide'].includes(id)){o.material=id==='Oak'?wood:aged;continue}
@@ -75,7 +75,7 @@ const tarnished=mats.Patina.clone();tarnished.onBeforeCompile=shader=>{
  diffuseColor.rgb=mix(diffuseColor.rgb,oxidized*vec3(.69,.45,.28),.24+.64*smoothstep(.04,.25,oxidized.r-oxidized.b));`)
 };
 for(const name of ['Lift','Cart','Door','Brake','Control'])for(const o of groups[name].children)if(o.material===mats.Patina||o.material===mats.Brass)o.material=tarnished;
-const control=new T.Group();Lift.add(control);control.position.set(.93,1.06,-.384);control.add(groups.Control);groups.Control.position.copy(control.position).negate();
+const control=new T.Group();Lift.add(control);control.position.set(.93,1.06,-.31);control.add(groups.Control);groups.Control.position.copy(control.position).negate();
 const glass=mats.Glow;glass.map=texture('metallo_arrugginito.webp',true);glass.color.setRGB(6.7,5.1,3.8);glass.needsUpdate=true;
 // Shared additive halos with a single batched points draw per level
 const canvas=document.createElement('canvas');canvas.width=canvas.height=96;
@@ -129,7 +129,7 @@ const ropes=[hoist(.81),hoist(-.81)];
 const backGate=groups.Gate.clone();scene.add(backGate);
 const cable=new T.Mesh(new T.CylinderGeometry(.028,.028,1,7),new T.MeshStandardMaterial({color:0x39322a}));scene.add(cable);
 function effects(t){
- control.rotation.z=lerp(control.rotation.z,ride?.kind==='lift'?(ride.to===0?.48:-.48):0,.12);runoff.value=t;drive.rotation.z=h/.88;drive.visible=Lift.visible;for(const line of ropes){line.position.y=2.84+h*.5;line.scale.y=.1-h;line.visible=Lift.visible}const elapsed=ride?.kind==='lift'?ride.t:0;
+ control.rotation.z=lerp(control.rotation.z,ride?.kind==='lift'?(ride.to===0?.59:-.59):.16,.12);runoff.value=t;drive.rotation.z=h/.88;drive.visible=Lift.visible;for(const line of ropes){line.position.y=2.84+h*.5;line.scale.y=.1-h;line.visible=Lift.visible}const elapsed=ride?.kind==='lift'?ride.t:0;
  const closed=T.MathUtils.smoothstep(elapsed,.12,.76)*(1-T.MathUtils.smoothstep(elapsed,8.05,8.76));
  for(const [gate,sign] of [[groups.Gate,1],[backGate,-1]]){
   const k=.06+.94*Math.max(closed,T.MathUtils.smoothstep(sign>0?h+12:-h,0,.2));
