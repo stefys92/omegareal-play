@@ -1,0 +1,117 @@
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Miniera XVII · La Villa di Sangue</title>
+<style>body{margin:0;background:#101a24;color:#ffebc4;font:15px Georgia;overflow:hidden;touch-action:none;user-select:none}canvas{display:block;touch-action:none}header,button,aside{position:fixed;background:#100e0bce;border:1px solid #94754599;color:inherit;padding:12px 17px;border-radius:4px}header{top:12px;left:12px;letter-spacing:2px;pointer-events:none}small{display:block;font:12px system-ui;letter-spacing:0;color:#e3c9a0}button{font:16px Georgia;cursor:pointer;touch-action:none}#use{bottom:23px;right:18px;max-width:49%}#joy{position:fixed;left:20px;bottom:22px;width:104px;height:104px;background:#14141780;border-radius:50%;border:1px solid #c6995c99;touch-action:none}#dot{display:block;margin:33px;width:38px;height:38px;background:#ffedc599;border-radius:50%}aside{left:50%;top:78%;transform:translate(-50%,-50%);pointer-events:none;text-align:center;width:max-content;max-width:82%}#stats{position:fixed;right:12px;top:10px;font:12px monospace;background:#10191ec2;color:#fff;padding:6px;pointer-events:none}@media(max-width:620px){header{font-size:12px;padding:8px}#stats{top:68px;left:12px;right:auto}aside{top:68%}}</style>
+<header>MINIERA XVII<small id="zone">La Villa di Sangue · Capitolo I</small></header><aside id="msg">Caricamento della miniera…</aside><div id="stats"></div><div id="joy"><i id="dot"></i></div><button id="use" hidden>Entra</button>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {attachDevLan} from './devlan-runtime.mjs';
+import {configureRelief,applyMaterialRelief} from './devlan-relief.mjs';
+const $=id=>document.getElementById(id),stats=$('stats'),msg=$('msg'),use=$('use'),zone=$('zone'),joy=$('joy'),dot=$('dot');
+const mobile=matchMedia('(pointer:coarse)').matches,renderer=new T.WebGLRenderer({antialias:!mobile,powerPreference:'high-performance'});
+document.body.prepend(renderer.domElement);
+const dl=attachDevLan(renderer,{maxPixelRatio:mobile?1.15:1.35,minScale:.65});
+configureRelief(mobile?'cel':'pc');
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(70,1,.045,83);
+scene.background=new T.Color(0x162839);scene.fog=new T.FogExp2(0x233d55,.034);
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}resize();addEventListener('resize',resize);
+const loader=new T.TextureLoader(),mats={},pending=[];
+function texture(name,color){
+ const t=loader.load('./assets/devlan-materials/'+name);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;if(color)t.colorSpace=T.SRGBColorSpace;return t
+}
+const files={Block:'conci-220',Rock:'pietra_muschio',Pave:'pavimento_usurato',Oak:'legno_vecchio',Iron:'metallo_arrugginito',Brass:'iron'};
+for(const [id,name] of Object.entries(files)){
+ const ext=name==='iron'?'.jpg':'.webp',map=texture(name+(name==='iron'?'-color':'')+ext,true);
+ const m=mats[id]=new T.MeshStandardMaterial({map,normalMap:texture(name+'-normal'+ext,false),vertexColors:true,roughness:id==='Brass'?.33:id==='Iron'?.47:.79,metalness:id==='Brass'?.32:.04,side:T.DoubleSide});
+ m.normalScale.setScalar(id==='Rock'?1.2:.78);
+ if(['Block','Pave'].includes(id))applyMaterialRelief(m);
+}
+const hemi=new T.HemisphereLight(0xfffaf4,0xa2afcb,2.9);scene.add(hemi);
+const sun=new T.DirectionalLight(0xfff0db,1.88);sun.position.set(6,13,-4);scene.add(sun);
+const model=(await new GLTFLoader().loadAsync('./miniera.glb')).scene;
+const groups={};for(const o of [...model.children]){
+ const [part,id]=o.name.split('_');const group=groups[part]??=new T.Group();group.add(o);
+ o.material=mats[id]??=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
+}
+scene.add(...Object.values(groups));const {Lift,Cart,Bridge,Workshop}=groups;
+// Shared additive halos with a single batched points draw per level
+const canvas=document.createElement('canvas');canvas.width=canvas.height=96;
+const ctx=canvas.getContext('2d'),g=ctx.createRadialGradient(48,48,0,48,48,48);
+for(const [t,c] of [[0,'#fffada'],[.12,'#ffc460cc'],[.38,'#ff91264a'],[1,'#ff640000']])g.addColorStop(t,c);
+ctx.fillStyle=g;ctx.fillRect(0,0,96,96);
+const halo=new T.PointsMaterial({map:new T.CanvasTexture(canvas),size:1.25,transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:.85});
+for(const gr of Object.values(groups)){
+ const lamp=gr.children.find(o=>o.name.endsWith('_Glow'));if(!lamp)continue;
+ const attr=lamp.geometry.attributes.position,arr=[],seen=new Set();
+ for(let i=0;i<attr.count;i++){
+ let a=new T.Vector3().fromBufferAttribute(attr,i);let key=[a.x,a.y,a.z].map(x=>Math.round(x*2)).join();
+ if(arr.some(p=>p.distanceToSquared(a)<.46))continue;a.y+=.13;arr.push(a)
+ }
+ gr.add(new T.Points(new T.BufferGeometry().setFromPoints(arr),halo))
+}
+const tick={value:0};
+const fall=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{time:tick},
+vertexShader:`varying vec2 v;void main(){v=uv;vec3 p=position;p.z+=.14*sin(p.y*1.1+p.x*4.);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
+fragmentShader:`varying vec2 v;uniform float time;
+float hash(vec2 p){return fract(sin(dot(mod(p,256.),vec2(17.37,43.21)))*13067.1);}
+float noise(vec2 p){vec2 i=floor(p),a=fract(p);a=a*a*(3.-2.*a);return mix(mix(hash(i),hash(i+vec2(1,0)),a.x),mix(hash(i+vec2(0,1)),hash(i+1.),a.x),a.y);}
+void main(){float y=v.y+time*.21;float x=v.x+.015*sin(v.y*24.+time);float n=noise(vec2(x*24.,y*6.))*.54+noise(vec2(x*102.,y*18.))*.3+noise(vec2(x*7.,y*2.))*.16;float a=smoothstep(.04,.31,min(x,1.-x))*smoothstep(.0,.13,v.y);gl_FragColor=vec4(mix(vec3(.045,.127,.21),vec3(.62,.85,1.),n*n),a*(.11+.77*n));
+#include <colorspace_fragment>
+}`});
+for(const [x,z,w,rot] of [[-9,-10,5,.67],[10,-12,3,-.56],[-12,6,2,1.48],[9,14,4,-2.36]]){
+ const mesh=new T.Mesh(new T.PlaneGeometry(w,37,8,24),fall);mesh.position.set(x,-5,z);mesh.rotation.y=rot;scene.add(mesh)
+}
+const dust=new Float32Array(1500);for(let i=0;i<dust.length;i+=3){dust[i]=Math.random()*26-13;dust[i+1]=Math.random()*26-20;dust[i+2]=Math.random()*36-18}
+const moteGeo=new T.BufferGeometry();moteGeo.setAttribute('position',new T.BufferAttribute(dust,3));const motes=new T.Points(moteGeo,new T.PointsMaterial({size:.035,transparent:true,opacity:.48,color:0xffdd9d}));scene.add(motes);
+let yaw=0,pitch=-.09,x=0,z=15.9,h=0,ride=null,phase=0,cart=0,step=0,action=null,timer=0;
+const keys=new Set();let sx=0,sy=0;
+function activate(){if(!ride&&action){const f=action;action=null;f()}}
+use.onclick=activate;addEventListener('keydown',e=>{keys.add(e.code);if(e.code==='KeyE'&&!e.repeat)activate()});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>{keys.clear();sx=sy=0});
+let finger=null,px,py;
+const view=renderer.domElement;
+view.onpointerdown=e=>{finger=e.pointerId;view.setPointerCapture(finger);px=e.clientX;py=e.clientY};
+view.onpointermove=e=>{if(finger!==e.pointerId)return;yaw-=(e.clientX-px)*.004;pitch=T.MathUtils.clamp(pitch-(e.clientY-py)*.004,-1.34,1.34);px=e.clientX;py=e.clientY};
+view.onlostpointercapture=()=>finger=null;
+joy.onpointerdown=e=>{joy.setPointerCapture(e.pointerId);joy.onpointermove(e)};
+joy.onpointermove=e=>{if(!joy.hasPointerCapture(e.pointerId))return;let b=joy.getBoundingClientRect();sx=(e.clientX-b.left-52)/35;sy=(b.top+52-e.clientY)/35;let l=Math.max(1,Math.hypot(sx,sy));sx/=l;sy/=l;dot.style.transform='translate('+sx*35+'px,'+(-sy*35)+'px)'};
+joy.onlostpointercapture=()=>{sx=sy=0;dot.style.transform=''};
+const spare=new T.Mesh(new T.BoxGeometry(.095,.135,.997),new T.MeshStandardMaterial({color:0x706454,metalness:.6}));spare.position.set(-.67,-11.81,-8.2);spare.visible=false;scene.add(spare);
+const handle=new T.Mesh(new T.CylinderGeometry(.046,.046,.44,10),new T.MeshStandardMaterial({color:0xb24b2d}));handle.position.set(.74,-10.07,-4.95);handle.rotation.z=-.42;Cart.add(handle);handle.visible=false;
+function prompt(label,cb){action=cb;use.hidden=false;use.textContent=label+(mobile?'':' · E')}
+function enter(kind,to){ride={kind,to,t:0,x,z,h,cart};keys.clear();sx=sy=0}
+function walk(X,Z){
+ if(Math.abs(X)<1.07&&Math.abs(Z)<1.12)return true;
+ if(h===0)return Z>=1&&Z<16.2&&Math.abs(X)<1.07;
+ return Z<=-1&&Z>=-11.8&&Math.abs(X)<(Z> -1.85?1.07:3.37)&&!(Math.abs(Z+6)<1.39&&Math.abs(X)<1.05)&&!(X< -1.35&&Z< -4.08&&Z> -7.52)&&!(X>1.45&&Z< -6.9&&Z> -10.9)&&!(Math.abs(Math.abs(X)-2.76)<.39&&Math.abs(Z+4-Math.round((Z+4)/3)*3)<.4)
+}
+function update(dt){
+ action=null;use.hidden=true;
+ if(ride){
+  const r=ride;r.t+=dt;
+  const boarding=r.kind==='cart',duration=boarding?6:8;
+  const a=r.cart>0?1:T.MathUtils.smoothstep(r.t,0,.8),u=T.MathUtils.smoothstep(r.t,.8,duration+.8);
+  x=r.x*(1-a);
+  if(boarding){cart=T.MathUtils.lerp(r.cart,r.to,u);z=T.MathUtils.lerp(r.z,-6-cart,a);Cart.position.z=-cart}
+  else {z=r.z*(1-a);h=T.MathUtils.lerp(r.h,r.to,u);Lift.position.y=h}
+  if(r.t>=duration+.8){if(boarding&&r.to===0){z=-4.5;x=.16}ride=null}
+ }else if(cart===0){
+  let f=sy+Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown')),s=sx+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft')),v=dt*2.9/Math.max(1,Math.hypot(f,s));
+  const X=x+(s*Math.cos(yaw)-f*Math.sin(yaw))*v,Z=z-(f*Math.cos(yaw)+s*Math.sin(yaw))*v;
+  if(walk(X,z))x=X;if(walk(x,Z))z=Z;
+  if(Math.abs(z)<1.1)prompt(h===0?'Scendi al piano −1':'Risali al ponte',()=>enter('lift',h===0?-12:0));
+  else if(h===-12&&step===0&&Math.hypot(x+2,z+5.7)<2.35)prompt('Prendi la leva e le staffe',()=>step=1);
+  else if(h===-12&&step===1&&Math.hypot(x,z+6)<2.6)prompt('Ripara la leva',()=>{step=2;handle.visible=true});
+  else if(h===-12&&step===2&&Math.hypot(x+.67,z+8.2)<2)prompt('Ripara la rotaia',()=>{step=3;spare.visible=true});
+  else if(h===-12&&step===3&&Math.hypot(x,z+6)<2.6)prompt('Sali sul carrello',()=>enter('cart',14));
+ }else prompt('Torna in officina',()=>enter('cart',0));
+ const aboard=ride?.kind==='cart'||cart>0;
+ zone.textContent=aboard?'Binario di prova':ride?'Montacarichi':h===0?'Ponte della Concessione':'−1 · Officina';
+ msg.hidden=!!action||(!ride&&h===0&&z<12);
+ msg.textContent=ride?(aboard?'Galleria XVII':'Montacarichi in movimento'):h===0?(mobile?'Usa il joystick e trascina per guardarti intorno':'WASD o frecce · Trascina per guardarti intorno') :['Cerca i ricambi sul banco a sinistra','Porta la leva al carrello','Raggiungi il tratto di binario interrotto','Torna al carrello'][step];
+ groups.Debris.visible=z< -9;const deep=cart>8&&Math.cos(yaw)>.75&&Math.abs(pitch)<.45;groups.Ravine.visible=!deep;Bridge.visible=Lift.visible=!deep;camera.position.set(x,h+1.64+(aboard?.68*(ride&&!ride.cart?T.MathUtils.smoothstep(ride.t,0,.8):1):0),z);
+ camera.rotation.set(pitch,yaw,0,'YXZ');
+}
+dl.addAnimation('mine',(t,dt)=>{tick.value=t*.001;motes.position.y=Math.sin(t*.0003)*.65;update(dt)});
+let last=0,frames=0,total=0;
+renderer.setAnimationLoop(t=>{let dt=last?(t-last)/1000:0;last=t;dl.update(dt);dl.animate(['mine'],t,dt);renderer.render(scene,camera);total+=dt;frames++;if(total>.9){const i=renderer.info.render;stats.textContent=Math.round(frames/total)+' FPS · '+i.calls+' draw · '+i.triangles+' tri';total=frames=0}});
+</script></html>
