@@ -10,9 +10,9 @@ import {attachDevLan} from './devlan-runtime.mjs';
 import {mineMaterials,mineTexture,mineUV,mountPlates,propSurface} from './miniera-nightlow.mjs?v=275';
 import {configureRelief,applyMaterialRelief} from './devlan-relief.mjs';
 const $=id=>document.getElementById(id),stats=$('stats'),msg=$('msg'),use=$('use'),zone=$('zone'),joy=$('joy'),dot=$('dot');
-const mobile=matchMedia('(pointer:coarse)').matches,renderer=new T.WebGLRenderer({antialias:!mobile&&new URLSearchParams(location.search).has('msaa'),powerPreference:'high-performance'});
+const mobile=matchMedia('(pointer:coarse)').matches,renderer=new T.WebGLRenderer({antialias:!mobile,powerPreference:'high-performance'});
 document.body.prepend(renderer.domElement);
-const dl=attachDevLan(renderer,{maxPixelRatio:mobile?1.1:1.15,minScale:.5});
+const dl=attachDevLan(renderer,{maxPixelRatio:mobile?1.25:1.6,minScale:.5});
 configureRelief(mobile||new URLSearchParams(location.search).get('mode')==='vr'?'cel':'pc');
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(70,1,.045,83);
 scene.background=new T.Color(0x162839);scene.fog=new T.FogExp2(0x233d55,.034);
@@ -62,6 +62,39 @@ const groups={};for(const o of [...model.children]){
  o.material=mats[id]??=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
 }
 scene.add(...Object.values(groups));const {Lift,Cart,Bridge,Workshop}=groups;
+
+// Rock Face 03, Poly Haven, CC0. https://polyhaven.com/a/rock_face_03
+function stoneMap(file,color){
+ const t=new T.TextureLoader().load('./assets/devlan-materials/rock_face_03_'+file+'.jpg');
+ t.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t
+}
+const cliffColor=stoneMap('diff_2k',true),cliffNormal=stoneMap('nor_gl_1k',false);
+function stone(m){
+ m.map=cliffColor;m.bumpMap=m.normalMap=m.roughnessMap=null;m.roughness=.83;m.metalness=.015;
+ m.onBeforeCompile=sh=>{
+  sh.uniforms.stoneNormal={value:cliffNormal};
+  sh.vertexShader='varying vec3 rockP,rockN;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nrockP=position;rockN=normal;');
+  sh.fragmentShader='varying vec3 rockP,rockN;uniform sampler2D stoneNormal;\n'+sh.fragmentShader.replace('#include <map_fragment>',[
+   'vec3 w=pow(abs(normalize(rockN)),vec3(4.));w/=max(dot(w,vec3(1.)),.001);',
+   'vec3 p=rockP*.32; p+=.045*sin(p.yzx*3.1);',
+   'vec3 al=texture2D(map,p.zy).rgb*w.x+texture2D(map,p.xz).rgb*w.y+texture2D(map,p.xy).rgb*w.z;',
+   'diffuseColor.rgb*=al*1.35;'
+  ].join('\n')).replace('#include <normal_fragment_maps>',[
+   'vec2 rx=texture2D(stoneNormal,p.zy).xy*2.-1.,ry=texture2D(stoneNormal,p.xz).xy*2.-1.,rz=texture2D(stoneNormal,p.xy).xy*2.-1.;',
+   'vec3 dv=vec3(0.,rx.y,rx.x)*w.x+vec3(ry.x,0.,ry.y)*w.y+vec3(rz,0.)*w.z;',
+   'normal=normalize(normal+mat3(viewMatrix)*dv*.72);'
+  ].join('\n'))
+ };m.customProgramCacheKey=()=>'rockFace03';return m
+}
+const ceiling=stone(new T.MeshStandardMaterial({side:T.DoubleSide,color:0x52667d,flatShading:true}));
+for(const o of groups.Ravine.children)if(o.material===mats.Rock){o.material=stone(new T.MeshStandardMaterial({side:T.DoubleSide,color:0x5d748b,flatShading:true}))}
+const vaultGeo=new T.PlaneGeometry(61,80,76,100),vp=vaultGeo.attributes.position;
+vaultGeo.rotateX(Math.PI/2);
+for(let i=0;i<vp.count;i++){
+ const a=vp.getX(i),b=vp.getZ(i);
+ vp.setY(i,16-.025*a*a-.009*b*b+2.3*Math.sin(.43*a+b*.18)+.9*Math.cos(.83*b-a*.27)+.68*Math.sin(1.43*a+b)+.54*Math.sin(i*37.18))
+}
+vaultGeo.computeVertexNormals();groups.Ravine.add(new T.Mesh(vaultGeo,ceiling));
 const signs=mountPlates(Lift,mats);
 const tarnished=mats.Patina.clone();tarnished.onBeforeCompile=shader=>{
  shader.uniforms.corrosion={value:mats.Oxide.map};
@@ -535,7 +568,7 @@ for(const obj of [...extension.children]){
    if(id==='Brass'){mat.map=new T.TextureLoader().load('./assets/devlan-materials/ottone-brunito.png');mat.map.colorSpace=T.SRGBColorSpace;mat.map.wrapS=mat.map.wrapT=T.RepeatWrapping;mat.map.anisotropy=4;mat.color.setHex(0xffda90)}
   }
   if(name==='Mano'&&id==='Leather')mat.emissive.setHex(0x371c0d);
-  if(name==='Targa'&&id==='Brass'){mat.map=null;mat.color.setHex(0xb9864c);mat.emissive.setHex(0x533012)}
+  if(id==='Rock'||id==='Shale'){stone(mat);mat.color.setHex(id==='Rock'?0xb8a999:0x928779)}
   if(id==='Teal'||id==='Amber')mat.emissiveIntensity=.9;
   finishes.set(key,mat)
  }
@@ -544,6 +577,21 @@ for(const obj of [...extension.children]){
 const {Scavo,Dinamo,Minatore,Alternatore,Mano,Targa}=rooms;
 const below=new T.Group();below.position.y=-12;scene.add(below);below.add(Scavo,Dinamo,Minatore,Alternatore,Mano);Lift.add(Targa);
 Targa.rotation.y=-1.05;Targa.position.set(.14,.155,-1.03);
+
+for(const o of Targa.children)if(o.name.startsWith('Targa_Black'))o.visible=false;
+{
+ const c=document.createElement('canvas');c.width=1560;c.height=640;
+ const g=c.getContext('2d'),patina=g.createLinearGradient(0,0,320,640);
+ ['#193631','#29504b','#162d2c','#101f20'].forEach((v,i)=>patina.addColorStop(i/3,v));
+ g.fillStyle=patina;g.fillRect(0,0,1560,640);
+ for(let i=0;i<23000;i++){g.fillStyle=i%2?'#ffcd8120':'#09060133';g.fillRect(rnd(i)*1560,rnd(i+87)*640,2+i%20,1+i%4)}
+ g.strokeStyle='#c89c59';g.lineWidth=16;g.strokeRect(12,12,1536,616);g.lineWidth=4;g.strokeRect(38,38,1484,564);
+ g.textAlign='center';g.fillStyle='#ffe2a3';g.shadowColor='#080a09';g.shadowOffsetY=6;g.shadowBlur=4;
+ g.font='bold 174px Georgia';g.fillText('POZZO XVII',780,300,1160);
+ g.fillStyle='#dbb878';g.fillRect(265,359,1030,6);g.font='bold 106px Georgia';g.fillText('OFFICINA   •   −1',780,510,1080);
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
+ part(Targa,new T.PlaneGeometry(.778,.318),new T.MeshBasicMaterial({map}),.86,1.77,-.355)
+}
 below.add(rooms.Officina);
 const roof=part(rooms.Officina,new T.BoxGeometry(7.84,.12,10.86),timber,0,4.2,-6.8);
 const rotor=rooms.Rotore;Alternatore.add(rotor);
