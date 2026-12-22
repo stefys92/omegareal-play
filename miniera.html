@@ -1,4 +1,4 @@
-<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII V273 · La Villa di Sangue</title>
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII V274 · La Villa di Sangue</title>
 <style>body{margin:0;background:#101a24;color:#ffebc4;font:15px Georgia;overflow:hidden;touch-action:none;user-select:none}canvas{display:block;touch-action:none}header,button,aside{position:fixed;background:#100e0bce;border:1px solid #94754599;color:inherit;padding:12px 17px;border-radius:4px}header{top:54px;left:8px;letter-spacing:2px;pointer-events:none}small{display:block;font:12px system-ui;letter-spacing:0;color:#e3c9a0}button{font:16px Georgia;cursor:pointer;touch-action:none}#use{bottom:23px;right:18px;max-width:49%}#joy{position:fixed;left:20px;bottom:22px;width:104px;height:104px;background:#14141780;border-radius:50%;border:1px solid #c6995c99;touch-action:none}#dot{display:block;margin:33px;width:38px;height:38px;background:#ffedc599;border-radius:50%}aside{left:50%;top:78%;transform:translate(-50%,-50%);pointer-events:none;text-align:center;width:max-content;max-width:82%}#stats{position:fixed;right:12px;top:10px;font:12px monospace;background:#10191ec2;color:#fff;padding:6px;pointer-events:none}@media(max-width:620px){header{font-size:12px;padding:8px}#stats{top:114px;left:12px;right:auto}aside{top:68%}}</style>
 <header>MINIERA XVII<small id="zone">La Villa di Sangue · Capitolo I</small></header><aside id="msg">Caricamento della miniera…</aside><div id="stats"></div><div id="joy"><i id="dot"></i></div><button id="use" hidden>Entra</button>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -204,7 +204,7 @@ const door=hinge(Door,-.39,1,1.19),lever=hinge(Brake,.595,.989,1.242);
 const bay=new T.Group();scene.add(bay);bay.position.y=-21;
 let loaded=false,seated=false,open=false,pick=false,charge=false,ore=0,strikes=0,swing=0,collapse=-1,blast=-1,cleared=false,delivered=false,doorT=0;
 const smooth=T.MathUtils.smoothstep,lerp=T.MathUtils.lerp;
-// V273. World metres along -Z. Gameplay coordinates at both stations stay unchanged.
+// V274. World metres along -Z. Gameplay coordinates at both stations stay unchanged.
 const EXTRA=160, RUN=66+EXTRA, END=6+RUN;
 const clamp=T.MathUtils.clamp;
 const oldX=u=>4.4*Math.sin(Math.PI*u)**2;
@@ -226,6 +226,23 @@ function path(s){
  const dx=(lateral(s+.4)-lateral(s-.4))/.8,dy=(height(s+.4)-height(s-.4))/.8;
  return [lateral(s),height(s),-Math.atan(dx),Math.atan2(dy,Math.hypot(1,dx))]
 }
+// Retain the iron shelf, remove only the old lantern cage above it.
+for(let i=0;i<4;i++){
+ const section=groups['S'+i];
+ for(const obj of [...section.children]){
+  if(obj.isPoints||/_(Glow|Brass)$/.test(obj.name)){section.remove(obj);continue}
+  if(!obj.name.endsWith('_Iron'))continue;
+  const g=obj.geometry,p=g.attributes.position,idx=g.index,keep=[];
+  for(let j=0;j<(idx?.count??p.count);j+=3){
+   const a=idx?idx.getX(j):j,b=idx?idx.getX(j+1):j+1,c=idx?idx.getX(j+2):j+2;
+   const t=-p.getZ(a),u=clamp((t-13)/53,0,1),y=p.getY(a)-oldY(u);
+   if(y>2.055&&y<2.65&&Math.abs(t/4-Math.round(t/4))<.045&&Math.abs(Math.abs(p.getX(a)-oldX(u))-2.06)<.16)continue;
+   keep.push(a,b,c)
+  }
+  g.setIndex(keep)
+ }
+}
+
 const sections=[];
 function morph(src,shift,start,end){
  const block=src.clone();
@@ -357,6 +374,62 @@ flame.scale.y=1.86;
 const wick=new T.Points(new T.BufferGeometry().setFromPoints([new T.Vector3(0,.01,0)]),halo.clone());
 wick.material.size=.53;wick.material.opacity=.62;houseLamp.add(wick);
 
+// Match the cart lantern on the masonry brackets. Keep the original baked pools of light.
+const sideLights=[],lightMatrices=[],lampCentres=[];
+const inverseLamp=houseLamp.matrixWorld.clone();
+houseLamp.updateWorldMatrix(true,true);
+inverseLamp.copy(houseLamp.matrixWorld).invert();
+for(let s=12;s<=76+EXTRA;s+=4){
+ const side=(s-12)%8===0?1:-1;
+ const where=new T.Vector3(lateral(s)+side*2.06,height(s)+2.226,-s);
+ const m=new T.Matrix4().makeRotationY(-side*Math.PI/2);
+ m.scale(new T.Vector3(.75,.75,.75));m.setPosition(where);
+ lightMatrices.push(m);lampCentres.push(where.clone().add(new T.Vector3(0,.071,0)))
+}
+// Weld nearby model vertices once, without changing the full-resolution cart model.
+function bracketModel(source,grid){
+ const g=source.clone(),p=g.attributes.position,idx=g.index;
+ if(!idx||idx.count<160)return g;
+ const cells=new Map(),alias=[];
+ for(let i=0;i<p.count;i++){
+  const key=[p.getX(i),p.getY(i),p.getZ(i)].map(x=>Math.round(x/grid)).join(',');
+  if(!cells.has(key))cells.set(key,i);alias.push(cells.get(key))
+ }
+ const faces=[],unique=new Set();
+ for(let i=0;i<idx.count;i+=3){
+  const a=alias[idx.getX(i)],b=alias[idx.getX(i+1)],c=alias[idx.getX(i+2)];
+  if(a!==b&&a!==c&&b!==c){const k=[a,b,c].sort((a,b)=>a-b).join();if(!unique.has(k)){unique.add(k);faces.push(a,b,c)}}
+ }
+ g.setIndex(faces);g.computeVertexNormals();return g
+}
+houseLamp.traverse(piece=>{
+ if(!piece.isMesh)return;
+ const mat=piece.material.clone();
+ if(piece.name==='Ferro')mat.emissive.setHex(0x291e13);
+ if(piece.name==='Cera')mat.emissive.setHex(0xff9b34);
+ if(piece.name==='Ottone'||piece.name==='Sportello')mat.emissive.setHex(0x825026);
+ for(const grid of [.014,.042]){
+ const g=bracketModel(piece.geometry,grid);
+ g.applyMatrix4(new T.Matrix4().multiplyMatrices(inverseLamp,piece.matrixWorld));
+ const batch=new T.InstancedMesh(g,mat,lightMatrices.length);
+ batch.frustumCulled=false;batch.count=0;scene.add(batch);batch.userData.near=grid<.02;sideLights.push(batch)}
+});
+const sideGlow=new T.Points(new T.BufferGeometry().setFromPoints(lampCentres),halo.clone());
+sideGlow.material.size=1.05;sideGlow.material.opacity=.63;scene.add(sideGlow);
+let firstLamp=-1,lastLamp=-1,nearest=-1;
+function showLamps(s,visible){
+ const lo=Math.max(0,Math.ceil((s-32-12)/4)),hi=Math.min(lightMatrices.length,1+Math.floor((s+32-12)/4));
+ const center=Math.floor((s-12)/4);sideGlow.visible=visible;sideGlow.geometry.setDrawRange(lo,hi-lo);
+ for(const batch of sideLights){
+  batch.visible=visible;
+  if(firstLamp===lo&&lastLamp===hi&&center===nearest)continue;
+  let count=0;
+  for(let i=lo;i<hi;i++)if(batch.userData.near===(i>=center-1&&i<=center+2))batch.setMatrixAt(count++,lightMatrices[i]);
+  batch.count=count;batch.instanceMatrix.needsUpdate=true
+ }
+ nearest=center;firstLamp=lo;lastLamp=hi
+}
+
 const cartLamp=new T.PointLight(0xffaf63,0,6);scene.add(cartLamp);
 // World-space effects at the rock face. All particles share four draw calls.
 const effectRoot=new T.Group();bay.add(effectRoot);effectRoot.position.set(0,0,-68.58);
@@ -455,7 +528,7 @@ function station(dt,t){
  groups.Ravine.visible=!far;Bridge.visible=Lift.visible=!far;// Preserve the view down the sides of the bridge and through the cage.
  const upper=h===0&&z>2.65&&Math.abs(yaw% (2*Math.PI))<.32&&pitch>-.19&&Math.abs(x)<.68;
  Workshop.visible=!far&&!upper;car.visible=!upper;spare.visible=Workshop.visible&&step>=3;fitTrack(dt);
- for(const section of sections)section.block.visible=!upper&&s>section.start-32&&s<section.end+32;
+ showLamps(s,!upper);for(const section of sections)section.block.visible=!upper&&s>section.start-32&&s<section.end+32;
  bay.visible=s>48+EXTRA;Fall.visible=collapse>=0&&!cleared;
  if(collapse>=0){collapse+=dt;Fall.position.y=4*(1-smooth(collapse,0,.63))}
  if(swing>0){swing=Math.max(0,swing-dt);if(swing===0){knock(370);if(++strikes===3){strikes=0;ore++;if(ore===3)knock(212,.31)}}}
@@ -544,7 +617,7 @@ function mineBudget(dt){if(renderer.xr.isPresenting)return;
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1.1:1.15)*scale);
  renderer.domElement.dataset.devlanScale=String(scale);
 }
-﻿import {createXRQuality} from './devlan-vr-quality.mjs?v=273';
+﻿import {createXRQuality} from './devlan-vr-quality.mjs?v=274';
 renderer.xr.enabled=true;
 const base=new T.Group();scene.add(base);base.add(camera);
 const quality=createXRQuality(renderer);
@@ -552,12 +625,12 @@ quality.configure(new URLSearchParams(location.search).get('vrQuality')||(/Quest
 const bar=document.createElement('nav');bar.style='position:fixed;top:8px;left:8px;z-index:90;display:flex;gap:5px';
 document.body.append(bar);
 function xrButton(label,cb){const btn=document.createElement('button');btn.textContent=label;btn.style='position:static;background:#120d0dee;border:1px solid #aa8552;color:#ffe7bd;padding:9px;font:14px Georgia;border-radius:4px;display:block;width:auto;height:auto;transform:none';btn.onclick=cb;bar.append(btn);return btn}
-function back(){const q=new URLSearchParams(location.search);q.delete('prova');q.set('v','273');location.assign('./?'+q)}
+function back(){const q=new URLSearchParams(location.search);q.delete('prova');q.set('v','274');location.assign('./?'+q)}
 
 let paused=false,menuHeld=false,xHeld=false;
 const pauseBox=document.createElement('div');
 pauseBox.style='position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#070504bb;color:#ffe7bd;z-index:110;font:22px Georgia';
-pauseBox.innerHTML='<small>MINIERA XVII · V273</small><strong>Partita in pausa</strong>';
+pauseBox.innerHTML='<small>MINIERA XVII · V274</small><strong>Partita in pausa</strong>';
 document.body.append(pauseBox);
 function togglePause(value){
  paused=value;keys.clear();sx=sy=0;finger=null;previous='';
@@ -568,7 +641,7 @@ function leaveMine(destination){
  if(leaving)return;
  leaving=true;
  const go=()=>{if(destination==='home'){back();return}
- const u=new URL(location.href);u.searchParams.set('v','273');u.searchParams.set('refresh',Date.now());location.replace(u.href)};
+ const u=new URL(location.href);u.searchParams.set('v','274');u.searchParams.set('refresh',Date.now());location.replace(u.href)};
  const session=renderer.xr.getSession();
  if(session)session.end().then(go).catch(()=>leaving=false);else go()
 }
