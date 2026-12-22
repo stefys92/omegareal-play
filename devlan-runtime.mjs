@@ -65,6 +65,12 @@ export function createLightBudget(T,scene,limit,{rankInterval=0}={}){
  const p=new T.Vector3(),ranked=[];
  const records=sources.map(l=>({l,position:new T.Vector3(),priority:false,score:0}));
  let lastRank=-Infinity;
+ function available(light){
+   if(light.intensity<=.015)return false;
+   // The sources themselves are hidden because the pool renders their light.
+   for(let p=light.parent;p;p=p.parent)if(!p.visible)return false;
+   return true;
+ }
  function order(a,b){return Number(b.priority)-Number(a.priority)||b.score-a.score;}
  return {update(camera){
    const now=performance.now();
@@ -72,7 +78,7 @@ export function createLightBudget(T,scene,limit,{rankInterval=0}={}){
    ranked.length=0;
    for(const record of records){
      const {l,position}=record;
-     if(l.intensity<=.015)continue;
+     if(!available(l))continue;
      l.getWorldPosition(position);
      const d2=position.distanceToSquared(p);
      record.priority=l.userData.lightBudgetPriority===true;
@@ -83,7 +89,7 @@ export function createLightBudget(T,scene,limit,{rankInterval=0}={}){
    ranked.sort(order);}
    for(let i=0;i<pool.length;i++){
      const target=pool[i],a=ranked[i];
-     if(!a){target.intensity=0;continue;}
+     if(!a||!available(a.l)){target.intensity=0;continue;}
      a.l.getWorldPosition(a.position);target.position.copy(a.position);
      target.color.copy(a.l.color);
      target.distance=a.l.distance;

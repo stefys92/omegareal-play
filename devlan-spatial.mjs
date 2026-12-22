@@ -39,24 +39,69 @@ export function behindRearWall(eye,box){
  }
  return true;
 }
-export function rearWallPass(T,scene,camera,renderer){
- const hidden=[],eye=new T.Vector3(),box=new T.Box3();
+// Project only objects fully separated from the opaque plane. Keep margins
+// around windows, door jambs and roofline. xWall swaps x and z.
+export function coveredByPlane(eye,box,xWall,plane,left,right,low,high){
+ const d=xWall?'x':'z',u=xWall?'z':'x';
+ const delta=eye[d]-plane;
+ if(Math.abs(delta)<.25||(delta>0?box.max[d]>plane-.2:box.min[d]<plane+.2))return false;
+ for(let i=0;i<2;i++){
+  const t=delta/(eye[d]-(i?box.max[d]:box.min[d]));
+  if(eye[u]+(box.min[u]-eye[u])*t<left||eye[u]+(box.max[u]-eye[u])*t>right||
+     eye.y+(box.min.y-eye.y)*t<low||eye.y+(box.max.y-eye.y)*t>high)return false;
+ }
+ return true;
+}
+// Exclude the open stairwell, the observation slit and all above-ground views.
+export function enclosedTunnel(eye,below){
+ return below&&eye.y < -1.3&&eye.z < 8&&eye.x > 7;
+}
+export function rearWallPass(T,scene,camera,renderer,entranceClosed=()=>false,underground=()=>false){
+ const cache=new WeakMap();
+ let closed=false,tunnel=false;
+ function blocked(bounds){
+  if(tunnel)return bounds.min.y>-.15;
+  if(behindRearWall(eye,bounds))return true;
+  if(coveredByPlane(eye,bounds,true,33,13.18,20.82,.15,5.85)||
+     coveredByPlane(eye,bounds,true,47,13.18,20.82,.15,5.85))return true;
+  if(eye.z>21.25||eye.z<20.75){
+   if(closed&&coveredByPlane(eye,bounds,false,21,36.03,43.97,.16,2.18))return true;
+   if(coveredByPlane(eye,bounds,false,21,36.03,38.85,.16,5.85)||
+      coveredByPlane(eye,bounds,false,21,41.15,43.97,.16,5.85))return true;
+  }
+  return false;
+ }
+ const hidden=[],eye=new T.Vector3();
  const previous=scene.onBeforeRender;
  let enabled=false;
  function test(o){
   if(!o.isMesh||o.isSkinnedMesh||o.children.length||o.morphTargetInfluences||!o.frustumCulled)return;
+  if(o.material?.isShaderMaterial||o.isBatchedMesh)return;
   const source=o.isInstancedMesh?o:o.geometry;
-  if(!source.boundingBox)source.computeBoundingBox();
-  box.copy(source.boundingBox).applyMatrix4(o.matrixWorld);
-  if(behindRearWall(eye,box)){hidden.push(o);o.visible=false;}
+  const version=o.instanceMatrix?.version??0;
+  let c=cache.get(o);
+  if(!c){
+   c={world:new T.Matrix4(),bounds:new T.Box3(),eye:new T.Vector3(),geometry:null};
+   cache.set(o,c);
+  }
+  const moved=c.geometry!==o.geometry||c.version!==version||!c.world.equals(o.matrixWorld);
+  if(moved){
+   if(!source.boundingBox||o.isInstancedMesh)source.computeBoundingBox();
+   c.bounds.copy(source.boundingBox).applyMatrix4(o.matrixWorld);
+   c.world.copy(o.matrixWorld);c.version=version;c.geometry=o.geometry;
+  }
+  if(moved||!c.eye.equals(eye)||closed!==c.closed||tunnel!==c.tunnel){
+   c.eye.copy(eye);c.closed=closed;c.tunnel=tunnel;c.skip=blocked(c.bounds);
+  }
+  if(c.skip){hidden.push(o);o.visible=false;}
  }
  // Three.js updates world matrices before this hook. The lens, shadow and XR
  // passes must retain independent visibility.
  scene.onBeforeRender=function(...args){
   previous.apply(this,args);
   if(!enabled||args[2]!==camera||renderer.xr.isPresenting||renderer.shadowMap.needsUpdate)return;
-  eye.setFromMatrixPosition(camera.matrixWorld);
-  if(eye.z>13.25&&eye.z<29&&eye.x>32&&eye.x<48&&eye.y>0&&eye.y<6)scene.traverseVisible(test);
+  eye.setFromMatrixPosition(camera.matrixWorld);closed=entranceClosed();tunnel=enclosedTunnel(eye,underground());
+  if(tunnel||(eye.z>12&&eye.z<30&&eye.x>30&&eye.x<50&&eye.y>0&&eye.y<6))scene.traverseVisible(test);
  };
  return {begin(){enabled=true},end(){enabled=false;for(const o of hidden)o.visible=true;hidden.length=0}};
 }
@@ -91,4 +136,69 @@ export function sectorFlowers(T,scene,positions,colors){
   geo.computeVertexNormals();geo.computeBoundingSphere();
   const mesh=new T.Mesh(geo,material);mesh.name='Fiori '+key;scene.add(mesh);
  }
+}
+
+// Compact small, rigid ornament instances only when the player moves.
+// Keep a fixed bound for the complete batch so culling never drops new entries.
+export function nearbyDetails(T,mesh,range){
+ const matrix=mesh.instanceMatrix.array.slice(),colors=mesh.instanceColor?.array.slice();
+ const last=new T.Vector3(Infinity,Infinity,Infinity);
+ const original=mesh.count;
+ return function(p){
+  if(last.distanceToSquared(p)<.16)return;
+  last.copy(p);
+  let count=0;
+  for(let i=0;i<original;i++){
+   const k=i*16;
+   if((matrix[k+12]-p.x)**2+(matrix[k+14]-p.z)**2>range*range)continue;
+   mesh.instanceMatrix.array.set(matrix.subarray(k,k+16),count*16);
+   if(colors)mesh.instanceColor.array.set(colors.subarray(i*3,i*3+3),count*3);
+   count++;
+  }
+  mesh.count=count;mesh.instanceMatrix.needsUpdate=true;
+  if(colors)mesh.instanceColor.needsUpdate=true;
+ };
+}
+
+// The interaction code keeps its original meshes, including their raycast bounds.
+// Only untouched, visible inscriptions share instances in the main color pass.
+export function inscriptionPass(T,scene,graves,geometry,material){
+ const cells=new Map();
+ for(const {p} of graves){
+  const key=Math.floor(p.position.x/24)+','+Math.floor(p.position.z/24);
+  if(!cells.has(key))cells.set(key,[]);
+  cells.get(key).push(p);
+ }
+ const groups=[];
+ for(const parts of cells.values()){
+  const mesh=new T.InstancedMesh(geometry,material,parts.length);
+  mesh.name='DevLAN · iscrizioni';mesh.visible=false;
+  scene.add(mesh);groups.push({mesh,parts,active:new Uint8Array(parts.length)});
+ }
+ return {
+  begin(){
+   for(const {mesh,parts,active} of groups){
+    let dirty=false;
+    for(let i=0;i<parts.length;i++){
+     const p=parts[i],show=Number(p.visible&&p.material===material);
+     if(active[i]!==show){dirty=true;active[i]=show;}
+     if(show)p.visible=false;
+    }
+    if(dirty){
+     mesh.count=0;
+     for(let i=0;i<parts.length;i++)if(active[i]){
+      parts[i].updateMatrix();mesh.setMatrixAt(mesh.count++,parts[i].matrix);
+     }
+     mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();
+    }
+    mesh.visible=mesh.count>0&&active.includes(1);
+   }
+  },
+  end(){
+   for(const {mesh,parts,active} of groups){
+    mesh.visible=false;
+    for(let i=0;i<parts.length;i++)if(active[i])parts[i].visible=true;
+   }
+  }
+ };
 }

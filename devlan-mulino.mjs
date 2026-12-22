@@ -164,7 +164,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   detailed.visible=distant.visible=false;
   for(const [x,y,z,w,h,d,m,tilt] of [[0,2.72,0,6.24,5.46,5.44,stone,0],[0,6.235,-1.55,6.9,.2,3.54,slate,-slope],[0,6.235,1.55,6.9,.2,3.54,slate,slope]])block(distant,m,x,y,z,w,h,d,tilt);
   const lamps=new T.Group();detailed.add(lamps);
-  const fires=[],lampModels=[];let flameTime=0;
+  const fires=[],lampModels=[],lampBatches=[];let flameTime=0;
   if(lanternAsset){
     const waxFire=new T.LatheGeometry([[0,0],[.014,.009],[.019,.026],[.014,.049],[.007,.066],[0,.094]].map(([r,h])=>new T.Vector2(r,h)),12);
     const fireMat=new T.MeshBasicMaterial({color:0xffac41,transparent:true,opacity:.76,depthWrite:false,toneMapped:false,blending:T.AdditiveBlending});
@@ -195,13 +195,34 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
         const rod=new T.Mesh(unit,casing);rod.scale.set(.012,.33,.012);
         rod.position.set(.09*Math.cos(j*2.094),-.01,.09*Math.sin(j*2.094));simple.add(rod);
       }
-      batchBlocks(simple);simple.visible=false;
+      simple.visible=false;
       lampModels.push({original,simple,point:holder.getWorldPosition(new T.Vector3())});
       const flame=new T.Mesh(waxFire,fireMat);flame.name='Fiamma';flame.position.y=-.042;holder.add(flame);
       const heart=new T.Mesh(waxFire,heartMat);heart.scale.set(.62,.67,.62);flame.add(heart);
       const halo=new T.Sprite(haloMat);halo.position.y=.044;flame.add(halo);
       const light=new T.PointLight(0xffad59,0,3.45,2);holder.add(light);
       fires.push({flame,light,halo,phase:fires.length*4.73});
+    }
+  }
+  // One draw for each rigid component type across all distant lanterns.
+  // Leave the transparent panes sorted by Three.js per lantern.
+  if(lampModels.length){
+    const groups=new Map();
+    for(const lamp of lampModels){
+      for(const part of [...lamp.simple.children]){
+        if(part.material.transparent)continue;
+        part.updateMatrix();const g=part.geometry;
+        if(!groups.has(g))groups.set(g,[]);
+        const mx=part.matrix.clone();
+        mx.setPosition(part.position.clone().add(lamp.simple.parent.position));
+        groups.get(g).push({lamp,mx,material:part.material});
+        lamp.simple.remove(part);
+      }
+    }
+    for(const [geo,list] of groups){
+      const mesh=new T.InstancedMesh(geo,list[0].material,list.length);
+      mesh.name='Mulino · telai lanterne';mesh.count=0;lamps.add(mesh);
+      lampBatches.push({mesh,list});
     }
   }
   let ready=false;
@@ -360,10 +381,19 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
       halo.scale.setScalar(.59+.045*f);
       light.intensity=(1.68+.105*f)*clamp((11-dist)/4,0,1);
     }
+    let changed=false;
     if(next===0)for(const {original,simple,point} of lampModels){
+      const previous=original.visible;
       const limit=original.visible?5:4.3;
       original.visible=point.distanceToSquared(lampEye.set(rig.position.x,rig.position.y+1.65,rig.position.z))<limit*limit;
       simple.visible=!original.visible;
+      changed ||= previous!==original.visible;
+    }
+    if(changed)for(const {mesh,list} of lampBatches){
+      mesh.count=0;
+      for(const {lamp,mx} of list)if(lamp.simple.visible)mesh.setMatrixAt(mesh.count++,mx);
+      mesh.visible=mesh.count>0;mesh.instanceMatrix.needsUpdate=true;
+      mesh.computeBoundingSphere();
     }
     lamps.visible=next===0;distant.visible=next===2;detailed.visible=ready&&next!==2;shell.visible=!distant.visible&&!detailed.visible;
 
