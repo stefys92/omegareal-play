@@ -155,7 +155,7 @@ const dust=new Float32Array(1500);for(let i=0;i<dust.length;i+=3){dust[i]=Math.r
 const moteGeo=new T.BufferGeometry();moteGeo.setAttribute('position',new T.BufferAttribute(dust,3));const motes=new T.Points(moteGeo,new T.PointsMaterial({size:.035,transparent:true,opacity:.48,color:0xffdd9d}));scene.add(motes);
 let yaw=0,pitch=-.09,x=0,z=15.9,h=0,ride=null,phase=0,cart=0,step=0,action=null,timer=0;
 const keys=new Set();let sx=0,sy=0;
-function activate(){if(!ride&&action){const f=action;action=null;knock(156,.14);f()}}
+function activate(){if(!paused&&!ride&&action){const f=action;action=null;knock(156,.14);f()}}
 use.onclick=activate;addEventListener('keydown',e=>{keys.add(e.code);if(e.code==='KeyE'&&!e.repeat)activate()});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>{keys.clear();sx=sy=0});
 let finger=null,px,py;
 const view=renderer.domElement;
@@ -490,7 +490,7 @@ function walk(X,Z){
  return Z<=-1&&Z>=-11.8&&Math.abs(X)<(Z> -1.85?1.07:3.37)&&!(Math.abs(Z+6)<1.39&&Math.abs(X)<1.05)&&!(X< -1.35&&Z< -4.08&&Z> -7.52)&&!(X>1.45&&Z< -6.9&&Z> -10.9)&&!(Math.abs(Math.abs(X)-2.76)<.39&&Math.abs(Z+4-Math.round((Z+4)/3)*3)<.4)
 }
 function update(dt){
- xrInput(dt);
+ xrInput(dt);if(paused){if(renderer.xr.isPresenting)drawHint();return}
  action=null;
  if(ride){
   const r=ride;r.t+=dt;
@@ -544,7 +544,7 @@ function mineBudget(dt){if(renderer.xr.isPresenting)return;
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1.1:1.15)*scale);
  renderer.domElement.dataset.devlanScale=String(scale);
 }
-﻿import {createXRQuality} from './devlan-vr-quality.mjs?v=272';
+﻿import {createXRQuality} from './devlan-vr-quality.mjs?v=273';
 renderer.xr.enabled=true;
 const base=new T.Group();scene.add(base);base.add(camera);
 const quality=createXRQuality(renderer);
@@ -552,8 +552,33 @@ quality.configure(new URLSearchParams(location.search).get('vrQuality')||(/Quest
 const bar=document.createElement('nav');bar.style='position:fixed;top:8px;left:8px;z-index:90;display:flex;gap:5px';
 document.body.append(bar);
 function xrButton(label,cb){const btn=document.createElement('button');btn.textContent=label;btn.style='position:static;background:#120d0dee;border:1px solid #aa8552;color:#ffe7bd;padding:9px;font:14px Georgia;border-radius:4px;display:block;width:auto;height:auto;transform:none';btn.onclick=cb;bar.append(btn);return btn}
-function back(){const q=new URLSearchParams(location.search);q.delete('prova');location.assign('./?'+q)}
-xrButton('‹ Cimitero',back);
+function back(){const q=new URLSearchParams(location.search);q.delete('prova');q.set('v','273');location.assign('./?'+q)}
+
+let paused=false,menuHeld=false,xHeld=false;
+const pauseBox=document.createElement('div');
+pauseBox.style='position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#070504bb;color:#ffe7bd;z-index:110;font:22px Georgia';
+pauseBox.innerHTML='<small>MINIERA XVII · V273</small><strong>Partita in pausa</strong>';
+document.body.append(pauseBox);
+function togglePause(value){
+ paused=value;keys.clear();sx=sy=0;finger=null;previous='';
+ pauseBox.style.display=paused&&!renderer.xr.isPresenting?'flex':'none';
+ if(!paused)last=0;
+}
+function leaveMine(destination){
+ if(leaving)return;
+ leaving=true;
+ const go=()=>{if(destination==='home'){back();return}
+ const u=new URL(location.href);u.searchParams.set('v','273');u.searchParams.set('refresh',Date.now());location.replace(u.href)};
+ const session=renderer.xr.getSession();
+ if(session)session.end().then(go).catch(()=>leaving=false);else go()
+}
+xrButton('☰ Menu',()=>togglePause(true));
+for(const [title,fn] of [['Riprendi',()=>togglePause(false)],['Menu principale',()=>leaveMine('home')],['Aggiorna',()=>leaveMine('refresh')]]){
+ const btn=xrButton(title,fn);btn.style.width='235px';btn.style.fontSize='18px';pauseBox.append(btn)
+}
+const note=document.createElement('small');note.textContent='Aggiorna riavvia la miniera';pauseBox.append(note);
+addEventListener('keydown',e=>{if(e.code==='Escape'&&!e.repeat)togglePause(!paused);if(paused&&e.code!=='Escape')e.stopImmediatePropagation()},true);
+
 if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok)xrButton('Entra in VR',async()=>{try{await renderer.xr.setSession(await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','layers']}))}catch{alert('Sessione VR non disponibile')}})}).catch(console.warn);
 let forwardXR=0,sideXR=0,snap=false,pressed=false,previous='',leaving=false;
 const directionXR=()=>renderer.xr.isPresenting?yaw+headAngle:yaw;
@@ -562,22 +587,28 @@ const panel=document.createElement('canvas');panel.width=1024;panel.height=112;
 const ink=panel.getContext('2d'),map=new T.CanvasTexture(panel);map.colorSpace=T.SRGBColorSpace;
 const hint=new T.Mesh(new T.PlaneGeometry(1.05,.115),new T.MeshBasicMaterial({map,transparent:true,depthTest:false,depthWrite:false}));hint.renderOrder=999;hint.position.set(0,-.32,-1);camera.add(hint);hint.visible=false;
 function drawHint(){
- const label=showVR&&vrLabel?vrLabel:ride?.kind==='cart'?Math.round(metres)+' m    ·    '+Math.round(speed*3.6)+' km/h'+(showVR?'    ·    '+vrLabel:''):action?use.textContent.replace(/ · E$/,'')+'  ·  A':(!msg.hidden?msg.textContent:'Stick SX · Cammina     DX · Ruota     B · Cimitero');
+ const label=paused?'B/Y · Riprendi     A · Menu principale     X · Aggiorna e riavvia':showVR&&vrLabel?vrLabel:ride?.kind==='cart'?Math.round(metres)+' m    ·    '+Math.round(speed*3.6)+' km/h'+(showVR?'    ·    '+vrLabel:''):action?use.textContent.replace(/ · E$/,'')+'  ·  A':(!msg.hidden?msg.textContent:'Stick SX · Cammina     DX · Ruota     B/Y · Menu');
  if(previous===label)return;previous=label;ink.clearRect(0,0,1024,112);ink.fillStyle='#100c09dd';ink.fillRect(0,0,1024,112);ink.fillStyle='#ffe2ad';ink.font='36px Georgia';ink.textAlign='center';ink.fillText(label,512,69,980);map.needsUpdate=true
 }
 renderer.xr.addEventListener('sessionstart',()=>{anchored=false;resetVR();hint.visible=true;bar.style.display='none';keys.clear()});
-renderer.xr.addEventListener('sessionend',()=>{anchored=false;finishVR();hint.visible=false;bar.style.display='flex';base.position.set(0,0,0);base.rotation.y=0;camera.scale.setScalar(1);pressed=snap=false});
+renderer.xr.addEventListener('sessionend',()=>{anchored=false;menuHeld=xHeld=false;togglePause(false);finishVR();hint.visible=false;bar.style.display='flex';base.position.set(0,0,0);base.rotation.y=0;camera.scale.setScalar(1);pressed=snap=false});
 function xrInput(dt){quality.update(dt);
  forwardXR=sideXR=0;const session=renderer.xr.getSession();if(!session)return;
  headAngle=headEuler.setFromQuaternion(headQ).y;
- let trigger=false,turn=0;
+ let trigger=false,turn=0,menuDown=false,xDown=false;
  for(const source of session.inputSources){
  const pad=source.gamepad;if(!pad)continue;
- const axis=i=>Math.abs(pad.axes[i]||0)>.19?pad.axes[i]:0;
+ menuDown||=!!pad.buttons[5]?.pressed;if(source.handedness==='left')xDown=!!pad.buttons[4]?.pressed;const axis=i=>Math.abs(pad.axes[i]||0)>.19?pad.axes[i]:0;
  if(source.handedness==='left'){const click=!!pad.buttons[3]?.pressed;if(click&&!heldStats)showVR=!showVR;heldStats=click;sideXR=axis(2);forwardXR=-axis(3)}
  else {turn=axis(2);trigger=pad.buttons[0]?.pressed||pad.buttons[4]?.pressed;
- if(pad.buttons[5]?.pressed&&!leaving){leaving=true;session.end().then(back).catch(()=>leaving=false)}}
  }
+ }
+ const toggled=menuDown&&!menuHeld;
+ if(toggled)togglePause(!paused);
+ menuHeld=menuDown;
+ if(paused&&!toggled){if(trigger&&!pressed)leaveMine('home');else if(xDown&&!xHeld)leaveMine('refresh')}
+ xHeld=xDown;
+ if(paused||toggled){pressed=trigger;forwardXR=sideXR=0;return}
  if(!snap&&Math.abs(turn)>.7){yaw-=Math.sign(turn)*Math.PI/6;snap=true}
  if(Math.abs(turn)<.3)snap=false;
  if(trigger&&!pressed)activate();pressed=trigger;
@@ -608,7 +639,7 @@ renderer.setAnimationLoop((t,frame)=>{
   const pose=frame.getViewerPose(renderer.xr.getReferenceSpace());
   if(pose){tracked.copy(pose.transform.position);headQ.copy(pose.transform.orientation)}
   const ms=t-lastXR;limit=frame.session.frameRate||72;
-  if(lastXR&&ms>0&&frame.session.visibilityState==='visible'){
+  if(!paused&&lastXR&&ms>0&&frame.session.visibilityState==='visible'){
    histogram[Math.min(500,Math.round(ms))]++;vrN++;if(ms>1500/limit)over++;
    if(vrN%36===0)vrLabel=reportVR()
   }
