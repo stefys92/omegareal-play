@@ -1,14 +1,14 @@
-import {bowlWater,fireVolume,bridgeBlocked,bridgeFloor} from './devlan-ambienti.mjs?v=225';
+import {bowlWater,fireVolume,bridgeBlocked,bridgeFloor} from './devlan-ambienti.mjs?v=259';
 import salaBake from './devlan-sala.mjs?v=220';
 import {buildSparks,moveSparks} from './devlan-actions.mjs?v=212';
-import {makeGardenShed,bakedWorkshopLight} from './devlan-shed.mjs?v=222';
+import {makeGardenShed,bakedWorkshopLight} from './devlan-shed.mjs?v=259';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {boltCutters,matchbox} from './devlan-pickups.mjs?v=102';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {projectGroundMaterial} from './devlan-cemetery.mjs?v=108.2';
+import {projectGroundMaterial} from './devlan-cemetery.mjs?v=259';
 import {makeFlameMaterial} from './devlan-flame.mjs?v=195';
-import {applyMaterialRelief} from './devlan-relief.mjs?v=120.4-intonaco';
-import {loadCaretakerTexture,configureCaretakerMaterial,createCaretakerFacadeMaterial,createCaretakerIvyTexture} from './devlan-caretaker-quality.mjs?v=169';
+import {applyMaterialRelief} from './devlan-relief.mjs?v=259';
+import {loadCaretakerTexture,configureCaretakerMaterial,createCaretakerFacadeMaterial,createCaretakerIvyTexture} from './devlan-caretaker-quality.mjs?v=259';
 // DevLAN: external woodland and two-storey caretaker house.
 export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAsset,decor221,worldBlocked,getViewCamera,maxAnisotropy=8,treeGeos,treeBark,leafMap,leafGeo,treeClock,materials,dirty,onCutter,onCue}){
  const root=new T.Group(),outside=new T.Group(),house=new T.Group(),upper=new T.Group();scene.add(root);root.add(outside,house,upper);

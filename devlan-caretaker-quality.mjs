@@ -1,4 +1,4 @@
-import {applyMaterialRelief} from './devlan-relief.mjs?v=120.2-facciata';
+import {applyMaterialRelief} from './devlan-relief.mjs?v=259';
 // DevLAN caretaker close-up profile: shared immutable texture channels and metric UVs.
 const textures=new Map();
 const pbrNames=new Set(['muro_scrostato','intonaco_umido','pietra_muschio','legno_vecchio','pavimento_usurato','legno_porta_verticale','metallo_arrugginito','lino_trama_v8','tessuto_polveroso','velluto_damasco_v9','sedile_pelle','tappeto_damasco_v10','tegole_v8']);

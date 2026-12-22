@@ -16,6 +16,10 @@ export function createXRQuality(renderer) {
   function reset(){elapsed=samples=slow=fast=0;}
   function configure(name){
     profile=VR_PROFILES[name]||VR_PROFILES.standard;
+    // Keep user-selected detail/performance settings intact.
+    if(name==='standard' && /Quest 3\b/i.test(globalThis.navigator?.userAgent || '')){
+      profile={...profile, foveation:.20, min:.10, max:.60};
+    }
     if(!renderer.xr.isPresenting) renderer.xr.setFramebufferScaleFactor(profile.scale);
     renderer.domElement.dataset.devlanXRScale=String(profile.scale);
     reset();set(profile.foveation);

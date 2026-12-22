@@ -1,5 +1,5 @@
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {loadCaretakerTexture} from './devlan-caretaker-quality.mjs?v=169';
+import {loadCaretakerTexture} from './devlan-caretaker-quality.mjs?v=259';
 
 // The first UV set follows each timber. UV1 stores offline lamp irradiance and visibility.
 // Keep the original Three lighting chunks for the moving lantern and the DevLAN environment.

@@ -1,4 +1,4 @@
-import {loadCaretakerTexture} from './devlan-caretaker-quality.mjs?v=169';
+import {loadCaretakerTexture} from './devlan-caretaker-quality.mjs?v=259';
 
 // Packed, metre-scale geometry. Only materials vary between the two bedrooms.
 export function furnishings(T,asset,mode,sponge){

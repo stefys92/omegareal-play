@@ -1,5 +1,5 @@
-import {loadCaretakerTexture} from './devlan-caretaker-quality.mjs?v=169';
-import {applyMaterialRelief} from './devlan-relief.mjs?v=120.2-facciata';
+import {loadCaretakerTexture} from './devlan-caretaker-quality.mjs?v=259';
+import {applyMaterialRelief} from './devlan-relief.mjs?v=259';
 // V237 · Mulino del custode. All measurements are in world metres.
 // The existing stream at (36.85, 3.8) flows towards +X. No water is duplicated.
 export const MILL_ORIGIN=Object.freeze({x:44.75,z:-1.60});
