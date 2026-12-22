@@ -605,6 +605,98 @@ for(let i=0;i<fi.count;i+=3){
  kept.push(a,b,c)
 }
 fence.setIndex(kept);
+// Rebuild the two stationary ore tubs in the workshop. Keep the original load.
+{
+ const old=fence.index,keep=[];
+ for(let i=0;i<old.count;i+=3){
+  const tri=[old.getX(i),old.getX(i+1),old.getX(i+2)];
+  if(tri.every(k=>Math.abs(fp.getX(k))>=2.31&&Math.abs(fp.getX(k))<3.6&&fp.getZ(k)>=-3.41&&fp.getY(k)<-10.8))continue;
+  keep.push(...tri)
+ }
+ fence.setIndex(keep);
+ const bins=new Map();
+ function add(m,g,X,Y,Z){
+  if(g.index)g=g.toNonIndexed();
+  g.translate(X,Y,Z);
+  if(!bins.has(m))bins.set(m,[]);
+  bins.get(m).push(g)
+ }
+ const box=(m,a,b,c,...p)=>add(m,new T.BoxGeometry(a,b,c),...p);
+ const disc=(m,r,d,...p)=>add(m,new T.CylinderGeometry(r,r,d,r<.03?8:40).rotateZ(Math.PI/2),...p);
+ const iron=propSurface(mats.Iron),rim=propSurface(mats.Steel),paint=propSurface(mats.Oxide),nut=propSurface(mats.Brass);
+ iron.color.setHex(0xb9c4c6);iron.metalness=.34;rim.color.setHex(0xe4d7ba);rim.metalness=.48;
+ paint.color.setHex(0xea8852);paint.metalness=.18;nut.metalness=.4;
+ for(const X of [-2.95,2.95]){
+  const Z=-2.65;
+  box(iron,1.08,.12,1.5,X,.427,Z);
+  for(const s of [-1,1]){
+   const A=Z+s*.47;
+   disc(iron,.064,1.32,X,.25,A);
+   box(paint,1.1,.69,.048,X,.785,Z+s*.704);
+   box(iron,1.19,.062,.08,X,1.143,Z+s*.72);
+   box(iron,.084,.085,.18,X,.4,Z+s*.805);
+   add(rim,new T.TorusGeometry(.079,.018,8,24),X,.38,Z+s*.926);
+   const side=X+s*.545;
+   box(paint,.046,.68,1.44,side,.79,Z);
+   box(iron,.082,.064,1.53,side,1.145,Z);
+   box(iron,.084,.095,1.53,side,.518,Z);
+   for(const v of [-.665,0,.665]){
+    box(iron,.038,.615,.066,side+s*.034,.821,Z+v);
+    for(const y of [.6,.83,1.056])disc(nut,.018,.02,side+s*.059,y,Z+v)
+   }
+   for(const v of [-.47,.47]){
+    const W=X+s*.619,D=Z+v;
+    disc(iron,.244,.092,W,.25,D);
+    disc(rim,.25,.034,W-s*.052,.25,D);
+    disc(paint,.193,.018,W+s*.047,.25,D);
+    add(rim,new T.TorusGeometry(.213,.017,8,40).rotateY(Math.PI/2),W+s*.05,.25,D);
+    for(let k=0;k<8;k++){
+     const a=k*Math.PI/4;
+     add(iron,new T.BoxGeometry(.032,.024,.139).rotateX(a),W+s*.063,.25-.127*Math.sin(a),D+.127*Math.cos(a));
+     disc(nut,.012,.02,W+s*.083,.25-.104*Math.sin(a),D+.104*Math.cos(a))
+    }
+    disc(iron,.091,.083,W+s*.073,.25,D);
+    disc(rim,.058,.043,W+s*.119,.25,D);
+    add(nut,new T.CylinderGeometry(.036,.036,.027,6).rotateZ(Math.PI/2),W+s*.15,.25,D)
+   }
+  }
+ }
+ for(const [m,gs] of bins){
+  const g=mergeGeometries(gs);mineUV(g,m===paint?'Oxide':'Steel');
+  rooms.Officina.add(new T.Mesh(g,m))
+ }
+ // A continuous rock lining around the landing, independent of the ravine culling.
+ const lining=[];
+ function wall(w,h,X,Y,Z,angle){
+  const g=new T.PlaneGeometry(w,h,Math.ceil(w*3),Math.ceil(h*3)),p=g.attributes.position;
+  for(let i=0;i<p.count;i++)p.setZ(i,.15*Math.sin(i*12.7)+.09*Math.cos(p.getY(i)*5+p.getX(i)));
+  g.rotateY(angle);g.translate(X,Y,Z);g.computeVertexNormals();lining.push(g)
+ }
+ for(const s of [-1,1]){
+  wall(3.13,5.6,s*2.85,1.97,-1.36,Math.PI);
+  wall(7,14,s*4.22,1,0,s*Math.PI/2);
+  wall(6.7,14,s*1.65,1,1.7,-s*Math.PI/2)
+ }
+ wall(10,14,0,1,3.8,Math.PI);
+ const liningMat=stone(new T.MeshStandardMaterial({side:T.DoubleSide,color:0x80776b,flatShading:true}));
+ rooms.Officina.add(new T.Mesh(mergeGeometries(lining),liningMat));
+ const oc=document.createElement('canvas');oc.width=oc.height=128;
+ const ctx=oc.getContext('2d'),fade=ctx.createRadialGradient(64,64,5,64,64,64);
+ fade.addColorStop(0,'#000000dd');fade.addColorStop(.63,'#00000088');fade.addColorStop(1,'#00000000');
+ ctx.fillStyle=fade;ctx.fillRect(0,0,128,128);
+ const shade=new T.MeshBasicMaterial({map:new T.CanvasTexture(oc),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
+ const patches=[];
+ for(const a of [-1,1]){
+  patches.push(new T.PlaneGeometry(1.95,2.38).rotateX(-Math.PI/2).translate(2.95*a,.012,-2.65));
+  for(const b of [-1,1])patches.push(new T.PlaneGeometry(.48,.52).rotateX(-Math.PI/2).translate(2.33*a,.014,-2.65+.47*b))
+ }
+ rooms.Officina.add(new T.Mesh(mergeGeometries(patches),shade));
+ part(rooms.Officina,new T.BoxGeometry(3.8,.24,6.1),liningMat,0,8.05,1);
+ part(rooms.Officina,new T.BoxGeometry(9,.24,6.1),liningMat,0,-5.7,1);
+
+ for(const s of [-1,1])part(rooms.Officina,new T.BoxGeometry(3.2,.3,4),liningMat,s*2.92,4.12,-.2);
+}
+
 const bend=u=>8.67+1.15*(1-Math.cos(Math.max(0,u-4)*.37));
 function sign(parent,px,py,pz,angle,w,top,bottom){
  const c=document.createElement('canvas');c.width=768;c.height=192;
@@ -656,7 +748,7 @@ for(const b of ignitions)b.userData.fire=b.material.isMeshBasicMaterial;
 const oldGlass=lampParts.VetroFisso;
 let ignition=-1,litCount=0,lightReady=false,activated=false,progressMark=0;
 const fastRide=new URLSearchParams(location.search).get('prova')==='carrello';
-const minerStart=new URLSearchParams(location.search).get('prova')==='minatore';if(fastRide||minerStart){ignition=20;lightReady=true;activated=true;litCount=lightMatrices.length}
+const minerStart=new URLSearchParams(location.search).get('prova')==='minatore';const tubStart=new URLSearchParams(location.search).get('prova')==='vagone';if(fastRide||minerStart||tubStart){ignition=20;lightReady=true;activated=true;litCount=lightMatrices.length}
 function lightMatch(){
  ignition=0;knock(580,.09);keys.clear();sx=sy=0;
  if(!renderer.xr.isPresenting){yaw=Math.atan2(x+1.04,z+3.62);pitch=-.18}
@@ -908,7 +1000,7 @@ function xrInput(dt){quality.update(dt);
 
 if(new URLSearchParams(location.search).has('quest')&&navigator.xr&&!renderer.xr.isPresenting)navigator.xr.isSessionSupported('immersive-vr').then(ok=>ok&&navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor','layers']}).then(s=>renderer.xr.setSession(s))).catch(console.warn);
 // Isolated ride preview without inventory or save changes.
-if(minerStart){h=-12;Lift.position.y=-12;x=-15.27;z=-10.1;yaw=1.85;pitch=-.54}
+if(tubStart){h=-12;Lift.position.y=-12;x=.72;z=-3.21;yaw=-1.84;pitch=-.56}if(minerStart){h=-12;Lift.position.y=-12;x=-15.27;z=-10.1;yaw=1.85;pitch=-.54}
 if(new URLSearchParams(location.search).get('prova')==='officina'){h=-12;Lift.position.y=-12;x=0;z=-2.03;yaw=.56;pitch=-.17}
 if(new URLSearchParams(location.search).get('prova')==='carrello'){
  h=-12;Lift.position.y=-12;x=0;z=-4.35;step=3;open=true
