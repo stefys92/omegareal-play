@@ -1,4 +1,4 @@
-<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII V275 · La Villa di Sangue</title>
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII V287 · La Villa di Sangue</title>
 <style>body{margin:0;background:#101a24;color:#ffebc4;font:15px Georgia;overflow:hidden;touch-action:none;user-select:none}canvas{display:block;touch-action:none}header,button,aside{position:fixed;background:#100e0bce;border:1px solid #94754599;color:inherit;padding:12px 17px;border-radius:4px}header{top:54px;left:8px;letter-spacing:2px;pointer-events:none}small{display:block;font:12px system-ui;letter-spacing:0;color:#e3c9a0}button{font:16px Georgia;cursor:pointer;touch-action:none}#use{bottom:23px;right:18px;max-width:49%}#joy{position:fixed;left:20px;bottom:22px;width:104px;height:104px;background:#14141780;border-radius:50%;border:1px solid #c6995c99;touch-action:none}#dot{display:block;margin:33px;width:38px;height:38px;background:#ffedc599;border-radius:50%}aside{left:50%;top:78%;transform:translate(-50%,-50%);pointer-events:none;text-align:center;width:max-content;max-width:82%}#stats{position:fixed;right:12px;top:10px;font:12px monospace;background:#10191ec2;color:#fff;padding:6px;pointer-events:none}@media(max-width:620px){header{font-size:12px;padding:8px}#stats{top:114px;left:12px;right:auto}aside{top:68%}}@media(max-width:620px){aside{max-width:84vw;font-size:14px;padding:8px;top:61%}#use{max-width:53vw;font-size:14px;padding:11px 9px}header{letter-spacing:1px}}
 /* Keep passive hints below the track, clear of the joystick and action. */
 body:has(#use[hidden]) #msg{top:auto;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100vw - 325px)}
@@ -249,7 +249,7 @@ function effects(t){
 const drip=seepage(scene);
 let yaw=0,pitch=-.09,x=0,z=15.9,h=0,ride=null,phase=0,cart=0,step=0,action=null,timer=0;
 const keys=new Set();let sx=0,sy=0;
-function activate(){if(!paused&&!ride&&action){const f=action;action=null;knock(156,.14);f()}}
+function activate(){if(!paused&&!ride&&action){const f=action;action=null;unlock287();mix287?.cue(use.textContent);f()}}
 use.onclick=activate;addEventListener('keydown',e=>{keys.add(e.code);if(e.code==='KeyE'&&!e.repeat)activate()});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>{keys.clear();sx=sy=0});
 let finger=null,px,py;
 const view=renderer.domElement;
@@ -286,7 +286,7 @@ function fitTrack(dt){
  for(const mesh of [railHead,railBody]){mesh.position.set(-.44*k,.57*k,0);mesh.rotation.z=.12*k}
  splice.visible=fitting>.65;splice.position.y=.12*(1-smooth(fitting,.65,.99));
  fasteners.visible=fitting>.98;fasteners.scale.x=.45+.55*smooth(fitting,.98,1.34);
- for(const hit of [.65,1,1.34])if(t<hit&&fitting>=hit)knock(hit<1?240:530,.13);
+ for(const hit of [.65,1,1.34])if(t<hit&&fitting>=hit)mix287?.steel(hit<1?240:530,.136);
  if(fitting>=1.36)fitting=-1
 }
 
@@ -298,7 +298,7 @@ const door=hinge(Door,-.39,1,1.19),lever=hinge(Brake,.595,.989,1.242);
 const bay=new T.Group();scene.add(bay);bay.position.y=-21;
 let loaded=false,seated=false,open=false,pick=false,charge=false,ore=0,strikes=0,swing=0,collapse=-1,blast=-1,cleared=false,delivered=false,doorT=0;
 const smooth=T.MathUtils.smoothstep,lerp=T.MathUtils.lerp;
-// V275. World metres along -Z. Gameplay coordinates at both stations stay unchanged.
+// V287. World metres along -Z. Gameplay coordinates at both stations stay unchanged.
 const EXTRA=352, RUN=66+EXTRA, END=6+RUN;
 const clamp=T.MathUtils.clamp;
 const oldX=u=>4.4*Math.sin(Math.PI*u)**2;
@@ -568,13 +568,13 @@ function rumble(){
  const b=audio.createBuffer(1,Math.floor(audio.sampleRate*1.65),audio.sampleRate),data=b.getChannelData(0);
  let prev=0;
  for(let i=0;i<data.length;i++){prev=prev*.82+.18*(Math.random()*2-1);data[i]=prev*Math.exp(-4.1*i/data.length)}
- const src=audio.createBufferSource(),gain=audio.createGain();src.buffer=b;gain.gain.value=.65;src.connect(gain);gain.connect(audio.destination);src.start()
+ const src=audio.createBufferSource(),gain=audio.createGain();src.buffer=b;gain.gain.value=.65;src.connect(gain);gain.connect((mix287?.bus||audio.destination));src.start()
 }
 function debris(dt){
  const old=blast;
  if(blast>=0)blast+=dt;
  const t=blast-2.2,burning=blast>=0&&t<0,age=blast>=0?t:collapse-.48;
- if(old>=0&&old<2.2&&t>=0){cleared=true;rumble()}
+ if(old>=0&&old<2.2&&t>=0){cleared=true;rumble();mix287?.rocks();mix287?.hiss(6200,140,.9,.82);mix287?.sound(145,31,2,.34)}
  if(blast>=0)for(const hit of [.23,.39,.61,.92])if(old-2.2<hit&&t>=hit)knock(145+hit*165,.085);
  effectRoot.visible=burning||age>=0&&age<3.6;
  if(!effectRoot.visible)return;
@@ -627,10 +627,159 @@ function debris(dt){
 }
 
 let audio;
-function knock(f=80,d=.22){
- try{audio??=new AudioContext();audio.resume();const a=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime;a.type='triangle';a.frequency.setValueAtTime(f,t);a.frequency.exponentialRampToValueAtTime(28,t+d);gain.gain.setValueAtTime(.16,t);gain.gain.exponentialRampToValueAtTime(.001,t+d);a.connect(gain);gain.connect(audio.destination);a.start(t);a.stop(t+d)}catch{}
+// Miniera XVII • acoustic layers
+let mix287;
+function unlock287(){
+ try{
+  audio??=new AudioContext();
+  if(!paused&&!document.hidden&&audio.state==='suspended')audio.resume();
+  if(!mix287)mix287=make287(audio)
+ }catch(e){console.warn('Audio miniera',e)}
 }
-// V275 | La seconda corrente. Blender coordinates use the workshop floor as datum.
+for(const ev of ['keydown','pointerdown','pointerup','click'])addEventListener(ev,unlock287,true);
+function make287(a){
+ const bus=a.createGain(),out=a.createGain(),lim=a.createDynamicsCompressor(),env=a.createGain();
+ lim.threshold.value=-14;lim.ratio.value=5;lim.knee.value=9;lim.attack.value=.003;lim.release.value=.24;
+ env.connect(bus);bus.connect(lim);lim.connect(out);out.connect(a.destination);
+ out.gain.value=volume287.value/100;
+ const noise=a.createBuffer(1,a.sampleRate*5,a.sampleRate),data=noise.getChannelData(0);
+ for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+ // Early reflections and a dark, decorrelated tail.
+ const reverb=a.createConvolver(),ir=a.createBuffer(2,Math.floor(a.sampleRate*1.86),a.sampleRate),wet=a.createGain();
+ for(let k=0;k<2;k++){
+  const d=ir.getChannelData(k);let low=0;
+  for(let i=0;i<d.length;i++){
+   let t=i/a.sampleRate;low=low*.72+.28*(Math.random()*2-1);
+   if(t>.043)d[i]=low*Math.exp(-3.9*t)
+  }
+  for(const t of [.032,.076,.129])d[Math.floor((t+.005*k)*a.sampleRate)]=9*Math.exp(-8*t)
+ }
+ reverb.buffer=ir;bus.connect(reverb);reverb.connect(wet);wet.gain.value=.29;wet.connect(lim);
+ function pan(dest,p){
+  if(!a.createStereoPanner||!p)return dest;
+  const n=a.createStereoPanner();n.pan.value=Math.max(-1,Math.min(1,p));n.connect(dest);return n
+ }
+ function source(f,noisy){
+  if(!noisy){const o=a.createOscillator();o.frequency.value=f;return [o,o]}
+  const s=a.createBufferSource(),b=a.createBiquadFilter();s.buffer=noise;s.loop=true;b.type='bandpass';b.frequency.value=f;b.Q.value=.82;s.connect(b);return [s,b]
+ }
+ function sound(f,end,d,v,delay=0,p=0,n=false,attack=.005,dest=bus){
+  const t=a.currentTime+delay,[s,b]=source(f,n),g=a.createGain();
+  b.frequency.setValueAtTime(f,t);b.frequency.exponentialRampToValueAtTime(end,t+d);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+attack);g.gain.exponentialRampToValueAtTime(.00001,t+d);
+  b.connect(g);g.connect(pan(dest,p));s.start(t,n?Math.random()*4:0);s.stop(t+d+.02)
+ }
+ const hiss=(f,e,d,v,t=0,p=0,att=.006,dest)=>sound(f,e,d,v,t,p,true,att,dest);
+ function steel(f,v=.1,t=0,p=0){
+  hiss(6100,1350,.1,v*1.55,t,p);
+  for(const [k,l,d] of [[1,1,.75],[2.39,.45,.46],[4.12,.24,.31],[6.71,.14,.12]])sound(f*k,f*k*.997,d,v*l,t,p)
+ }
+ function rocks(v=1){
+  hiss(165,52,2.4,.85*v);sound(97,32,1.9,.26*v);
+  for(let i=0;i<16;i++){const r=Math.random();hiss(300+2600*r,125+270*r,.2+.46*r,(.4-i*.016)*v,.08+i*.086*Math.random(),Math.random()*1.8-.9)}
+ }
+ function ghost(angry=false){
+  hiss(220,angry?2650:1340,2.6,.23,0,-.38,.55);hiss(1480,190,2.2,.19,.32,.5,.21);
+  for(const f of [147,149,220.3])sound(f*.65,f*(angry?1.18:1),3,.035,0,0,false,.62);
+  if(angry){sound(105,35,.76,.26);sound(81,40,.6,.18,.31)}
+ }
+ function cue(label){
+  if(/Percuoti|Estrai/.test(label))return;
+  if(/registro|mappa|Leggi/.test(label)){hiss(1100,5200,.44,.17,0,-.25,.09);hiss(3600,790,.35,.15,.13,.3,.04)}
+  else if(/sportello|Apri|Entra|Torna|Sali/.test(label)){steel(310,.07);sound(290,490,.64,.04,.05);hiss(640,170,.58,.23,.06);steel(158,.1,.38)}
+  else if(/Prendi|Ripara|Inserisci|Carica/.test(label)){steel(580,.085);steel(820,.045,.093);hiss(370,140,.4,.21)}
+  else if(/Accendi/.test(label)){hiss(3600,7800,.29,.28);hiss(1550,250,.78,.28,.13,0,.048)}
+  else if(/Ascolta|minatore/.test(label))ghost();
+  else steel(365,.042)
+ }
+ const beds={};
+ function layer(id,f,v,p=0,n=true){
+  if(!beds[id]){
+   if(v<=0)return;
+   const [s,b]=source(f,n),g=a.createGain(),sp=a.createStereoPanner?.();
+   g.gain.value=0;b.connect(g);if(sp){g.connect(sp);sp.connect(env)}else g.connect(env);
+   s.start(a.currentTime,n?Math.random()*4:0);beds[id]={b,g,sp}
+  }
+  const {b,g,sp}=beds[id],t=a.currentTime;
+  b.frequency.setTargetAtTime(f,t,.09);g.gain.setTargetAtTime(v,t,.105);if(sp)sp.pan.setTargetAtTime(p,t,.12)
+ }
+ let crystalAt=-1;let foot=0,side=1,beat=0,nextDrop=1,nextCreak=5,clock=0,prev=-1,rail=0,oldRide='',oldSpeed=0,lastDigit287=-1;
+ function frame(dt,X,Z){
+  if(paused||document.hidden||a.state!=='running')return;
+  clock+=dt;
+  const kind=ride?.kind||'',carting=kind==='cart',lift=kind==='lift'&&ride.t>.8&&ride.t<8;
+  const v=carting?Math.min(1,speed/19):0;
+  if(kind!==oldRide){
+   if(kind==='lift'||oldRide==='lift'){steel(175,.13);steel(344,.08,.14);hiss(930,122,.78,.41)}
+   if(oldRide==='cart'){hiss(2500,350,.95,.25);steel(145,.14,.2)}
+   oldRide=kind;rail=0
+  }
+  if(!kind&&!seated){
+   let d=Math.hypot(X-x,Z-z);if(d<.6)foot+=d;
+   if(foot>.79){
+    foot-=.79;side=-side;const p=side*.19,r=.9+.2*Math.random(),wood=!inside&&h===-12&&cart===0;
+    sound(125*r,48,.21,.103,0,p);hiss(wood?515:1550,170,.32,.27,0,p);
+    hiss(wood?840:3200,620,.23,.1,.074,p);
+    if(wood)sound(221*r,173,.19,.048,.03,p);
+    if(!inside&&Math.abs(z)<1.15)steel(278,.039,.03,p)
+   }
+  }
+  if(carting){
+   const section=Math.floor((cart+offset())/34);
+   if(section!==crystalAt&&section>0&&v>.08){
+    crystalAt=section;
+    const f=[392,493.88,587.33,739.99,880][section%5],p=section%2?.68:-.68;
+    sound(f,f*1.005,2.38,.029,0,p,false,.16,env);
+    sound(f*1.5,f*1.498,1.93,.017,.19,-p,false,.21,env)
+   }
+   rail+=speed*dt;
+   if(rail>3.7){rail%=3.7;side=-side;steel(136+v*60,.068,0,side*.4);hiss(570,120,.2,.26,.055,-side*.4)}
+   if(oldSpeed>speed+.015&&speed>3&&Math.random()<dt*2)sound(1030,720,.44,.025,0,.52,false,.08)
+  }
+  oldSpeed=speed;
+  if(lift||engine){beat+=dt;if(beat>(lift?.36:.17)){beat=0;steel(lift?207:119,.036,0,lift?-.45:.3)}}
+  if(dialRunning&&lastDigit287!==dialValue){lastDigit287=dialValue;hiss(3700,1800,.049,.12)}
+  if(clock<prev+.075)return;prev=clock;
+  const stream=inside?Math.max(0,1-Math.abs(x-6.83)/5):0,falls=inside?0:Math.max(0,1-cart/19)*Math.max(.09,1-Math.abs(x)/14);
+  const rel=Math.cos(yaw),blood=ward.water?.uniforms.blood.value||0;
+  wet.gain.setTargetAtTime(inside?.22:cart>18?.3:.41,a.currentTime,.25);
+  env.gain.setTargetAtTime(window.speechSynthesis?.speaking?.32:1,a.currentTime,.16);
+  layer('wind',155+24*Math.sin(clock*.53),.086+.024*Math.cos(clock*.82)+v*.29);
+  layer('falls',490,.22*falls,-.57*rel);layer('spray',2690,.056*falls,.49*rel);
+  layer('stream',1430-550*blood,stream*(.09+.019*Math.sin(clock*4)),Math.tanh(6.83-x)*rel);
+  layer('wheels',260+v*610,v*.31);layer('axle',52+v*63,v*.055,0,false);
+  layer('hoist',76+Math.sin(clock*5)*3,lift?.049:0,-.23,false);layer('chain',1690,lift?.095:0,.35);
+  layer('fuse',5100,blast>=0&&blast<2.2?.14:0,.45);
+  layer('fire',1980,!inside&&activated&&cart<7?.023:0,-.36);
+  layer('dynamo',535,engine?.118:0,.48);
+  layer('stone',73,inside&&ward.age<0&&Math.hypot(x-6,z+45)<3?.017*ward.index:0,0,false);
+  if(clock>nextDrop){
+   nextDrop=clock+.68+Math.random()*3.4;const f=460+Math.random()*690,p=Math.random()*1.6-.8;
+   sound(f,f*1.78,.154,.038,0,p,false,.006,env);hiss(3300,900,.18,.068,.025,p,.006,env)
+  }
+  if(clock>nextCreak){
+   nextCreak=clock+8+Math.random()*14;const p=Math.random()>.5?.77:-.77;
+   hiss(450,94,2.2,.17,0,p,.19,env);sound(177,88,1.88,.028,.05,p,false,.27,env)
+  }
+ }
+ return {bus,out,frame,ghost,rocks,steel,hiss,sound,cue}
+}
+const volume287=document.createElement('input');
+volume287.type='range';volume287.min=0;volume287.max=100;volume287.value=78;
+const soundLabel287=document.createElement('label');soundLabel287.textContent='Ambiente ed effetti ';soundLabel287.append(volume287);
+volume287.oninput=()=>{if(mix287)mix287.out.gain.setTargetAtTime(volume287.value/100,audio.currentTime,.03)};
+function pause287(){
+ if(!audio)return;
+ if(paused||document.hidden){audio.suspend();if(voice280||voice283)window.speechSynthesis?.pause()}
+ else{audio.resume();if(voice280||voice283)window.speechSynthesis?.resume()}
+}
+document.addEventListener('visibilitychange',pause287);
+
+
+function knock(f=80,d=.22){
+ try{audio??=new AudioContext();audio.resume();const a=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime;a.type='triangle';a.frequency.setValueAtTime(f,t);a.frequency.exponentialRampToValueAtTime(28,t+d);gain.gain.setValueAtTime(.16,t);gain.gain.exponentialRampToValueAtTime(.001,t+d);a.connect(gain);gain.connect((mix287?.bus||audio.destination));a.start(t);a.stop(t+d)}catch{}
+}
+// V287 | La seconda corrente. Blender coordinates use the workshop floor as datum.
 const extension=(await new GLTFLoader().loadAsync('./gallerie-275.glb')).scene;
 const rooms={}, finishes=new Map();
 for(const obj of [...extension.children]){
@@ -857,7 +1006,7 @@ function start283(){
  tell('17 · La dinamo riparte.',2.6);
  try{
  const osc=audio.createOscillator(),gain=audio.createGain();osc.type='triangle';osc.frequency.value=35;gain.gain.value=0;
- osc.connect(gain);gain.connect(audio.destination);osc.start();motor283={osc,gain}
+ osc.connect(gain);gain.connect((mix287?.bus||audio.destination));osc.start();motor283={osc,gain}
  }catch{}
 }
 function update283(dt,t){
@@ -868,7 +1017,7 @@ function update283(dt,t){
   const u=smooth(a,0,.98),v=smooth(a,.85,1.55);
   tag283.position.set(lerp(x+.45,15.565,u)+v*.24,lerp(1.36,.557,u)+.09*Math.sin(u*Math.PI),lerp(z+.13,-5.104,u));
   tag283.rotation.z=1.32*(1-u);
-  if(insert283>=1.55){insert283=-1;tag283.visible=false;dialRunning=true;dialTime=0;knock(336,.12);tell('Ferma il contatore sul 17.',3)}
+  if(insert283>=1.55){insert283=-1;tag283.visible=false;dialRunning=true;dialTime=0;mix287?.steel(336,.097);tell('Ferma il contatore sul 17.',3)}
  }
  if(cycle283>=0)cycle283+=dt;
  const c=cycle283,run=c>=0;
@@ -882,7 +1031,7 @@ function update283(dt,t){
   if(motor283){motor283.osc.frequency.value=34+volts283*63;motor283.gain.gain.setTargetAtTime(.083*volts283,audio.currentTime,.045)}
   for(const beat of [.28,.88,1.51,11.4])if(c>=beat&&c-dt<beat)knock(beat>10?60:180,.16);
   if(c>=5.45&&!spoken283){
-   spoken283=true;const words='Cerca la sposa nella cripta. Lei sa chi ci ha uccisi.';
+   spoken283=true;mix287?.ghost();const words='Cerca la sposa nella cripta. Lei sa chi ci ha uccisi.';
    tell(words,7.6);
    if(window.speechSynthesis&&window.SpeechSynthesisUtterance){
     voice283=new SpeechSynthesisUtterance(words);voice283.lang='it-IT';voice283.rate=.87;voice283.pitch=.68;voice283.volume=.83;window.speechSynthesis.speak(voice283)
@@ -890,7 +1039,7 @@ function update283(dt,t){
   }
   if(c>=14.6){
    if(motor283){motor283.osc.stop();motor283.gain.disconnect();motor283=null}
-   spent283=true;engine=false;cycle283=-1;lastDigit=-1;tell('Il motore tace. Sulla targa è rimasta una data.',4)
+   spent283=true;engine=false;cycle283=-1;lastDigit=-1;mix287?.sound(155,35,1.3,.09);mix287?.hiss(830,103,.85,.21);tell('Il motore tace. Sulla targa è rimasta una data.',4)
   }
  }
  for(const [i,[bulb,aura,col]] of lamps283.entries()){
@@ -996,7 +1145,7 @@ function story(dt,t){
  const down=h===-12&&cart===0;
  if(reading>0)reading-=dt;
  if(ignition>=0)ignition+=dt;
- if(ignition>=2.04&&!activated){activated=true;knock(398,.19)}
+ if(ignition>=2.04&&!activated){activated=true;mix287?.hiss(2200,270,.78,.28);mix287?.steel(398,.056)}
  lightReady=ignition>=3.65;
  const glow=smooth(ignition,2.04,2.5);
  const workshopLit=ignition>2.9;
@@ -1286,7 +1435,7 @@ function station(dt,t){
  if(deepShadow.visible)deepShadow.position.set(lateral(boundary),height(boundary)+2.35,-boundary+.015);
  bay.visible=s>48+EXTRA;Fall.visible=collapse>=0&&!cleared;
  if(collapse>=0){collapse+=dt;Fall.position.y=4*(1-smooth(collapse,0,.63))}
- if(swing>0){swing=Math.max(0,swing-dt);if(swing===0){knock(370);if(++strikes===3){strikes=0;ore++;if(ore===3)knock(212,.31)}}}
+ if(swing>0){swing=Math.max(0,swing-dt);if(swing===0){mix287?.steel(404+ore*92,.145);mix287?.hiss(2500,220,.49,.33);if(++strikes===3){mix287?.steel(862+ore*161,.09,.13);mix287?.rocks(.21);strikes=0;ore++;if(ore===3)knock(212,.31)}}}
  for(let i=0;i<3;i++){veins[i].visible=i>=ore;loads[i].visible=loaded;veins[i].scale.setScalar(i===ore?1-strikes*.19:1)}
  if(pick){tool.visible=ore<3&&!seated;tool.rotation.set(-.42-1.13*Math.sin(swing*7.85),-.15,.32);tool.position.set(.32-.21*Math.sin(swing*7.85),-.33+.25*Math.sin(swing*7.85),-.74-.42*Math.sin(swing*7.85));tool.scale.setScalar(.52)}
  stick.visible=!cleared&&(!charge||blast>=0);if(blast>=0)stick.position.set(0,1.06,-68.58);
@@ -1301,14 +1450,14 @@ function stationPrompt(){
  if(!pick&&near(-1.9,-70.1,2.15))prompt('Prendi il piccone',()=>{pick=true;camera.add(tool)});
  else if(!charge&&near(-2.16,-70.05,2.22))prompt('Prendi candelotto e fiammiferi',()=>charge=true);
  else if(pick&&ore<3&&near((ore-1)*1.24,-76.44,2.02))prompt('Estrai '+names[ore]+' · '+(strikes+1)+'/3',()=>{swing=.4;yaw=Math.atan2(x-(ore-1)*1.24,z+76.44);pitch=-.23});
- else if(ore===3&&!loaded&&near(0,-72.73,2.14))prompt('Carica i tre minerali',()=>{loaded=true;collapse=0;knock(126,1.1)});
+ else if(ore===3&&!loaded&&near(0,-72.73,2.14))prompt('Carica i tre minerali',()=>{loaded=true;collapse=0;mix287?.rocks(.62);knock(126,1.1)});
  else if(loaded&&collapse>1&&charge&&!cleared&&near(0,-68.6,2.1))prompt('Accendi la miccia · riparati',()=>{blast=0;knock();x=1.77;z=-72.8;yaw=2.76;pitch=-.08});
  else if(cleared&&near(0,-70.47,1.85))prompt(open?'Sali e torna in officina':'Apri lo sportello',()=>{if(open){yaw=Math.PI;pitch=-.1;enter('cart',0)}else open=true})
 }
 scene.add(camera);
 function setLabel(el,value){if(el.textContent!==value)el.textContent=value}
 function prompt(label,cb){action=cb;setLabel(use,label+(mobile?'':' · E'))}
-function enter(kind,to){ride={kind,to,t:0,x,z,h,cart};keys.clear();sx=sy=0}
+function enter(kind,to){unlock287();ride={kind,to,t:0,x,z,h,cart};keys.clear();sx=sy=0}
 function walk(X,Z){if(inside)return annexWalk(X,Z);if(h===-12&&Math.abs(X-7.6)<1&&Z< -6.04&&X>3)return false;
  if(cart===66)return Math.abs(X)<2.01&&Z< -68.74&&Z> -75.71&&!(Math.abs(X)<1.12&&Z< -70.47&&Z> -74.19)&&!(X< -1.67&&Math.abs(Z+70)<.68);
 
@@ -1368,7 +1517,7 @@ function update(dt){
  setLabel(msg,ride?(aboard?'Galleria XVII':'Montacarichi in movimento'):h===0?(mobile?'Usa il joystick e trascina per guardarti intorno':'WASD o frecce · Trascina per guardarti intorno') :cart===66?(!pick?'Prendi il piccone alla banchina':blast>=0&&blast<3.4?'Al riparo!':cleared?'Passaggio libero · torna allo sportello':ore<3?'Vai alla parete · '+names[ore]:!loaded?'Deposita i minerali accanto al carrello':!charge?'Recupera il candelotto al banco':'Raggiungi il crollo dietro il carrello'):delivered?'Carico consegnato · torna al montacarichi':['Cerca i ricambi sul banco a sinistra','Porta la leva al carrello','Raggiungi il tratto di binario interrotto','Raggiungi lo sportello posteriore'][step]);
  if(inside)annexFrame(dt,tick.value);else{station(dt,tick.value);story(dt,tick.value);if(yellowTime>=0){yellowTime+=dt;fallen284(tick.value);if(yellowTime>10)yellowTime=-1}}seatView();
 }
-dl.addAnimation('mine',(t,dt)=>{tick.value=t*.001;update(dt);if(inside)return;if(!paused)drip(dt,x,h,z-offset());if(cart<17)effects(t*.001);else{FX.visible=false;groups.Gate.visible=backGate.visible=groups.Weight.visible=cable.visible=drive.visible=false;for(const line of ropes)line.visible=false}});
+dl.addAnimation('mine',(t,dt)=>{tick.value=t*.001;const X287=x,Z287=z;update(dt);mix287?.frame(dt,X287,Z287);if(inside)return;if(!paused)drip(dt,x,h,z-offset());if(cart<17)effects(t*.001);else{FX.visible=false;groups.Gate.visible=backGate.visible=groups.Weight.visible=cable.visible=drive.visible=false;for(const line of ropes)line.visible=false}});
 document.addEventListener('visibilitychange',()=>{last=total=frames=0});
 // Mine-specific DevLAN frame budget. Ignore first-frame uploads and long pauses.
 let budgetTime=0,count=0,stable=0,scale=1;
@@ -1398,10 +1547,10 @@ function back(){const q=new URLSearchParams(location.search);q.delete('prova');q
 let paused=false,menuHeld=false,xHeld=false;
 const pauseBox=document.createElement('div');
 pauseBox.style='position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#070504bb;color:#ffe7bd;z-index:110;font:22px Georgia';
-pauseBox.innerHTML='<small>MINIERA XVII · V275</small><strong>Partita in pausa</strong>';
-document.body.append(pauseBox);
+pauseBox.innerHTML='<small>MINIERA XVII · V287</small><strong>Partita in pausa</strong>';
+document.body.append(pauseBox);pauseBox.append(soundLabel287);
 function togglePause(value){
- paused=value;keys.clear();sx=sy=0;finger=null;previous='';
+ paused=value;pause287();keys.clear();sx=sy=0;finger=null;previous='';
  pauseBox.style.display=paused&&!renderer.xr.isPresenting?'flex':'none';
  if(!paused)last=0;
 }
@@ -1409,7 +1558,7 @@ function leaveMine(destination){
  if(leaving)return;
  leaving=true;
  const go=()=>{if(destination==='home'){back();return}
- const u=new URL(location.href);u.searchParams.set('v','275');u.searchParams.set('refresh',Date.now());location.replace(u.href)};
+ const u=new URL(location.href);u.searchParams.set('v','287');u.searchParams.set('refresh',Date.now());location.replace(u.href)};
  const session=renderer.xr.getSession();
  if(session)session.end().then(go).catch(()=>leaving=false);else go()
 }
@@ -1574,14 +1723,14 @@ view.addEventListener('pointerup',e=>{
  const hit=ray.intersectObjects(ward.plates,false)[0];
  if(hit)wardUse285(hit.object.userData.note)
 });
-function ring286(i,level=1){
+function ring286(i,level=1){unlock287();
  try{
   audio??=new AudioContext();audio.resume();
   const t=audio.currentTime,f=[196,293.66,392][i];
   for(const [ratio,amp,d] of [[1,.107,3.4],[1.007,.043,2.7],[2.013,.04,1.7],[2.76,.031,.74],[5.41,.023,.24],[8.9,.013,.067]]){
    const o=audio.createOscillator(),g=audio.createGain();
    o.frequency.value=f*ratio;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp*level,t+.004);
-   g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+d+.02)
+   g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect((mix287?.bus||audio.destination));o.start(t);o.stop(t+d+.02)
   }
  }catch{}
 }
@@ -1591,7 +1740,7 @@ function wardUse285(i){
  ward.selected=i;ward.hit=.65;ring286(i);
  if(i!==order285[ward.index]){ward.index=0;tell('Il suono si spezza. Riparti dalla campana.',4);return}
  for(let k=0;k<ward.index;k++)ring286(order285[k],.65);ward.index++;
- if(ward.index===3){ward.age=0;tell('La Vena di Eco si spacca.',3)}
+ if(ward.index===3){ward.age=0;mix287?.sound(46,114,1.58,.22,0,0,false,1);tell('La Vena di Eco si spacca.',3)}
  else tell(ward.index===1?'La pietra risponde. Ora accorda la vena.':'La parete vibra. Manca il colpo finale.',3);
 }
 function wardAction285(D){ward.ready=false;
@@ -1625,7 +1774,7 @@ function wardHint285(){
 function wardFrame285(dt,t){
  const w=ward;
  if(w.age>=0){
-  if(w.age<1.1&&w.age+dt>=1.1)rumble();
+  if(w.age<1.1&&w.age+dt>=1.1){rumble();mix287?.rocks(.77);mix287?.ghost()}
   w.age+=dt;
  }
  if(w.age<1.5)w.plates.forEach((p,i)=>{
@@ -1655,7 +1804,7 @@ function wardFrame285(dt,t){
  if(c>=9&&w.spoken===1){w.spoken++;voice285('Crolli, incendi, uomini travolti dai carrelli. Ogni notte portavano altri feriti.',7)}
  if(c>=16.6&&w.spoken===2){w.spoken++;voice285('Mi ordinavano di cancellare i nomi e far sparire i corpi. Il diciassette era Angelo. Ricordalo.',9)}
  if(c>=26&&w.spoken===3){w.spoken++;knock(65,1.4)}
- if(c>=30&&w.spoken===4){w.spoken++;rumble();voice285('LUI DOV’È?! … LUI DOV’È?!',4)}
+ if(c>=30&&w.spoken===4){w.spoken++;rumble();mix287?.ghost(true);voice285('LUI DOV’È?! … LUI DOV’È?!',4)}
  if(c>=34&&w.spoken===5){w.spoken++;voice285('Il Senza Volto! È stato lui a farci morire qui sotto! Ditemi dove si nasconde!',7)}
  if(c>=41&&w.spoken===6){w.spoken++;w.free=true;clues|=2}
 }
