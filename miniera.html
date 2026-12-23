@@ -1,4 +1,4 @@
-<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII V294 · La Villa di Sangue</title>
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII V296 · La Villa di Sangue</title>
 <script>(function transfer(){
  const url=new URL(location.href),target=url.searchParams.get('passaggio');
  let busy=false,cover,timer;
@@ -6,6 +6,7 @@
   cover=document.createElement('div');
   cover.style.cssText='position:fixed;inset:0;z-index:2147483647;display:grid;place-content:center;text-align:center;background:black;color:#edcf98;font:20px Georgia;letter-spacing:.14em;transition:opacity .55s;opacity:'+(fade?0:1);
   cover.innerHTML=(mine?'MINIERA XVII':'LA VILLA DI SANGUE')+'<small style="font:14px Georgia;letter-spacing:.04em;color:#baa88f;margin-top:18px">Caricamento…</small>';
+  cover.insertAdjacentHTML('beforeend','<progress aria-label="Caricamento" max="100" value="2" style="width:min(72vw,330px);height:9px;margin:20px auto;accent-color:#ce9b52"></progress>');
   document.documentElement.append(cover);
   if(fade){cover.getBoundingClientRect();cover.style.opacity=1}
   timer=setTimeout(()=>{cover.remove();busy=false},60000);
@@ -13,10 +14,11 @@
  if(target){show(location.pathname.endsWith('miniera.html'),false);url.searchParams.delete('passaggio');history.replaceState(history.state,'',url)}
  window.level294={
   target,
+  stage(n){if(cover&&!busy)cover.querySelector('progress').value=n},
   ready(){
    if(!cover||busy)return;
    clearTimeout(timer);
-   const c=cover;cover=null;
+   this.stage(100);const c=cover;cover=null;
    requestAnimationFrame(()=>requestAnimationFrame(()=>{c.style.opacity=0;setTimeout(()=>c.remove(),600)}))
   },
   go(renderer,mine,kind){
@@ -24,7 +26,7 @@
    busy=true;show(mine,true);
    const q=new URLSearchParams(location.search);
    for(const k of ['prova','refresh','retry'])q.delete(k);
-   q.set('passaggio',kind);q.set('v','294');
+   q.set('passaggio',kind);q.set('v','296');
    setTimeout(()=>{
     renderer.setAnimationLoop(null);
     location.replace((mine?'./miniera.html?':'./?')+q);
@@ -83,6 +85,7 @@ for(const k of ['Azur','Honey','Garnet']){
 }
 const aged=mats.Oxide.clone();aged.metalness=.22;aged.roughness=.88;aged.color.setScalar(1.42);
 const wood=mats.Oak.clone();wood.roughness=.88;wood.color.setScalar(1.28);
+window.level294.stage(12);
 const model=(await new GLTFLoader().loadAsync('./miniera276.glb')).scene;
 const groups={};for(const o of [...model.children]){
  const [part,id]=o.name.split('_');const group=groups[part]??=new T.Group();group.add(o);
@@ -165,6 +168,7 @@ for(const gr of [Bridge,Lift]){
  }
  gr.add(new T.Points(new T.BufferGeometry().setFromPoints(bases.map(p=>p.clone().add(new T.Vector3(0,.27,0)))),halo))
 }
+window.level294.stage(32);
 const millModels=await Promise.all(['assets/models/lanterna-218','lanterna-lod'].map(async name=>(await new GLTFLoader().loadAsync('./'+name+'.glb')).scene));
 function batchLamp(root){
  const bounds=new T.Box3().setFromObject(root),size=.59/bounds.getSize(new T.Vector3()).y,center=bounds.getCenter(new T.Vector3());center.y=bounds.min.y;
@@ -330,7 +334,7 @@ const door=hinge(Door,-.39,1,1.19),lever=hinge(Brake,.595,.989,1.242);
 const bay=new T.Group();scene.add(bay);bay.position.y=-21;
 let loaded=false,seated=false,open=false,pick=false,charge=false,ore=0,strikes=0,swing=0,collapse=-1,blast=-1,cleared=false,delivered=false,doorT=0;
 const smooth=T.MathUtils.smoothstep,lerp=T.MathUtils.lerp;
-// V294. World metres along -Z. Gameplay coordinates at both stations stay unchanged.
+// V296. World metres along -Z. Gameplay coordinates at both stations stay unchanged.
 const EXTRA=352, RUN=66+EXTRA, END=6+RUN;
 const clamp=T.MathUtils.clamp;
 const oldX=u=>4.4*Math.sin(Math.PI*u)**2;
@@ -850,7 +854,8 @@ document.addEventListener('visibilitychange',pause287);
 function knock(f=80,d=.22){
  try{audio??=new AudioContext();audio.resume();const a=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime;a.type='triangle';a.frequency.setValueAtTime(f,t);a.frequency.exponentialRampToValueAtTime(28,t+d);gain.gain.setValueAtTime(.16,t);gain.gain.exponentialRampToValueAtTime(.001,t+d);a.connect(gain);gain.connect((mix287?.bus||audio.destination));a.start(t);a.stop(t+d)}catch{}
 }
-// V294 | La seconda corrente. Blender coordinates use the workshop floor as datum.
+// V296 | La seconda corrente. Blender coordinates use the workshop floor as datum.
+window.level294.stage(48);
 const extension=(await new GLTFLoader().loadAsync('./gallerie-275.glb')).scene;
 const rooms={}, finishes=new Map();
 for(const obj of [...extension.children]){
@@ -1321,6 +1326,7 @@ function firstLampIndexReset(){firstLamp=-1}
 
 
 // V278 - mineral seams anchored to the deformed tunnel.
+window.level294.stage(69);
 const druseAsset=(await new GLTFLoader().loadAsync('./vene278.glb')).scene;
 const druseMat=new T.ShaderMaterial({
  uniforms:{lampWorld:{value:cartLamp.position},grain:{value:mats.Pave.map},clockOre:tick},
@@ -1705,7 +1711,7 @@ function back(){window.level294.go(renderer,false,window.level294.target==='solo
 let paused=false,menuHeld=false,xHeld=false;
 const pauseBox=document.createElement('div');
 pauseBox.style='position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#070504bb;color:#ffe7bd;z-index:110;font:22px Georgia';
-pauseBox.innerHTML='<small>MINIERA XVII · V294</small><strong>Partita in pausa</strong>';
+pauseBox.innerHTML='<small>MINIERA XVII · V296</small><strong>Partita in pausa</strong>';
 document.body.append(pauseBox);pauseBox.append(soundLabel287,scoreLabel291);
 function togglePause(value){
  paused=value;pause287();keys.clear();sx=sy=0;finger=null;previous='';
@@ -1716,7 +1722,7 @@ function leaveMine(destination){
  if(leaving)return;
  leaving=true;
  const go=()=>{if(destination==='home'){back();return}
- const u=new URL(location.href);u.searchParams.set('v','294');u.searchParams.set('refresh',Date.now());location.replace(u.href)};
+ const u=new URL(location.href);u.searchParams.set('v','296');u.searchParams.set('refresh',Date.now());location.replace(u.href)};
  const session=renderer.xr.getSession();
  if(session)session.end().then(go).catch(()=>leaving=false);else go()
 }
@@ -2209,6 +2215,7 @@ function buildAnnex(){
  }
  ghosts.push(witness284(annex,0,-5,1.37,-15.42),witness284(annex,1,6,1.63,-15.36),witness284(annex,2,.81,1.42,-9.6))
 }
+window.level294.stage(86);
 const props282=(await new GLTFLoader().loadAsync('./turni282.glb')).scene;
 const lightSites282=[];
 function furnish282(){
@@ -2329,6 +2336,7 @@ function finishVR(){
  if(vrN){const out=document.createElement('span');out.textContent=reportVR();out.style='background:#181515;color:#ffe1ab;padding:8px;font:13px Georgia';bar.querySelector('span')?.remove();bar.append(out)}
  resetVR()
 }
+window.level294.stage(96);
 renderer.setAnimationLoop((t,frame)=>{
  if(document.hidden&&!frame)return;
  if(frame){
