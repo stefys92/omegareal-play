@@ -63,16 +63,43 @@ mini('straccio',4,g=>{
  function normalize(g){const parent=g.parent;parent?.remove(g);const pos=g.position.clone();g.position.set(0,0,0);g.rotation.set(0,0,0);g.scale.setScalar(1);const b=new T.Box3().setFromObject(g),size=b.getSize(new T.Vector3()),center=b.getCenter(new T.Vector3());g.worldToLocal(center);for(const ch of g.children)ch.position.sub(center);g.scale.setScalar(.105/Math.max(size.x,size.y,size.z,.001));g.position.copy(pos);parent?.add(g);}
  for(const g of Object.values(miniature))normalize(g);
  // Load the same textured bolt cutters as the world, once, in the background.
- import('three/addons/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().load(new URL('../models/Meshy_AI_Rusty_bolt_cutters_20260430_texture.glb',import.meta.url).href,asset=>{const g=miniature.tenaglie;const model=asset.scene;model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});while(g.children.length)g.remove(g.children[0]);g.add(model);normalize(g);},undefined,()=>{})).catch(()=>{});
+ import('three/addons/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().load(new URL('../models/Meshy_AI_Rusty_bolt_cutters_20260430_texture.glb',import.meta.url).href,asset=>{const g=miniature.tenaglie;const model=asset.scene;model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});while(g.children.length)g.remove(g.children[0]);g.add(model);normalize(g);brighten(model);},undefined,()=>{})).catch(()=>{});
  const ownedIds=new Set();let previousIds='';
  function setOwned(ids){const signature=ids.join('|');if(signature===previousIds)return;previousIds=signature;ownedIds.clear();for(const id of ids)ownedIds.add(id);for(const [i,id] of ids.slice(0,8).entries()){const g=miniature[id];if(g){slots[i].add(g);g.position.set(0,0,.105);}}}
  function warm(on){root.visible=on;for(const m of Object.values(miniature))m.visible=on;}
 
- let openness=0,last='',time=0;function update(open,ids=[]){const now=performance.now(),dt=time?Math.min(.08,(now-time)/1000):.016;time=now;openness=T.MathUtils.lerp(openness,open?1:0,1-Math.exp(-dt*12));root.visible=open||openness>.035;root.scale.setScalar(.78+.22*openness);lid.rotation.x=-openness*1.9;setOwned(ids);for(const [id,m] of Object.entries(miniature)){m.visible=ids.slice(0,8).includes(id);if(root.visible&&m.visible){m.rotation.y=now*.00085;m.rotation.x=.14;}}const count=ownedIds.size;const text=count>0?`${count} oggett${count===1?'o':'i'} nello zaino`:'Zaino vuoto';if(text!==last){last=text;labelCtx.clearRect(0,0,512,128);labelCtx.fillStyle='#20120ded';labelCtx.fillRect(5,5,502,118);labelCtx.strokeStyle='#c19a60';labelCtx.lineWidth=4;labelCtx.strokeRect(5,5,502,118);labelCtx.textAlign='center';labelCtx.fillStyle='#f0d7a2';labelCtx.font='32px Georgia';labelCtx.fillText(text,256,49);labelCtx.font='23px sans-serif';labelCtx.fillText('X / Y · Chiudi zaino',256,91);labelTex.needsUpdate=true;}}
+ const toolNames={chiave:'Chiave',lanterna:'Lanterna',tenaglie:'Tenaglie',fiammiferi:'Fiammiferi',straccio:'Spugna e panno',innaffiatoio:'Innaffiatoio',lente:'Lente',pala:'Pala'};
+ let pointed='',last='';
+ function focus(id){
+  pointed=id||'';
+  const n=ownedIds.size;
+  const text=pointed?(toolNames[pointed]||pointed):n?n+(n===1?' attrezzo':' attrezzi'):'Nessun attrezzo';
+  if(text===last)return;
+  last=text;labelCtx.clearRect(0,0,512,128);labelCtx.fillStyle='#20120ded';labelCtx.fillRect(5,5,502,118);
+  labelCtx.strokeStyle='#c19a60';labelCtx.lineWidth=4;labelCtx.strokeRect(5,5,502,118);
+  labelCtx.textAlign='center';labelCtx.fillStyle='#f0d7a2';labelCtx.font='bold 34px Georgia';labelCtx.fillText(text,256,49,478);
+  labelCtx.font='24px sans-serif';labelCtx.fillText(pointed?'Grilletto · Seleziona     X · Chiudi':'X · Chiudi zaino',256,91,478);labelTex.needsUpdate=true
+ }
+ // Clone only the miniature materials. The world and the player's tools may share their maps.
+ const previews=new Map();
+ function brighten(group){
+  group.traverse(o=>{
+   if(!o.isMesh||!o.material?.emissive)return;
+   const source=o.material;
+   if(!previews.has(source)){
+    const m=source.clone();
+    m.emissive.copy(m.color);m.emissiveMap=m.map;m.emissiveIntensity=.85;
+    m.fog=false;m.toneMapped=false;previews.set(source,m)
+   }
+   o.material=previews.get(source)
+  })
+ }
+ for(const item of Object.values(miniature))brighten(item);
+ let openness=0,time=0;function update(open,ids=[]){const now=performance.now(),dt=time?Math.min(.08,(now-time)/1000):.016;time=now;openness=T.MathUtils.lerp(openness,open?1:0,1-Math.exp(-dt*12));root.visible=open||openness>.035;root.scale.setScalar(.78+.22*openness);lid.rotation.x=-openness*1.9;setOwned(ids);for(const [id,m] of Object.entries(miniature)){m.visible=ids.slice(0,8).includes(id);if(root.visible&&m.visible){m.rotation.y=now*.00085;m.rotation.x=.14;}}if(root.visible)focus(pointed);}
  function setCleaningKit(group){
   const pair=miniature.straccio;pair.clear();
   group.getObjectByName('Tools_Rag').position.set(.041,-.028,.018);
-  pair.add(group);normalize(pair);
+  pair.add(group);normalize(pair);brighten(pair);
  }
- return {root,update,warm,setCleaningKit};
+ return {root,update,warm,setCleaningKit,focus};
 }
