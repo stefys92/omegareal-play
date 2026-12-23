@@ -1,4 +1,4 @@
-<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII V287 · La Villa di Sangue</title>
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII V288 · La Villa di Sangue</title>
 <style>body{margin:0;background:#101a24;color:#ffebc4;font:15px Georgia;overflow:hidden;touch-action:none;user-select:none}canvas{display:block;touch-action:none}header,button,aside{position:fixed;background:#100e0bce;border:1px solid #94754599;color:inherit;padding:12px 17px;border-radius:4px}header{top:54px;left:8px;letter-spacing:2px;pointer-events:none}small{display:block;font:12px system-ui;letter-spacing:0;color:#e3c9a0}button{font:16px Georgia;cursor:pointer;touch-action:none}#use{bottom:23px;right:18px;max-width:49%}#joy{position:fixed;left:20px;bottom:22px;width:104px;height:104px;background:#14141780;border-radius:50%;border:1px solid #c6995c99;touch-action:none}#dot{display:block;margin:33px;width:38px;height:38px;background:#ffedc599;border-radius:50%}aside{left:50%;top:78%;transform:translate(-50%,-50%);pointer-events:none;text-align:center;width:max-content;max-width:82%}#stats{position:fixed;right:12px;top:10px;font:12px monospace;background:#10191ec2;color:#fff;padding:6px;pointer-events:none}@media(max-width:620px){header{font-size:12px;padding:8px}#stats{top:114px;left:12px;right:auto}aside{top:68%}}@media(max-width:620px){aside{max-width:84vw;font-size:14px;padding:8px;top:61%}#use{max-width:53vw;font-size:14px;padding:11px 9px}header{letter-spacing:1px}}
 /* Keep passive hints below the track, clear of the joystick and action. */
 body:has(#use[hidden]) #msg{top:auto;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100vw - 325px)}
@@ -160,12 +160,12 @@ const flames=new T.InstancedMesh(new T.LatheGeometry([[0,0],[.021,.02],[.015,.05
 scene.add(flames);flames.frustumCulled=false;
 const lampMatrix=new T.Matrix4(),lampPos=new T.Vector3(),lampView=new T.Frustum(),lampSphere=new T.Sphere(lampPos,.45);
 function drawMillLamps(){
- if(!Bridge.visible&&!Lift.visible){for(const pair of lampLevels)for(const m of pair)m.count=0;flames.count=0;return}
+ if(!Bridge.visible&&!Lift.visible&&!(h===-12&&Math.abs(x)>5.6)){for(const pair of lampLevels)for(const m of pair)m.count=0;flames.count=0;return}
  camera.updateMatrixWorld();lampView.setFromProjectionMatrix(lampMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
  const counts=[0,0];let lit=0;
  for(const {gr,p} of sites){
-  if(!gr.visible||gr===Scavo&&(!below.visible||ignition<2.9||inside))continue;
-  lampPos.copy(p).add(gr.position);lampPos.y+=.29;
+  if(!Bridge.visible&&gr!==Scavo)continue;if((gr!==Scavo&&!gr.visible)||gr===Scavo&&(!below.visible||ignition<2.9||inside))continue;
+  if(gr===Scavo&&Math.abs(x)>5.6&&x*p.x<0)continue;lampPos.copy(p).add(gr.position);lampPos.y+=.29;
   if(!lampView.intersectsSphere(lampSphere))continue;
   const dist=lampPos.distanceToSquared(camera.position);
   if(dist>625)continue;
@@ -298,7 +298,7 @@ const door=hinge(Door,-.39,1,1.19),lever=hinge(Brake,.595,.989,1.242);
 const bay=new T.Group();scene.add(bay);bay.position.y=-21;
 let loaded=false,seated=false,open=false,pick=false,charge=false,ore=0,strikes=0,swing=0,collapse=-1,blast=-1,cleared=false,delivered=false,doorT=0;
 const smooth=T.MathUtils.smoothstep,lerp=T.MathUtils.lerp;
-// V287. World metres along -Z. Gameplay coordinates at both stations stay unchanged.
+// V288. World metres along -Z. Gameplay coordinates at both stations stay unchanged.
 const EXTRA=352, RUN=66+EXTRA, END=6+RUN;
 const clamp=T.MathUtils.clamp;
 const oldX=u=>4.4*Math.sin(Math.PI*u)**2;
@@ -733,8 +733,16 @@ function make287(a){
     sound(f*1.5,f*1.498,1.93,.017,.19,-p,false,.21,env)
    }
    rail+=speed*dt;
-   if(rail>3.7){rail%=3.7;side=-side;steel(136+v*60,.068,0,side*.4);hiss(570,120,.2,.26,.055,-side*.4)}
-   if(oldSpeed>speed+.015&&speed>3&&Math.random()<dt*2)sound(1030,720,.44,.025,0,.52,false,.08)
+   if(rail>=5.8){
+    rail%=5.8;
+    const r=.93+Math.random()*.14;
+    for(const axis of [0,1]){
+     const delay=axis*1.14/Math.max(3,speed),p=axis?.29:-.29;
+     sound(134*r,55,.127,.1+v*.056,delay,p);
+     hiss(1230*r,212,.143,.22+v*.084,delay,p);
+     hiss(3800,1580,.064,.071,delay+.018,-p)
+    }
+   }
   }
   oldSpeed=speed;
   if(lift||engine){beat+=dt;if(beat>(lift?.36:.17)){beat=0;steel(lift?207:119,.036,0,lift?-.45:.3)}}
@@ -744,10 +752,13 @@ function make287(a){
   const rel=Math.cos(yaw),blood=ward.water?.uniforms.blood.value||0;
   wet.gain.setTargetAtTime(inside?.22:cart>18?.3:.41,a.currentTime,.25);
   env.gain.setTargetAtTime(window.speechSynthesis?.speaking?.32:1,a.currentTime,.16);
-  layer('wind',155+24*Math.sin(clock*.53),.086+.024*Math.cos(clock*.82)+v*.29);
+  layer('wind',155+24*Math.sin(clock*.53),.086+.024*Math.cos(clock*.82)+v*.14);
   layer('falls',490,.22*falls,-.57*rel);layer('spray',2690,.056*falls,.49*rel);
   layer('stream',1430-550*blood,stream*(.09+.019*Math.sin(clock*4)),Math.tanh(6.83-x)*rel);
-  layer('wheels',260+v*610,v*.31);layer('axle',52+v*63,v*.055,0,false);
+  const roll=Math.sqrt(v),joint=1+.14*Math.cos(rail*6.5);
+  layer('wheels',310+v*363,roll*.22*joint,-.32);
+  layer('axle',92+v*74,roll*.49*joint,.24);
+  layer('flange',1760+v*420,roll*(.035+Math.min(.077,Math.abs(car.rotation.y)*.15)),.43);
   layer('hoist',76+Math.sin(clock*5)*3,lift?.049:0,-.23,false);layer('chain',1690,lift?.095:0,.35);
   layer('fuse',5100,blast>=0&&blast<2.2?.14:0,.45);
   layer('fire',1980,!inside&&activated&&cart<7?.023:0,-.36);
@@ -779,7 +790,7 @@ document.addEventListener('visibilitychange',pause287);
 function knock(f=80,d=.22){
  try{audio??=new AudioContext();audio.resume();const a=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime;a.type='triangle';a.frequency.setValueAtTime(f,t);a.frequency.exponentialRampToValueAtTime(28,t+d);gain.gain.setValueAtTime(.16,t);gain.gain.exponentialRampToValueAtTime(.001,t+d);a.connect(gain);gain.connect((mix287?.bus||audio.destination));a.start(t);a.stop(t+d)}catch{}
 }
-// V287 | La seconda corrente. Blender coordinates use the workshop floor as datum.
+// V288 | La seconda corrente. Blender coordinates use the workshop floor as datum.
 const extension=(await new GLTFLoader().loadAsync('./gallerie-275.glb')).scene;
 const rooms={}, finishes=new Map();
 for(const obj of [...extension.children]){
@@ -1152,7 +1163,7 @@ function story(dt,t){
  const travelling=cart>0||ride?.kind==='cart'||seated;
  portal.visible=Workshop.visible&&h< -4;
  below.visible=portal.visible;
- const inShaft=ride?.kind==='lift'&&h> -9.8;Scavo.visible=Dinamo.visible=!inShaft;Minatore.visible=!inShaft&&x<3.12;Alternatore.visible=!inShaft&&x> -3.12;
+ const inShaft=ride?.kind==='lift'&&h> -9.8;Scavo.visible=!inShaft&&x<4.2;Dinamo.visible=!inShaft&&x> -4.2;Minatore.visible=!inShaft&&x<3.12;Alternatore.visible=!inShaft&&x> -3.12;
  if((down||h< -9.7)&&!travelling){groups.Ravine.visible=false;Bridge.visible=false}
  const mist283=update283(dt,t);
  
@@ -1416,28 +1427,61 @@ const mineralAir=(()=>{
 })();
 
 
+const tip288=new T.Vector3(),aim288=new T.Vector3(),rot288=new T.Quaternion();
+let target288=0,fromYaw288=0,fromPitch288=0;
+function start288(){
+ swing=.86;target288=ore;fromYaw288=yaw;fromPitch288=pitch;
+}
+function strike288(dt){
+ if(!pick)return;
+ const old=swing;swing=Math.max(0,old-dt);
+ const t=.86-swing,u=smooth(t,0,.29),drive=Math.pow(smooth(t,.26,.47),1.85),back=smooth(t,.55,.86);
+ const wind=u*(1-drive),hit=drive*(1-back),bounce=t>.47?Math.sin((t-.47)*30)*Math.exp(-12*(t-.47)):0;
+ if(old>.57&&swing<=.57)mix287?.hiss(300,1380,.27,.19,0,.28,.119);
+ if(old>.39&&swing<=.39){
+  mix287?.steel(345+ore*87,.122);mix287?.hiss(2640,188,.42,.46);mix287?.sound(155,57,.16,.17);
+  if(++strikes===3){mix287?.steel(862+ore*161,.075,.09);mix287?.rocks(.2);strikes=0;ore++}
+ }
+ tool.visible=(ore<3||swing>0)&&!seated;
+ if(!tool.visible)return;
+ const v=veins[target288].position;
+ aim288.set(v.x-x,v.y-1.64,v.z-z+.13);
+ if(old>0&&!renderer.xr.isPresenting){
+  const dy=Math.atan2(-aim288.x,-aim288.z)-fromYaw288;
+  yaw=fromYaw288+Math.atan2(Math.sin(dy),Math.cos(dy))*u;
+  pitch=lerp(fromPitch288,Math.atan2(aim288.y,Math.hypot(aim288.x,aim288.z)),u)
+ }
+ rot288.setFromEuler(tool.rotation.set(pitch,yaw,0,'YXZ')).invert();
+ aim288.applyQuaternion(rot288);
+ tool.rotation.set(-.42+.68*wind-.21*hit+.12*bounce,-.15-.72*hit,.32-.61*wind-.2*hit+.06*bounce,'XYZ');
+ tool.scale.setScalar(.52+.20*hit);
+ tip288.set(-.591,.447,0).multiplyScalar(tool.scale.x).applyQuaternion(tool.quaternion);
+ tool.position.set(.32+.055*wind,-.33+.18*wind,-.74-.12*wind).lerp(aim288.sub(tip288),hit);
+ tool.position.z+=.13*bounce
+}
+
 function station(dt,t){
  const s=6+cart+offset(),[cx,cy,angle,tilt]=path(s);car.position.set(cx,cy+.265,-s);car.rotation.set(tilt,angle,0,'YXZ');
  doorT=lerp(doorT,open?1:0,1-Math.exp(-dt*8));door.rotation.y=-1.52*doorT;Brake.visible=step>=2;lever.rotation.z=lerp(lever.rotation.z,ride?.kind==='cart'?-.55:.14,.12);
- const far=s>22,deep=s>30;
+ const side288=h===-12&&Math.abs(x)>5.6;const far=s>22||side288,deep=s>30;
  signs.visible=Math.hypot(x,z)<16 && !far;
  groups.Ravine.visible=!far;Bridge.visible=Lift.visible=!far;// Preserve the view down the sides of the bridge and through the cage.
  const upper=h===0&&z>2.65&&Math.abs(yaw% (2*Math.PI))<.32&&pitch>-.19&&Math.abs(x)<.68;
- Workshop.visible=!far&&!upper;car.visible=!upper;spare.visible=Workshop.visible&&step>=3;fitTrack(dt);
+ Workshop.visible=s<=22&&!upper;car.visible=!upper;spare.visible=Workshop.visible&&step>=3;fitTrack(dt);
  showLamps(s,!upper);mineralPass(s,t);mineralAir(s,dt);
  const reach=s>34&&s<END-20?24:32;
  let boundary=0;
  for(const section of sections){
-   section.block.visible=!upper&&s>section.start-reach&&s<section.end+reach;
+   section.block.visible=!side288&&!upper&&s>section.start-reach&&s<section.end+reach;
    if(section.block.visible)boundary=section.end
  }
  deepShadow.visible=boundary>0&&boundary<END;
  if(deepShadow.visible)deepShadow.position.set(lateral(boundary),height(boundary)+2.35,-boundary+.015);
  bay.visible=s>48+EXTRA;Fall.visible=collapse>=0&&!cleared;
  if(collapse>=0){collapse+=dt;Fall.position.y=4*(1-smooth(collapse,0,.63))}
- if(swing>0){swing=Math.max(0,swing-dt);if(swing===0){mix287?.steel(404+ore*92,.145);mix287?.hiss(2500,220,.49,.33);if(++strikes===3){mix287?.steel(862+ore*161,.09,.13);mix287?.rocks(.21);strikes=0;ore++;if(ore===3)knock(212,.31)}}}
+ strike288(dt);
  for(let i=0;i<3;i++){veins[i].visible=i>=ore;loads[i].visible=loaded;veins[i].scale.setScalar(i===ore?1-strikes*.19:1)}
- if(pick){tool.visible=ore<3&&!seated;tool.rotation.set(-.42-1.13*Math.sin(swing*7.85),-.15,.32);tool.position.set(.32-.21*Math.sin(swing*7.85),-.33+.25*Math.sin(swing*7.85),-.74-.42*Math.sin(swing*7.85));tool.scale.setScalar(.52)}
+
  stick.visible=!cleared&&(!charge||blast>=0);if(blast>=0)stick.position.set(0,1.06,-68.58);
  const interior=deep||h===-21;
  cartLamp.color.setHex(0xffaf63);cartLamp.intensity=interior?4.7:0;cartLamp.position.set(x,h+1.97,z-offset()-.65);if(phase>0){cartLamp.position.set(-.47,1.98,-.66).applyQuaternion(car.quaternion).add(car.position);cartLamp.intensity=2.2+.22*Math.sin(t*9)}
@@ -1449,7 +1493,7 @@ function stationPrompt(){
  const near=(X,Z,r)=>Math.hypot(X-x,Z-z)<r;
  if(!pick&&near(-1.9,-70.1,2.15))prompt('Prendi il piccone',()=>{pick=true;camera.add(tool)});
  else if(!charge&&near(-2.16,-70.05,2.22))prompt('Prendi candelotto e fiammiferi',()=>charge=true);
- else if(pick&&ore<3&&near((ore-1)*1.24,-76.44,2.02))prompt('Estrai '+names[ore]+' · '+(strikes+1)+'/3',()=>{swing=.4;yaw=Math.atan2(x-(ore-1)*1.24,z+76.44);pitch=-.23});
+ else if(pick&&ore<3&&near((ore-1)*1.24,-76.44,2.02))prompt('Estrai '+names[ore]+' · '+(strikes+1)+'/3',()=>{start288()});
  else if(ore===3&&!loaded&&near(0,-72.73,2.14))prompt('Carica i tre minerali',()=>{loaded=true;collapse=0;mix287?.rocks(.62);knock(126,1.1)});
  else if(loaded&&collapse>1&&charge&&!cleared&&near(0,-68.6,2.1))prompt('Accendi la miccia · riparati',()=>{blast=0;knock();x=1.77;z=-72.8;yaw=2.76;pitch=-.08});
  else if(cleared&&near(0,-70.47,1.85))prompt(open?'Sali e torna in officina':'Apri lo sportello',()=>{if(open){yaw=Math.PI;pitch=-.1;enter('cart',0)}else open=true})
@@ -1547,7 +1591,7 @@ function back(){const q=new URLSearchParams(location.search);q.delete('prova');q
 let paused=false,menuHeld=false,xHeld=false;
 const pauseBox=document.createElement('div');
 pauseBox.style='position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#070504bb;color:#ffe7bd;z-index:110;font:22px Georgia';
-pauseBox.innerHTML='<small>MINIERA XVII · V287</small><strong>Partita in pausa</strong>';
+pauseBox.innerHTML='<small>MINIERA XVII · V288</small><strong>Partita in pausa</strong>';
 document.body.append(pauseBox);pauseBox.append(soundLabel287);
 function togglePause(value){
  paused=value;pause287();keys.clear();sx=sy=0;finger=null;previous='';
@@ -1558,7 +1602,7 @@ function leaveMine(destination){
  if(leaving)return;
  leaving=true;
  const go=()=>{if(destination==='home'){back();return}
- const u=new URL(location.href);u.searchParams.set('v','287');u.searchParams.set('refresh',Date.now());location.replace(u.href)};
+ const u=new URL(location.href);u.searchParams.set('v','288');u.searchParams.set('refresh',Date.now());location.replace(u.href)};
  const session=renderer.xr.getSession();
  if(session)session.end().then(go).catch(()=>leaving=false);else go()
 }
@@ -1611,7 +1655,7 @@ if(new URLSearchParams(location.search).get('prova')==='energia'){
 }
 if(pumpStart){h=-12;Lift.position.y=-12;x=13.98;z=-5.52;yaw=-Math.PI/2;pitch=-.34;if(new URLSearchParams(location.search).get("prova")==="pompe"){x=10.4;pitch=-.13}}
 if(tieStart){h=-12;Lift.position.y=-12;x=.17;z=-2.65;yaw=.055;pitch=-.57}
-if(tubStart){h=-12;Lift.position.y=-12;x=.72;z=-3.21;yaw=-1.84;pitch=-.56}if(minerStart){h=-12;Lift.position.y=-12;x=-15.27;z=-10.1;yaw=1.85;pitch=-.54}
+if(new URLSearchParams(location.search).get('prova')==='piccone'){h=-21;cart=66;step=3;activated=lightReady=true;ignition=30;x=-1.24;z=-74.94;yaw=0;pitch=-.28;pick=true;camera.add(tool)}if(tubStart){h=-12;Lift.position.y=-12;x=.72;z=-3.21;yaw=-1.84;pitch=-.56}if(minerStart){h=-12;Lift.position.y=-12;x=-15.27;z=-10.1;yaw=1.85;pitch=-.54}
 if(new URLSearchParams(location.search).get('prova')==='officina'){h=-12;Lift.position.y=-12;x=-.57;z=-3.48;yaw=.819;pitch=-.22}
 if(new URLSearchParams(location.search).get('prova')==='carrello'){
  h=-12;Lift.position.y=-12;x=0;z=-4.35;step=3;open=true
@@ -1640,7 +1684,7 @@ function voice285(line,seconds=6){
  voice280=new SpeechSynthesisUtterance(line);voice280.lang='it-IT';const furious=ward.age>=30&&ward.age<40;voice280.rate=furious?1.14:.94;voice280.pitch=furious?1.23:1.04;voice280.volume=furious?1:.82;
  speechSynthesis.speak(voice280)
 }
-function wardBuild285(box,stoneWall){
+function wardBuild285(box,stoneWall){const first288=annex.children.length;
  const wall=ward.wall=new T.Group();annex.add(wall);wall.position.set(6,1.72,-16.13);
  const mat=mats.Rock.clone();mat.vertexColors=false;mat.color.setHex(0xcbbdb1);mat.emissive.setHex(0x171311);
  const shadow=new T.MeshBasicMaterial({color:0x070b10});
@@ -1694,6 +1738,9 @@ function wardBuild285(box,stoneWall){
   sign(stand,0,-.2,.244,0,.71,tools285[i],['III','I','II'][i]);
   item.userData.stand=stand;
  }
+ ward.room288=new T.Group();
+ for(const child of annex.children.slice(first288))if(child===wall||child.position.z< -13)ward.room288.add(child);
+ annex.add(ward.room288);
  const water=ward.water=new T.ShaderMaterial({uniforms:{time:tick,field:{value:flowMap},blood:{value:0}},vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`uniform float time,blood;uniform sampler2D field;varying vec2 v;
  float n(vec2 p){vec2 a=fract(p);return texture2D(field,(floor(p)+a*a*(3.-2.*a)+.5)/256.).r;}
@@ -1772,7 +1819,7 @@ function wardHint285(){
  return 'Tocca i dischi o spostati e premi E. Allarme · accordo · colpo.'
 }
 function wardFrame285(dt,t){
- const w=ward;
+ const w=ward;w.room288.visible=x>2.65||z< -42.5;
  if(w.age>=0){
   if(w.age<1.1&&w.age+dt>=1.1){rumble();mix287?.rocks(.77);mix287?.ghost()}
   w.age+=dt;
@@ -1975,6 +2022,16 @@ function furnish282(){
  });
  const book=props282.getObjectByName('Registro'),rack=props282.getObjectByName('Caschiera');
  book.position.set(0,.985,-9);rack.position.set(-1.22,0,-12);rack.rotation.y=Math.PI/2;
+ book.traverse(m=>{
+  if(!m.isMesh||!['Ottone','Rame','Nero'].includes(m.material.name))return;
+  const g=m.geometry.clone(),p=g.attributes.position,keep=[];
+  for(let i=0;i<(g.index?.count??p.count);i+=3){
+   const j=g.index?g.index.getX(i):i;
+   if(p.getX(j)>.59&&p.getZ(j)>.15)continue;
+   keep.push(j,g.index?g.index.getX(i+1):i+1,g.index?g.index.getX(i+2):i+2)
+  }
+  g.setIndex(keep);m.geometry=g
+ });
  annex.add(book,rack);
  for(const obj of [book,rack])obj.traverse(m=>{
   if(!m.isMesh)return;
@@ -2003,7 +2060,7 @@ function furnish282(){
 function door280(on){
  if(on)buildAnnex();
  inside=on;annex.visible=on;oldMine.visible=!on;
- x=on?0:7.6;z=on?-30:-5.52;yaw=on?-Math.PI/2:Math.PI;pitch=-.06;
+ x=on?0:7.6;z=on?-30:-5.52;yaw=on?0:Math.PI;pitch=-.06;
  h=-12;reading=0;keys.clear();sx=sy=0;
  if(window.speechSynthesis?.speaking&&voice280)window.speechSynthesis.cancel()
 }
@@ -2032,7 +2089,7 @@ function annexFrame(dt,t){
  wardFrame285(dt,t);const n=(clues&1)+((clues>>1)&1)+((clues>>2)&1);
  setLabel(zone,ward.asked&&!ward.free?'Vena di Eco · '+ward.items.filter((o,i)=>ward.mask&(1<<i)).length+'/3 oggetti':'Gallerie di servizio · '+n+'/3 voci');
  msg.hidden=!!action&&reading<=0&&z< -30.8&&!(ward.asked&&ward.mask===7&&!ward.free);
- setLabel(msg,reading>0?notice:ward.age>=0&&!ward.free?'Infermeria · La Vena di Eco':ward.asked&&!ward.free?wardHint285():clues===7?'Torna al bivio davanti all’uscita':clues===15?'Lastra VIII recuperata':z> -30.8?'Mappa sulla parete · Vai a sinistra per entrare':'Segui le voci dei tre testimoni');
+ setLabel(msg,reading>0?notice:ward.age>=0&&!ward.free?'Infermeria · La Vena di Eco':ward.asked&&!ward.free?wardHint285():clues===7?'Torna al bivio davanti all’uscita':clues===15?'Lastra VIII recuperata':z> -30.8?'Sala turni davanti · Mappa a destra':'Segui le voci dei tre testimoni');
  cartLamp.position.set(x,-10.07,z);cartLamp.color.setHex(0xffcc92);cartLamp.intensity=8;
  ghosts.forEach(update=>update(t));
  scene.fog.color.setHex(0x171d24);scene.fog.density=.066
@@ -2041,6 +2098,7 @@ if(['banco','puntelli'].includes(new URLSearchParams(location.search).get('prova
  const workbench=new URLSearchParams(location.search).get('prova')==='banco';ignition=30;activated=lightReady=true;Lift.position.y=h=-12;
  x=workbench?-1.26:-5.54;z=workbench?-4.42:-8.81;yaw=workbench?.53:-.91;pitch=workbench?-.44:.085
 }
+if(new URLSearchParams(location.search).get('prova')==='ingresso') {ignition=30;activated=lightReady=true;Lift.position.y=-12;door280(true)}
 if(new URLSearchParams(location.search).get('prova')==='infermeria'){ignition=30;activated=lightReady=true;Lift.position.y=-12;door280(true);x=6;z=-43.3;yaw=0;pitch=-.14}
 if(new URLSearchParams(location.search).get('prova')==='registro'){ignition=30;activated=lightReady=true;Lift.position.y=-12;door280(true);x=0;z=-37.28;yaw=0;pitch=-.19;read284()}
 if(['turni','caschi'].includes(new URLSearchParams(location.search).get('prova'))){
