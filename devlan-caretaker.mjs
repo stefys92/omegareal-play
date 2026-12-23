@@ -1620,8 +1620,20 @@ const rightBed=bed.clone(true);
  const firebrick=finish(new T.MeshStandardMaterial({color:0x695447,roughness:.96}),'muro_scrostato',.65,{bump:.005});
  mesh(hearth,metricBox(.70,1.06,.04,.65),firebrick,0,.68,-.24);
  stone(0,1.49,-.07,1.03,.15,.62);stone(0,1.62,-.09,.89,.12,.56);
- stone(0,2.14,-.11,.76,.93,.50);stone(0,2.64,-.11,.85,.08,.56);stone(0,2.756,-.11,.77,.122,.52);
- hearth.add(decor221.group('Hearth'));
+ // Single stone cornice below the kitchen beam. Retain the arch and grate.
+ stone(0,2.18,-.11,.76,1.02,.50);
+ stone(0,2.58,-.11,.86,.09,.58);
+ const trim295=decor221.group('Hearth');
+ trim295.traverse(o=>{
+  if(!o.isMesh)return;
+  const g=o.geometry,p=g.attributes.position,idx=g.index,keep=[];
+  for(let i=0;i<(idx?.count??p.count);i+=3){
+   const a=idx?idx.getX(i):i,b=idx?idx.getX(i+1):i+1,c=idx?idx.getX(i+2):i+2;
+   if(Math.min(p.getY(a),p.getY(b),p.getY(c))<2.60)keep.push(a,b,c)
+  }
+  if(keep.length!==(idx?.count??p.count)){o.geometry=g.clone();o.geometry.setIndex(keep)}
+ });
+ hearth.add(trim295);
  batchBathAsset(hearth);
  // One shared field for all flame tongues. Coals remain visible through the grate.
  const coalMat=new T.MeshStandardMaterial({color:0x493027,roughness:1,emissive:0x6e1403,emissiveIntensity:.42});
