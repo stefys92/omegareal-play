@@ -4,6 +4,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
 import * as T from 'three';
+import {closePortal,equipment} from './devlan-miniera-pompe.mjs?v=275gx1';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {attachDevLan} from './devlan-runtime.mjs';
@@ -20,18 +21,7 @@ function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMa
 const mats=mineMaterials();
 for(const id of ['Block','Pave'])applyMaterialRelief(mats[id]);
 for(const id of ['Matrix','Azur','Honey','Garnet'])mats[id]=mats.Pave.clone();
-const runoff={value:0};
-mats.Rock.onBeforeCompile=shader=>{
- shader.uniforms.runoff=runoff;
- shader.vertexShader='varying vec3 cliffPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncliffPoint=position;');
- shader.fragmentShader='uniform float runoff;varying vec3 cliffPoint;\n'+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
- float wallX=cliffPoint.x+cliffPoint.z+.04*sin(cliffPoint.y*5.0);
- float streak=smoothstep(.57,.98,sin(wallX*2.7+.66*sin(wallX*7.7)))*smoothstep(.2,.87,cos(wallX*.85+cliffPoint.y*.33));
- float shine=.5+.5*sin(cliffPoint.y*12.+runoff*4.+wallX*31.);
- roughnessFactor=mix(roughnessFactor,.15,streak);
- diffuseColor.rgb*=mix(vec3(1.),vec3(.54,.72,.74),streak);
- diffuseColor.rgb+=streak*vec3(.027,.042,.058)*pow(shine,6.);`);
-};
+mats.Rock.roughness=.81;
 mats.Steel.color.setHex(0x9ca9ba);mats.Steel.metalness=.42;mats.Steel.roughness=.45;
 const hemi=new T.HemisphereLight(0xfffaf4,0xa2afcb,2.9);scene.add(hemi);
 const sun=new T.DirectionalLight(0xfff0db,1.88);sun.position.set(6,13,-4);scene.add(sun);
@@ -164,7 +154,7 @@ const ropes=[hoist(.81),hoist(-.81)];
 const backGate=groups.Gate.clone();scene.add(backGate);
 const cable=new T.Mesh(new T.CylinderGeometry(.028,.028,1,7),hoistMetal);scene.add(cable);
 function effects(t){
- control.rotation.z=lerp(control.rotation.z,ride?.kind==='lift'?(ride.to===0?.59:-.59):.16,.12);runoff.value=t;drive.rotation.z=h/.88;drive.visible=Lift.visible;for(const line of ropes){line.position.y=2.84+h*.5;line.scale.y=.1-h;line.visible=Lift.visible}const elapsed=ride?.kind==='lift'?ride.t:0;
+ control.rotation.z=lerp(control.rotation.z,ride?.kind==='lift'?(ride.to===0?.59:-.59):.16,.12);drive.rotation.z=h/.88;drive.visible=Lift.visible;for(const line of ropes){line.position.y=2.84+h*.5;line.scale.y=.1-h;line.visible=Lift.visible}const elapsed=ride?.kind==='lift'?ride.t:0;
  const closed=T.MathUtils.smoothstep(elapsed,.12,.76)*(1-T.MathUtils.smoothstep(elapsed,8.05,8.76));
  for(const [gate,sign] of [[groups.Gate,1],[backGate,-1]]){
   const k=.06+.94*Math.max(closed,T.MathUtils.smoothstep(sign>0?h+12:-h,0,.2));
@@ -299,6 +289,9 @@ for(let i=0;i<=EXTRA;i+=32){morph(groups.S1,i,28+i,44+i);morph(groups.S2,i,44+i,
 morph(groups.S3,EXTRA,60+EXTRA,78+EXTRA);
 for(let i=0;i<4;i++)scene.remove(groups['S'+i]);
 bay.position.z=-EXTRA;Fall.position.z=-EXTRA;
+// Close the distant cut through the fog at the active end of the streamed track.
+const deepShadow=new T.Mesh(new T.PlaneGeometry(10,9),new T.MeshBasicMaterial({color:0x101419,side:T.DoubleSide}));
+scene.add(deepShadow);
 const trackTable=[],sample=.25;
 let length=0;
 for(let d=0;d<=RUN;d+=sample){
@@ -565,7 +558,7 @@ for(const obj of [...extension.children]){
    mat.color.multiplyScalar(id==='Paint'?3.3:2.1);
    if(id==='Paint'){mat.color.setHex(0x74aaa5);mat.roughness=.85}
    if(id==='Rust')mat.color.setHex(0xffad74);
-   if(id==='Brass'){mat.map=new T.TextureLoader().load('./assets/devlan-materials/ottone-brunito.png');mat.map.colorSpace=T.SRGBColorSpace;mat.map.wrapS=mat.map.wrapT=T.RepeatWrapping;mat.map.anisotropy=4;mat.color.setHex(0xffda90)}
+   if(id==='Brass'&&name!=='Alternatore'){mat.map=new T.TextureLoader().load('./assets/devlan-materials/ottone-brunito.png');mat.map.colorSpace=T.SRGBColorSpace;mat.map.wrapS=mat.map.wrapT=T.RepeatWrapping;mat.map.anisotropy=4;mat.color.setHex(0xffda90)}
   }
   if(name==='Mano'&&id==='Leather')mat.emissive.setHex(0x371c0d);
   if(id==='Rock'||id==='Shale'){stone(mat);mat.color.setHex(id==='Rock'?0xb8a999:0x928779)}
@@ -697,6 +690,8 @@ fence.setIndex(kept);
  for(const s of [-1,1])part(rooms.Officina,new T.BoxGeometry(3.2,.3,4),liningMat,s*2.92,4.12,-.2);
 }
 
+const portal=new T.Group();portal.position.y=-12;scene.add(portal);
+closePortal(portal,stone,timber,steel);
 const bend=u=>8.67+1.15*(1-Math.cos(Math.max(0,u-4)*.37));
 function sign(parent,px,py,pz,angle,w,top,bottom){
  const c=document.createElement('canvas');c.width=768;c.height=192;
@@ -709,8 +704,9 @@ function sign(parent,px,py,pz,angle,w,top,bottom){
 }
 sign(Scavo,-2.83,2.4,-8.67,Math.PI/2,1.94,'SCAVO III','Fronte abbandonato');
 sign(Dinamo,2.91,2.32,-5.52,-Math.PI/2,1.94,'SALA POMPE','Condotta orientale');
-const serial=sign(Alternatore,15.733,.322,-5.52,-Math.PI/2,1.22,'GX 17   /   2089','REV. 04      •      T-01');
-const dial=sign(Alternatore,15.682,1.19,-5.11,-Math.PI/2,.49,'—','');
+const instruments=equipment(rooms,renderer,mats.Brass);
+const serial=instruments.serial;
+const dial=sign(Alternatore,15.675,1.19,-5.11,-Math.PI/2,.461,'—','');
 const dialCtx=dial.material.map.image.getContext('2d');
 const badge=sign(Minatore,-16.935,.715,-(bend(17)-.424),Math.PI/2,.22,'17','');
 let found=false,engine=false,dialRunning=false,dialTime=0,dialValue=0,lastDigit=-1,notice='',reading=0;
@@ -724,7 +720,7 @@ function sideAction(){
   else if(!found)prompt('Ispeziona il generatore',()=>tell('Una fessura a forma di piastrina. La saetta indica il vecchio scavo.',5));
   else if(!dialRunning)prompt('Inserisci la piastrina n. 17',()=>{dialRunning=true;dialTime=0;tell('Ferma il contatore sul numero della piastrina.',4)});
   else prompt('Ferma il contatore · '+dialValue,()=>{
-   if(dialValue===17){engine=true;serial.visible=true;dialRunning=false;knock(71,1.1);tell('Il quadro si illumina. Sotto la ruggine affiora una data.',5)}
+   if(dialValue===17){engine=true;lastDigit=-1;serial.visible=true;dialRunning=false;knock(71,1.1);tell('Il quadro si illumina. Sotto la ruggine affiora una data.',5)}
    else{knock(84,.23);tell('Il relè scatta a vuoto. Cerca il 17.',1.4)}
   })
  }
@@ -748,7 +744,7 @@ for(const b of ignitions)b.userData.fire=b.material.isMeshBasicMaterial;
 const oldGlass=lampParts.VetroFisso;
 let ignition=-1,litCount=0,lightReady=false,activated=false,progressMark=0;
 const fastRide=new URLSearchParams(location.search).get('prova')==='carrello';
-const minerStart=new URLSearchParams(location.search).get('prova')==='minatore';const tubStart=new URLSearchParams(location.search).get('prova')==='vagone';if(fastRide||minerStart||tubStart){ignition=20;lightReady=true;activated=true;litCount=lightMatrices.length}
+const minerStart=new URLSearchParams(location.search).get('prova')==='minatore';const pumpStart=['generatore','pompe'].includes(new URLSearchParams(location.search).get('prova'));const tubStart=new URLSearchParams(location.search).get('prova')==='vagone';if(fastRide||minerStart||tubStart||pumpStart){ignition=20;lightReady=true;activated=true;litCount=lightMatrices.length}
 function lightMatch(){
  ignition=0;knock(580,.09);keys.clear();sx=sy=0;
  if(!renderer.xr.isPresenting){yaw=Math.atan2(x+1.04,z+3.62);pitch=-.18}
@@ -762,10 +758,11 @@ function story(dt,t){
  const glow=smooth(ignition,2.04,2.5);
  const workshopLit=ignition>2.9;
  const travelling=cart>0||ride?.kind==='cart'||seated;
- below.visible=Workshop.visible&&!travelling&&h< -4;
- Scavo.visible=Minatore.visible=x<3.12;Dinamo.visible=Alternatore.visible=x> -3.12;
+ portal.visible=Workshop.visible&&h< -4;
+ below.visible=portal.visible;
+ Scavo.visible=Dinamo.visible=true;Minatore.visible=x<3.12;Alternatore.visible=x> -3.12;
  if(down&&!travelling){groups.Ravine.visible=false;Bridge.visible=false}
- serial.visible=engine;
+ instruments.animate(engine,t);
  if(engine)rotor.rotation.x+=dt*6.8;
  finishes.get('Dinamo_Teal').emissiveIntensity=engine?1.8:0;
  finishes.get('Dinamo_Teal').color.setHex(engine?0x36b1ab:0x203133);
@@ -829,7 +826,14 @@ function station(dt,t){
  groups.Ravine.visible=!far;Bridge.visible=Lift.visible=!far;// Preserve the view down the sides of the bridge and through the cage.
  const upper=h===0&&z>2.65&&Math.abs(yaw% (2*Math.PI))<.32&&pitch>-.19&&Math.abs(x)<.68;
  Workshop.visible=!far&&!upper;car.visible=!upper;spare.visible=Workshop.visible&&step>=3;fitTrack(dt);
- showLamps(s,!upper);for(const section of sections)section.block.visible=!upper&&s>section.start-32&&s<section.end+32;
+ showLamps(s,!upper);
+ let boundary=0;
+ for(const section of sections){
+   section.block.visible=!upper&&s>section.start-32&&s<section.end+32;
+   if(section.block.visible)boundary=section.end
+ }
+ deepShadow.visible=boundary>0&&boundary<END;
+ if(deepShadow.visible)deepShadow.position.set(lateral(boundary),height(boundary)+2.35,-boundary+.015);
  bay.visible=s>48+EXTRA;Fall.visible=collapse>=0&&!cleared;
  if(collapse>=0){collapse+=dt;Fall.position.y=4*(1-smooth(collapse,0,.63))}
  if(swing>0){swing=Math.max(0,swing-dt);if(swing===0){knock(370);if(++strikes===3){strikes=0;ore++;if(ore===3)knock(212,.31)}}}
@@ -862,6 +866,7 @@ function walk(X,Z){
   if(X>2.58&&X<=14.57&&Math.abs(Z+5.52)<1.02)return true;
   if(X< -2.58&&X>=-15.73&&Math.abs(Z+bend(-X))<1.01)return true
  }
+ if(h===-12&&Z< -10.97&&Math.abs(X)>2.29)return false;
  if(h===-12&&!lightReady&&Z< -3.08)return false;
  if(h===-12&&Math.hypot(X+1.04,Z+3.62)<.48)return false;
  if(h===-12&&Math.abs(X)>2.02&&Z> -3.72&&Z< -1.85)return false;
@@ -1000,6 +1005,7 @@ function xrInput(dt){quality.update(dt);
 
 if(new URLSearchParams(location.search).has('quest')&&navigator.xr&&!renderer.xr.isPresenting)navigator.xr.isSessionSupported('immersive-vr').then(ok=>ok&&navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor','layers']}).then(s=>renderer.xr.setSession(s))).catch(console.warn);
 // Isolated ride preview without inventory or save changes.
+if(pumpStart){h=-12;Lift.position.y=-12;x=13.98;z=-5.52;yaw=-Math.PI/2;pitch=-.34;if(new URLSearchParams(location.search).get("prova")==="pompe"){x=10.4;pitch=-.13}}
 if(tubStart){h=-12;Lift.position.y=-12;x=.72;z=-3.21;yaw=-1.84;pitch=-.56}if(minerStart){h=-12;Lift.position.y=-12;x=-15.27;z=-10.1;yaw=1.85;pitch=-.54}
 if(new URLSearchParams(location.search).get('prova')==='officina'){h=-12;Lift.position.y=-12;x=0;z=-2.03;yaw=.56;pitch=-.17}
 if(new URLSearchParams(location.search).get('prova')==='carrello'){
