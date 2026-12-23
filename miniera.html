@@ -1483,12 +1483,12 @@ part(Dinamo,new T.SphereGeometry(.067,10,7),gold,8.06,1.06,-6.23);
 const ward={asked:false,mask:0,index:0,age:-1,hit:0,free:false,shards:[],items:[],spoken:0,selected:-1};
 const tools285=['Martelletto','Campana','Diapason'],order285=[1,2,0];
 const locations285=[[-3,-4.15,0], [3,-4.15,0], [-7.14,-9,Math.PI/2]];
-const freedom285=()=>ward.age<0?0:smooth(ward.age,1.35,3.8);
+const freedom285=()=>ward.age<0?0:smooth(ward.age,1.35,3.8)*(1-smooth(ward.age,26,27.6)+smooth(ward.age,30,30.55));
 function voice285(line,seconds=6){
  tell(line,seconds);
  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
  if(voice280)speechSynthesis.cancel();
- voice280=new SpeechSynthesisUtterance(line);voice280.lang='it-IT';voice280.rate=.94;voice280.pitch=1.04;voice280.volume=.82;
+ voice280=new SpeechSynthesisUtterance(line);voice280.lang='it-IT';const furious=ward.age>=30&&ward.age<40;voice280.rate=furious?1.14:.94;voice280.pitch=furious?1.23:1.04;voice280.volume=furious?1:.82;
  speechSynthesis.speak(voice280)
 }
 function wardBuild285(box,stoneWall){
@@ -1534,6 +1534,12 @@ function wardBuild285(box,stoneWall){
    part(item,new T.BoxGeometry(.16,.038,.046),bright,0,.19,0);
    for(const k of [-1,1])part(item,new T.BoxGeometry(.034,.32,.045),bright,k*.065,.34,0)
   }
+  const plate=part(wall,new T.CylinderGeometry(.177,.19,.053,24),bright.clone(),(i-1)*.77,i===1?-.39:0,.215);
+  plate.rotation.x=Math.PI/2;plate.userData.note=i;
+  const rim=part(wall,new T.TorusGeometry(.181,.017,6,24),brass,plate.position.x,plate.position.y,.248);
+  const boss=part(wall,new T.SphereGeometry(.052,10,6),brass,plate.position.x,plate.position.y,.248);
+  plate.userData.trim=[rim,boss];
+  (ward.plates??=[]).push(plate);
   const stand=new T.Group();annex.add(stand);stand.position.set(5.23+.77*i,.755,-15.84);
   part(stand,new T.CylinderGeometry(.185,.2,.04,16),brass,0,.02,0);
   sign(stand,0,-.2,.244,0,.71,tools285[i],['III','I','II'][i]);
@@ -1558,15 +1564,37 @@ function wardBuild285(box,stoneWall){
  for(const k of [-3,-9])for(let j=-2;j<=2;j++)box(timber,6.83,.087,k+j*.174,1.01,.066,.164);
 }
 
+let tap286;
+view.addEventListener('pointerdown',e=>{tap286=[e.pointerId,e.clientX,e.clientY]});
+view.addEventListener('pointerup',e=>{
+ const a=tap286;tap286=null;
+ if(!a||a[0]!==e.pointerId||Math.hypot(a[1]-e.clientX,a[2]-e.clientY)>9||!ward.ready||ward.age>=0||ward.hit>0)return;
+ const b=view.getBoundingClientRect(),ray=new T.Raycaster();
+ ray.setFromCamera({x:2*(e.clientX-b.left)/b.width-1,y:1-2*(e.clientY-b.top)/b.height},camera);
+ const hit=ray.intersectObjects(ward.plates,false)[0];
+ if(hit)wardUse285(hit.object.userData.note)
+});
+function ring286(i,level=1){
+ try{
+  audio??=new AudioContext();audio.resume();
+  const t=audio.currentTime,f=[196,293.66,392][i];
+  for(const [ratio,amp,d] of [[1,.107,3.4],[1.007,.043,2.7],[2.013,.04,1.7],[2.76,.031,.74],[5.41,.023,.24],[8.9,.013,.067]]){
+   const o=audio.createOscillator(),g=audio.createGain();
+   o.frequency.value=f*ratio;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp*level,t+.004);
+   g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+d+.02)
+  }
+ }catch{}
+}
 function wardUse285(i){
+ if(ward.age>=0||ward.hit>0)return;
  const item=ward.items[i];
- ward.selected=i;ward.hit=.65;knock([104,492,660][i],.52);
+ ward.selected=i;ward.hit=.65;ring286(i);
  if(i!==order285[ward.index]){ward.index=0;tell('Il suono si spezza. Riparti dalla campana.',4);return}
- ward.index++;
- if(ward.index===3){ward.age=0;rumble();tell('La Vena di Eco si spacca.',3)}
+ for(let k=0;k<ward.index;k++)ring286(order285[k],.65);ward.index++;
+ if(ward.index===3){ward.age=0;tell('La Vena di Eco si spacca.',3)}
  else tell(ward.index===1?'La pietra risponde. Ora accorda la vena.':'La parete vibra. Manca il colpo finale.',3);
 }
-function wardAction285(D){
+function wardAction285(D){ward.ready=false;
  for(let i=0;i<3;i++){
   const [a,b]=locations285[i];
   if(!(ward.mask&(1<<i))&&D(a,b)<1.86){
@@ -1577,14 +1605,14 @@ function wardAction285(D){
   }
  }
  if(D(6,-15)>2.35)return false;
- if(ward.free){prompt('Ascolta ancora l’infermiera',()=>voice285('Mi ordinavano di cancellare i nomi dei morti. Il diciassette era Angelo. Non lasciate che sparisca anche lui.',9));return true}
+ if(ward.free){prompt('Ascolta ancora l’infermiera',()=>voice285('Mi ordinavano di cancellare i nomi dei morti. Il diciassette era Angelo. Il Senza Volto ci ha uccisi tutti. Dov’è?',9));return true}
  if(ward.age>=0)return true;
  if(!ward.asked){
   prompt('Ascolta la voce nel muro',()=>{ward.asked=true;voice285('Chi è là? Non so niente. Devo finire il turno. Liberami e ti dirò quello che so.',8)});
  }else if(ward.mask!==7)prompt('Esamina il foro nella pietra',()=>tell(wardHint285(),7));
  else if(ward.hit<=0){
-  const i=x<5.615?0:x>6.385?2:1;
-  prompt('Usa '+tools285[i].toLowerCase()+' · '+ward.index+'/3',()=>wardUse285(i))
+  ward.ready=true;const i=x<5.615?0:x>6.385?2:1;
+  prompt('Percuoti · '+tools285[i].toLowerCase()+' · '+ward.index+'/3',()=>wardUse285(i))
  }
  return true
 }
@@ -1592,15 +1620,25 @@ function wardHint285(){
  if(!(ward.mask&2))return 'Campana · dal bivio d’ingresso vai a destra, verso est.';
  if(!(ward.mask&4))return 'Diapason · cerca sulla parete ovest, a metà strada per l’archivio.';
  if(!(ward.mask&1))return 'Martelletto · al primo bivio vai a sinistra, verso ovest.';
- return 'Al lettino spostati di lato per scegliere lo strumento. Allarme, accordo, colpo.'
+ return 'Tocca i dischi o spostati e premi E. Allarme · accordo · colpo.'
 }
 function wardFrame285(dt,t){
  const w=ward;
- if(w.age>=0)w.age+=dt;
+ if(w.age>=0){
+  if(w.age<1.1&&w.age+dt>=1.1)rumble();
+  w.age+=dt;
+ }
+ if(w.age<1.5)w.plates.forEach((p,i)=>{
+  const active=order285.indexOf(i)<w.index;
+  p.material.emissive.setHex(active?0x22b69e:0x313a3e);
+  p.material.emissiveIntensity=(active?.75:.26)+(i===w.selected?w.hit*2:0);
+  p.position.z=.215+(i===w.selected?.018*w.hit*Math.sin(65*t):0);
+  if(i===1&&w.age>=1.1){p.visible=false;for(const trim of p.userData.trim)trim.visible=false}
+ });
  const c=w.age;
  w.hit=Math.max(0,w.hit-dt);
  w.items.forEach((obj,i)=>{obj.rotation.z=i===w.selected?.48*Math.sin(w.hit*10)*w.hit:0});
- w.wall.position.x=6+(.022*w.hit+(c>=0&&c<1.38?.046:0))*Math.sin(51*t);
+ w.wall.position.x=6+((c<0?.003*w.index:0)+.022*w.hit+(c>=0&&c<1.38?.046:0))*Math.sin(51*t);
  w.aura.scale.setScalar(.81+.17*Math.sin(3*t)+w.hit*.8);
  w.crystal.material.emissiveIntensity= .32+.14*Math.sin(t*3)+w.index*.19+w.hit;
  w.water.uniforms.blood.value=lerp(-.15,1.15,smooth(c,1.6,10.6));
@@ -1615,7 +1653,11 @@ function wardFrame285(dt,t){
  }
  if(c>=3.3&&w.spoken===0){w.spoken++;voice285('Il sangue nell’acqua… Non ho più polso. Sono morta anch’io?',5)}
  if(c>=9&&w.spoken===1){w.spoken++;voice285('Crolli, incendi, uomini travolti dai carrelli. Ogni notte portavano altri feriti.',7)}
- if(c>=16.6&&w.spoken===2){w.spoken++;w.free=true;clues|=2;voice285('Mi ordinavano di cancellare i nomi e far sparire i corpi. Il diciassette era Angelo. Ricordalo.',9)}
+ if(c>=16.6&&w.spoken===2){w.spoken++;voice285('Mi ordinavano di cancellare i nomi e far sparire i corpi. Il diciassette era Angelo. Ricordalo.',9)}
+ if(c>=26&&w.spoken===3){w.spoken++;knock(65,1.4)}
+ if(c>=30&&w.spoken===4){w.spoken++;rumble();voice285('LUI DOV’È?! … LUI DOV’È?!',4)}
+ if(c>=34&&w.spoken===5){w.spoken++;voice285('Il Senza Volto! È stato lui a farci morire qui sotto! Ditemi dove si nasconde!',7)}
+ if(c>=41&&w.spoken===6){w.spoken++;w.free=true;clues|=2}
 }
 
 
@@ -1652,7 +1694,7 @@ function witness284(parent,i,a,y,b){
  return function(t){
   const dz=z-b-(corpse?0:annex.position.z),dx=x-a,d=Math.hypot(dx,dz);
   const alpha=i===1?freedom285()*(1-smooth(d,4.,7.)):corpse?(yellowTime<0?0:smooth(yellowTime,0,1.4)*(1-smooth(yellowTime,7.5,10))):1-smooth(d,3.8,7.2);
-  if(i===1){group.position.z=-16.28+freedom285()*.96;if(ward.age<1.25){group.visible=false;return}}group.visible=alpha>.005&&d>.45;if(!group.visible)return;
+  if(i===1){group.position.z=-16.28+freedom285()*(.96+.64*smooth(ward.age,30,30.8)*(1-smooth(ward.age,37,40)));if(ward.age<1.25){group.visible=false;return}}group.visible=alpha>.005&&d>.45;if(!group.visible)return;
   group.rotation.y=Math.atan2(dx,dz);group.position.y=y+.038*Math.sin(t*1.6+i)-.32*(1-alpha);
   face.material.uniforms.veil.value=alpha*(.93+.055*Math.sin(t*2.2+i));
   cloud.material.uniforms.fogPower.value=alpha*(.9+.14*Math.sin(t*1.9));
@@ -1841,7 +1883,7 @@ function annexFrame(dt,t){
  wardFrame285(dt,t);const n=(clues&1)+((clues>>1)&1)+((clues>>2)&1);
  setLabel(zone,ward.asked&&!ward.free?'Vena di Eco · '+ward.items.filter((o,i)=>ward.mask&(1<<i)).length+'/3 oggetti':'Gallerie di servizio · '+n+'/3 voci');
  msg.hidden=!!action&&reading<=0&&z< -30.8&&!(ward.asked&&ward.mask===7&&!ward.free);
- setLabel(msg,reading>0?notice:ward.asked&&!ward.free?wardHint285():clues===7?'Torna al bivio davanti all’uscita':clues===15?'Lastra VIII recuperata':z> -30.8?'Mappa sulla parete · Vai a sinistra per entrare':'Segui le voci dei tre testimoni');
+ setLabel(msg,reading>0?notice:ward.age>=0&&!ward.free?'Infermeria · La Vena di Eco':ward.asked&&!ward.free?wardHint285():clues===7?'Torna al bivio davanti all’uscita':clues===15?'Lastra VIII recuperata':z> -30.8?'Mappa sulla parete · Vai a sinistra per entrare':'Segui le voci dei tre testimoni');
  cartLamp.position.set(x,-10.07,z);cartLamp.color.setHex(0xffcc92);cartLamp.intensity=8;
  ghosts.forEach(update=>update(t));
  scene.fog.color.setHex(0x171d24);scene.fog.density=.066
