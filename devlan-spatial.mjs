@@ -23,7 +23,7 @@ export function updateForestLOD(T,entries,rig,pressure=false){
    let pos=forestPositions.get(mesh);if(!pos){pos=new T.Vector3();forestPositions.set(mesh,pos);}
    pos.copy(mesh.boundingSphere.center);mesh.localToWorld(pos);
    const distance=pos.distanceTo(rig.position)-mesh.boundingSphere.radius;
-   const next=distance>(pressure?15:25)?far:distance<(pressure?12:20)?near:mesh.geometry;
+   const next=distance>(pressure?12:25)?far:distance<(pressure?9:20)?near:mesh.geometry;
    if(next!==mesh.geometry){mesh.geometry=next;mesh.computeBoundingSphere();}
  }
 }
@@ -56,7 +56,7 @@ export function coveredByPlane(eye,box,xWall,plane,left,right,low,high){
 export function enclosedTunnel(eye,below){
  return below&&eye.y < -1.3&&eye.z < 8&&eye.x > 7;
 }
-export function rearWallPass(T,scene,camera,renderer,entranceClosed=()=>false,underground=()=>false){
+export function rearWallPass(T,scene,camera,renderer,entranceClosed=()=>false,underground=()=>false,outdoorMode=false){
  const cache=new WeakMap();
  let closed=false,tunnel=false,coach=false;
  const frustum=new T.Frustum(),vp=new T.Matrix4();
@@ -84,7 +84,7 @@ export function rearWallPass(T,scene,camera,renderer,entranceClosed=()=>false,un
  }
  const hidden=[],eye=new T.Vector3();
  const previous=scene.onBeforeRender;
- let enabled=false;
+ let enabled=false,exterior=false;
  function test(o){
   if(!o.isMesh||o.isSkinnedMesh||o.children.length||o.morphTargetInfluences||!o.frustumCulled)return;
   if(o.material?.isShaderMaterial||o.isBatchedMesh)return;
@@ -104,6 +104,16 @@ export function rearWallPass(T,scene,camera,renderer,entranceClosed=()=>false,un
   if(moved||!c.eye.equals(eye)||closed!==c.closed||tunnel!==c.tunnel){
    c.eye.copy(eye);c.closed=closed;c.tunnel=tunnel;c.skip=blocked(c.bounds);
   }
+  if(exterior){
+   const b=c.bounds;
+   if(!frustum.intersectsBox(b)){hidden.push(o);o.visible=false;return}
+   if(o.material?.fog===true&&!o.material.emissiveMap&&o.material.emissive?.getHex()===0){
+    const d=b.distanceToPoint(eye);
+    const size=Math.max(b.max.x-b.min.x,b.max.y-b.min.y,b.max.z-b.min.z);
+    const range=size<.32?15:size<1.1?22:size<3?28:36;
+    if(d>range){hidden.push(o);o.visible=false;return}
+   }
+  }
   if(c.skip||(coach&&(!frustum.intersectsBox(c.bounds)||coachCull(c.bounds)))){hidden.push(o);o.visible=false;}
  }
  // Three.js updates world matrices before this hook. The lens, shadow and XR
@@ -112,7 +122,9 @@ export function rearWallPass(T,scene,camera,renderer,entranceClosed=()=>false,un
   previous.apply(this,args);
   if(!enabled||args[2]!==camera||renderer.xr.isPresenting||renderer.shadowMap.needsUpdate)return;
   eye.setFromMatrixPosition(camera.matrixWorld);closed=entranceClosed();tunnel=enclosedTunnel(eye,underground());
-  if(tunnel||(eye.z>12&&eye.z<30&&eye.x>30&&eye.x<50&&eye.y>0&&eye.y<6))scene.traverseVisible(test);
+  exterior=outdoorMode&&!tunnel&&eye.y>0&&scene.fog?.density>=.055;
+  if(exterior)frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  if(exterior||tunnel||(eye.z>12&&eye.z<30&&eye.x>30&&eye.x<50&&eye.y>0&&eye.y<6))scene.traverseVisible(test);
  };
  return {begin(inCoach=false){coach=inCoach;if(coach)frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));enabled=true},end(){enabled=false;for(const o of hidden)o.visible=true;hidden.length=0}};
 }
