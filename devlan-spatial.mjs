@@ -22,7 +22,7 @@ export function updateForestLOD(T,entries,rig,pressure=false){
  for(const {mesh,near,far} of entries){
    let pos=forestPositions.get(mesh);if(!pos){pos=new T.Vector3();forestPositions.set(mesh,pos);}
    pos.copy(mesh.boundingSphere.center);mesh.localToWorld(pos);
-   const distance=pos.distanceTo(rig.position)-mesh.boundingSphere.radius;
+   const distance=pressure&&mesh.name.indexOf('vasi')<0?Math.hypot(pos.x-rig.position.x,pos.z-rig.position.z)-Math.min(5,mesh.boundingSphere.radius):pos.distanceTo(rig.position)-mesh.boundingSphere.radius;
    const next=distance>(pressure?12:25)?far:distance<(pressure?9:20)?near:mesh.geometry;
    if(next!==mesh.geometry){mesh.geometry=next;mesh.computeBoundingSphere();}
  }
@@ -110,7 +110,7 @@ export function rearWallPass(T,scene,camera,renderer,entranceClosed=()=>false,un
    if(o.material?.fog===true&&!o.material.emissiveMap&&o.material.emissive?.getHex()===0){
     const d=b.distanceToPoint(eye);
     const size=Math.max(b.max.x-b.min.x,b.max.y-b.min.y,b.max.z-b.min.z);
-    const range=size<.32?15:size<1.1?22:size<3?28:36;
+    const range=size<.32?13:size<1.1?19:size<3?25:34;
     if(d>range){hidden.push(o);o.visible=false;return}
    }
   }

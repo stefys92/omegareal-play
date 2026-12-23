@@ -1489,7 +1489,7 @@ const rightBed=bed.clone(true);
   if(time-occlusionAt<100&&occlusionEye.distanceToSquared(occlusionLast)<.0225)return;
   occlusionAt=time;occlusionLast.copy(occlusionEye);
   const eye=[occlusionEye.x,occlusionEye.y,occlusionEye.z];
-  const near=eye[0]>hx-12&&eye[0]<hx+12&&eye[2]>hz-10&&eye[2]<hz+10;
+  const near=eye[0]>hx-27&&eye[0]<hx+27&&eye[2]>hz-24&&eye[2]<hz+24;
   occlusionHidden=0;
   for(const e of occlusionStatic){
    let hidden=false;

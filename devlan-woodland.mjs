@@ -9,19 +9,21 @@ export const grove215=[
   [51.7,28.2,1.12,3.16,1],[52.4,19.4,1.23,.71,0]
 ];
 
-export function plantGrove(T,scene,geos,bark,colliders){
+export function plantGrove(T,scene,geos,bark,colliders,lods=null){
   const staticBark=bark.clone();
   for(let type=0;type<2;type++){
-    const list=grove215.filter(t=>t[4]===type);
+    const rows=grove215.filter(t=>t[4]===type);
+    for(let start=0;start<rows.length;start+=lods?2:rows.length){
+    const list=rows.slice(start,start+(lods?2:rows.length));
     const group=new T.InstancedMesh(geos[type].userData.lowGeometry,staticBark,list.length);
     const obj=new T.Object3D();
     list.forEach(([x,z,k,angle],i)=>{
       obj.position.set(x,-.06,z);obj.rotation.y=angle;obj.scale.setScalar(k);
       obj.updateMatrix();group.setMatrixAt(i,obj.matrix);
-      group.setColorAt(i,new T.Color().setScalar(.66+.055*i));
+      group.setColorAt(i,new T.Color().setScalar(.66+.055*(i+start)));
       colliders.push({x,z,r:.32*k+.22,k,angle,type,outer:true});
     });
-    group.name='DevLAN • alberi oltre il viale';group.computeBoundingSphere();scene.add(group);
+    group.name='DevLAN • alberi oltre il viale';group.computeBoundingSphere();scene.add(group);if(lods)lods.push({mesh:group,near:group.geometry,far:geos[type].userData.farGeometry});}
   }
 }
 

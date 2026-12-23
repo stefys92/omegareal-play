@@ -1,4 +1,4 @@
-<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII V289 · La Villa di Sangue</title>
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII V291 · La Villa di Sangue</title>
 <style>body{margin:0;background:#101a24;color:#ffebc4;font:15px Georgia;overflow:hidden;touch-action:none;user-select:none}canvas{display:block;touch-action:none}header,button,aside{position:fixed;background:#100e0bce;border:1px solid #94754599;color:inherit;padding:12px 17px;border-radius:4px}header{top:54px;left:8px;letter-spacing:2px;pointer-events:none}small{display:block;font:12px system-ui;letter-spacing:0;color:#e3c9a0}button{font:16px Georgia;cursor:pointer;touch-action:none}#use{bottom:23px;right:18px;max-width:49%}#joy{position:fixed;left:20px;bottom:22px;width:104px;height:104px;background:#14141780;border-radius:50%;border:1px solid #c6995c99;touch-action:none}#dot{display:block;margin:33px;width:38px;height:38px;background:#ffedc599;border-radius:50%}aside{left:50%;top:78%;transform:translate(-50%,-50%);pointer-events:none;text-align:center;width:max-content;max-width:82%}#stats{position:fixed;right:12px;top:10px;font:12px monospace;background:#10191ec2;color:#fff;padding:6px;pointer-events:none}@media(max-width:620px){header{font-size:12px;padding:8px}#stats{top:114px;left:12px;right:auto}aside{top:68%}}@media(max-width:620px){aside{max-width:84vw;font-size:14px;padding:8px;top:61%}#use{max-width:53vw;font-size:14px;padding:11px 9px}header{letter-spacing:1px}}
 /* Keep passive hints below the track, clear of the joystick and action. */
 body:has(#use[hidden]) #msg{top:auto;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100vw - 325px)}
@@ -298,7 +298,7 @@ const door=hinge(Door,-.39,1,1.19),lever=hinge(Brake,.595,.989,1.242);
 const bay=new T.Group();scene.add(bay);bay.position.y=-21;
 let loaded=false,seated=false,open=false,pick=false,charge=false,ore=0,strikes=0,swing=0,collapse=-1,blast=-1,cleared=false,delivered=false,doorT=0;
 const smooth=T.MathUtils.smoothstep,lerp=T.MathUtils.lerp;
-// V289. World metres along -Z. Gameplay coordinates at both stations stay unchanged.
+// V291. World metres along -Z. Gameplay coordinates at both stations stay unchanged.
 const EXTRA=352, RUN=66+EXTRA, END=6+RUN;
 const clamp=T.MathUtils.clamp;
 const oldX=u=>4.4*Math.sin(Math.PI*u)**2;
@@ -628,12 +628,40 @@ function debris(dt){
 
 let audio;
 // Miniera XVII • acoustic layers
+const score291=document.createElement('input');
+score291.type='range';score291.min=0;score291.max=100;score291.value=34;
+const scoreLabel291=document.createElement('label');
+scoreLabel291.textContent='Musica · L’ultimo turno ';scoreLabel291.append(score291);
+let music291=null,loading291=false,lastGain291=-1;
+function level291(){
+ if(!music291)return;
+ const puzzle=inside&&ward.asked&&ward.age<0&&Math.hypot(x-6,z+45)<3;
+ const voice=window.speechSynthesis?.speaking||yellowTime>=0&&yellowTime<9||inside&&ward.age>=3&&ward.age<41;
+ const gain=Number(score291.value)*.008*(puzzle?.055:voice?.2:ride?.kind==='cart'?.79:1);
+ if(lastGain291!==gain){
+  music291.gain.setTargetAtTime(gain,audio.currentTime,gain<lastGain291?.075:.68);lastGain291=gain
+ }
+}
+async function scoreStart291(){
+ if(music291||loading291||!audio||score291.value==='0')return;
+ loading291=true;
+ try{
+  const res=await fetch('./ultimo-turno.mp3');
+  if(!res.ok)throw Error('HTTP '+res.status);
+  const buffer=await audio.decodeAudioData(await res.arrayBuffer());
+  const src=audio.createBufferSource(),g=audio.createGain();g.gain.value=0;
+  src.buffer=buffer;src.loop=true;src.connect(g);g.connect(audio.destination);
+  src.start();music291=g;level291()
+ }catch(e){console.warn('Musica miniera',e);setTimeout(()=>{loading291=false},15000)}
+}
+score291.oninput=()=>{scoreStart291();level291()};
+
 let mix287;
 function unlock287(){
  try{
   audio??=new AudioContext();
   if(!paused&&!document.hidden&&audio.state==='suspended')audio.resume();
-  if(!mix287)mix287=make287(audio)
+  if(!mix287)mix287=make287(audio);scoreStart291()
  }catch(e){console.warn('Audio miniera',e)}
 }
 for(const ev of ['keydown','pointerdown','pointerup','click'])addEventListener(ev,unlock287,true);
@@ -751,7 +779,7 @@ function make287(a){
   const stream=inside?Math.max(0,1-Math.abs(x-6.83)/5):0,falls=inside?0:Math.max(0,1-cart/19)*Math.max(.09,1-Math.abs(x)/14);
   const rel=Math.cos(yaw),blood=ward.water?.uniforms.blood.value||0;
   wet.gain.setTargetAtTime(inside?.22:cart>18?.3:.41,a.currentTime,.25);
-  env.gain.setTargetAtTime(window.speechSynthesis?.speaking?.32:1,a.currentTime,.16);
+  level291();env.gain.setTargetAtTime(window.speechSynthesis?.speaking?.32:1,a.currentTime,.16);
   layer('wind',155+24*Math.sin(clock*.53),.086+.024*Math.cos(clock*.82)+v*.14);
   layer('falls',490,.22*falls,-.57*rel);layer('spray',2690,.056*falls,.49*rel);
   layer('stream',1430-550*blood,stream*(.09+.019*Math.sin(clock*4)),Math.tanh(6.83-x)*rel);
@@ -790,7 +818,7 @@ document.addEventListener('visibilitychange',pause287);
 function knock(f=80,d=.22){
  try{audio??=new AudioContext();audio.resume();const a=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime;a.type='triangle';a.frequency.setValueAtTime(f,t);a.frequency.exponentialRampToValueAtTime(28,t+d);gain.gain.setValueAtTime(.16,t);gain.gain.exponentialRampToValueAtTime(.001,t+d);a.connect(gain);gain.connect((mix287?.bus||audio.destination));a.start(t);a.stop(t+d)}catch{}
 }
-// V289 | La seconda corrente. Blender coordinates use the workshop floor as datum.
+// V291 | La seconda corrente. Blender coordinates use the workshop floor as datum.
 const extension=(await new GLTFLoader().loadAsync('./gallerie-275.glb')).scene;
 const rooms={}, finishes=new Map();
 for(const obj of [...extension.children]){
@@ -1640,13 +1668,13 @@ quality.configure(new URLSearchParams(location.search).get('vrQuality')||(/Quest
 const bar=document.createElement('nav');bar.style='position:fixed;top:8px;left:8px;z-index:90;display:flex;gap:5px';
 document.body.append(bar);
 function xrButton(label,cb){const btn=document.createElement('button');btn.textContent=label;btn.style='position:static;background:#120d0dee;border:1px solid #aa8552;color:#ffe7bd;padding:9px;font:14px Georgia;border-radius:4px;display:block;width:auto;height:auto;transform:none';btn.onclick=cb;bar.append(btn);return btn}
-function back(){const q=new URLSearchParams(location.search);q.delete('prova');q.set('v','289');location.assign('./?'+q)}
+function back(){const q=new URLSearchParams(location.search);q.delete('prova');q.set('v','290');location.assign('./?'+q)}
 
 let paused=false,menuHeld=false,xHeld=false;
 const pauseBox=document.createElement('div');
 pauseBox.style='position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#070504bb;color:#ffe7bd;z-index:110;font:22px Georgia';
-pauseBox.innerHTML='<small>MINIERA XVII · V289</small><strong>Partita in pausa</strong>';
-document.body.append(pauseBox);pauseBox.append(soundLabel287);
+pauseBox.innerHTML='<small>MINIERA XVII · V291</small><strong>Partita in pausa</strong>';
+document.body.append(pauseBox);pauseBox.append(soundLabel287,scoreLabel291);
 function togglePause(value){
  paused=value;pause287();keys.clear();sx=sy=0;finger=null;previous='';
  pauseBox.style.display=paused&&!renderer.xr.isPresenting?'flex':'none';
@@ -1656,7 +1684,7 @@ function leaveMine(destination){
  if(leaving)return;
  leaving=true;
  const go=()=>{if(destination==='home'){back();return}
- const u=new URL(location.href);u.searchParams.set('v','289');u.searchParams.set('refresh',Date.now());location.replace(u.href)};
+ const u=new URL(location.href);u.searchParams.set('v','291');u.searchParams.set('refresh',Date.now());location.replace(u.href)};
  const session=renderer.xr.getSession();
  if(session)session.end().then(go).catch(()=>leaving=false);else go()
 }

@@ -228,7 +228,9 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   let ready=false;
   // V254 · Original Blender geometry in DevLAN's compressed, indexed material batches.
   // Keep the low-cost V249 model until every new batch is decoded; no missing interactable.
-  const chronometerBaked=import('./devlan-chronometer-bake254.mjs?v=254').then(async({default:packed})=>{
+  let begin291;
+  const boundary291=new Promise(resolve=>{begin291=resolve});
+  const chronometerBaked=boundary291.then(()=>import('./devlan-chronometer-bake254.mjs?v=254')).then(async({default:packed})=>{
     const stream=new Blob([Uint8Array.from(atob(packed),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'));
     const data=await new Response(stream).json();
     if(data.version!==1||!Array.isArray(data.entries)||!data.entries.length)throw Error('Chronometer bake schema');
@@ -269,7 +271,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     for(const f of [regulatorFallback,dialFallback,needleFallback,switchFallback])f.visible=false;
     level=-1;return true;
   }).catch(e=>{console.warn('Cronometro V254 · modello di riserva',e);return false;});
-  const baked=import('./devlan-mulino-bake249.mjs?v=249').then(async({default:packed})=>{
+  const baked=boundary291.then(()=>import('./devlan-mulino-bake249.mjs?v=249')).then(async({default:packed})=>{
     const stream=new Blob([Uint8Array.from(atob(packed),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'));
     const data=await new Response(stream).json();
     for(const [id,arr] of Object.entries(data)){
@@ -367,6 +369,15 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   const props=root.children.filter(o=>![shell,detailed,distant,wheel,droplets,facade].includes(o)).map(o=>[o,o.layers.mask]);
   const lampEye=new T.Vector3();let level=-1;
   function update(time,dt){
+    const px=rig.position.x,pz=rig.position.z;
+    const distance291=Math.hypot(px-MILL_ORIGIN.x,pz-MILL_ORIGIN.z);
+    if(dt>0&&begin291&&distance291<22&&rig.position.y>-.3){begin291();begin291=null}
+    const masked=rig.position.y<-.3||distance291>44||(rig.position.y<.65&&pz>21.4&&pz<31&&px>33.5&&px<46.5);
+    if(masked){
+     if(root.visible){root.visible=false;for(const {light} of fires)light.intensity=0}
+     millAdvance(s,dt);waterMotion.velocity+=((s.cleared?1.32:.68)-waterMotion.velocity)*(1-Math.exp(-dt*1.6));waterMotion.travel+=dt*waterMotion.velocity;
+     return
+    }
     const dist=Math.hypot(rig.position.x-MILL_ORIGIN.x,rig.position.z-MILL_ORIGIN.z);
     // Hysteresis prevents repeated LOD switching around thresholds.
     const nearLimit=low?11:16, farLimit=low?26:35;
