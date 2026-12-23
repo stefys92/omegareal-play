@@ -18,12 +18,12 @@ export function sectorInstances(T,scene,geometry,material,items,{cell=12,name='s
  return result;
 }
 const forestPositions=new WeakMap();
-export function updateForestLOD(T,entries,rig){
+export function updateForestLOD(T,entries,rig,pressure=false){
  for(const {mesh,near,far} of entries){
    let pos=forestPositions.get(mesh);if(!pos){pos=new T.Vector3();forestPositions.set(mesh,pos);}
    pos.copy(mesh.boundingSphere.center);mesh.localToWorld(pos);
    const distance=pos.distanceTo(rig.position)-mesh.boundingSphere.radius;
-   const next=distance>25?far:distance<20?near:mesh.geometry;
+   const next=distance>(pressure?15:25)?far:distance<(pressure?12:20)?near:mesh.geometry;
    if(next!==mesh.geometry){mesh.geometry=next;mesh.computeBoundingSphere();}
  }
 }

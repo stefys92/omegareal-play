@@ -12,12 +12,12 @@ export function createFrameBudget(onScale, minScale = .5) {
       if (!Number.isFinite(delta) || delta <= 0) return;
       seconds += Math.min(delta, 0.25);
       frames++;
-      if (seconds < 1.5) return;
+      if (seconds < (minScale===.5?.78:1.5)) return;
       const average = seconds / frames;
       seconds = frames = 0;
       slow = average > 0.019 ? slow + 1 : 0;
-      fast = average < 0.015 ? fast + 1 : 0;
-      const next = average > 0.040 ? Math.min(level + 1, available.length - 1) : slow >= 2 ? Math.min(level + 1, available.length - 1) :
+      fast = average < (minScale===.5?.01715:.015) ? fast + 1 : 0;
+      const next = minScale===.5&&average>.028 ? Math.min(level+(average>.045?3:2),available.length-1) : average > 0.040 ? Math.min(level + 1, available.length - 1) : slow >= 2 ? Math.min(level + 1, available.length - 1) :
         fast >= 5 ? Math.max(level - 1, 0) : level;
       if (next === level) return;
       level = next;
