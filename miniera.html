@@ -1,4 +1,4 @@
-<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII V297 · La Villa di Sangue</title>
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII V298 · La Villa di Sangue</title>
 <script>(function transfer(){
  const url=new URL(location.href),target=url.searchParams.get('passaggio');
  let busy=false,cover,timer;
@@ -26,7 +26,7 @@
    busy=true;show(mine,true);
    const q=new URLSearchParams(location.search);
    for(const k of ['prova','refresh','retry'])q.delete(k);
-   q.set('passaggio',kind);q.set('v','297');
+   q.set('passaggio',kind);q.set('v','298');
    setTimeout(()=>{
     renderer.setAnimationLoop(null);
     location.replace((mine?'./miniera.html?':'./?')+q);
@@ -52,6 +52,15 @@ import {attachDevLan} from './devlan-runtime.mjs';
 import {mineMaterials,mineTexture,mineUV,mountPlates,propSurface} from './miniera-nightlow.mjs?v=275';
 import {configureRelief,applyMaterialRelief} from './devlan-relief.mjs';
 const $=id=>document.getElementById(id),stats=$('stats'),msg=$('msg'),use=$('use'),zone=$('zone'),joy=$('joy'),dot=$('dot');
+
+// DevLAN 298. Avoid physically based lighting work beyond the point light radius.
+const chunk298=T.ShaderChunk.lights_fragment_begin;
+if(chunk298.includes('getPointLightInfo')&&T.ShaderChunk.lights_pars_begin.includes('light.visible')){
+ const start=chunk298.indexOf('getPointLightInfo'),end=chunk298.indexOf('#pragma unroll_loop_end',start);
+ if(end>start)T.ShaderChunk.lights_fragment_begin=chunk298.slice(0,start)+chunk298.slice(start,end).replace('RE_Direct( directLight','if (directLight.visible) RE_Direct( directLight')+chunk298.slice(end);
+}
+const order298=(a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||
+ Math.floor(a.z*400)-Math.floor(b.z*400)||a.material.id-b.material.id||a.z-b.z||a.id-b.id;
 const mobile=matchMedia('(pointer:coarse)').matches,renderer=new T.WebGLRenderer({antialias:!mobile&&new URLSearchParams(location.search).get('pcQuality')==='quality',powerPreference:'high-performance'});
 document.body.prepend(renderer.domElement);
 const dl=attachDevLan(renderer,{maxPixelRatio:mobile?1.25:1.6,minScale:.5});
@@ -107,12 +116,12 @@ function stone(m){
   sh.uniforms.stoneNormal={value:cliffNormal};
   sh.vertexShader='varying vec3 rockP,rockN;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nrockP=position;rockN=normal;');
   sh.fragmentShader='varying vec3 rockP,rockN;uniform sampler2D stoneNormal;\n'+sh.fragmentShader.replace('#include <map_fragment>',[
-   'vec3 w=pow(abs(normalize(rockN)),vec3(4.));w/=max(dot(w,vec3(1.)),.001);',
+   'vec3 w=rockN*rockN;w*=w;w/=max(dot(w,vec3(1.)),.000001);w*=step(vec3(.008),w);w/=max(dot(w,vec3(1.)),.000001);',
    'vec3 p=rockP*.32; p+=.045*sin(p.yzx*3.1);',
-   'vec3 al=texture2D(map,p.zy).rgb*w.x+texture2D(map,p.xz).rgb*w.y+texture2D(map,p.xy).rgb*w.z;',
+   'vec3 dx=dFdx(p),dy=dFdy(p),al=vec3(0.);if(w.x>0.)al+=textureGrad(map,p.zy,dx.zy,dy.zy).rgb*w.x;if(w.y>0.)al+=textureGrad(map,p.xz,dx.xz,dy.xz).rgb*w.y;if(w.z>0.)al+=textureGrad(map,p.xy,dx.xy,dy.xy).rgb*w.z;',
    'diffuseColor.rgb*=al*1.35;'
   ].join('\n')).replace('#include <normal_fragment_maps>',[
-   'vec2 rx=texture2D(stoneNormal,p.zy).xy*2.-1.,ry=texture2D(stoneNormal,p.xz).xy*2.-1.,rz=texture2D(stoneNormal,p.xy).xy*2.-1.;',
+   'vec2 rx=vec2(0.),ry=rx,rz=rx;if(w.x>0.)rx=textureGrad(stoneNormal,p.zy,dx.zy,dy.zy).xy*2.-1.;if(w.y>0.)ry=textureGrad(stoneNormal,p.xz,dx.xz,dy.xz).xy*2.-1.;if(w.z>0.)rz=textureGrad(stoneNormal,p.xy,dx.xy,dy.xy).xy*2.-1.;',
    'vec3 dv=vec3(0.,rx.y,rx.x)*w.x+vec3(ry.x,0.,ry.y)*w.y+vec3(rz,0.)*w.z;',
    'normal=normalize(normal+mat3(viewMatrix)*dv*.72);'
   ].join('\n'))
@@ -334,7 +343,7 @@ const door=hinge(Door,-.39,1,1.19),lever=hinge(Brake,.595,.989,1.242);
 const bay=new T.Group();scene.add(bay);bay.position.y=-21;
 let loaded=false,seated=false,open=false,pick=false,charge=false,ore=0,strikes=0,swing=0,collapse=-1,blast=-1,cleared=false,delivered=false,doorT=0;
 const smooth=T.MathUtils.smoothstep,lerp=T.MathUtils.lerp;
-// V297. World metres along -Z. Gameplay coordinates at both stations stay unchanged.
+// V298. World metres along -Z. Gameplay coordinates at both stations stay unchanged.
 const EXTRA=352, RUN=66+EXTRA, END=6+RUN;
 const clamp=T.MathUtils.clamp;
 const oldX=u=>4.4*Math.sin(Math.PI*u)**2;
@@ -854,7 +863,7 @@ document.addEventListener('visibilitychange',pause287);
 function knock(f=80,d=.22){
  try{audio??=new AudioContext();audio.resume();const a=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime;a.type='triangle';a.frequency.setValueAtTime(f,t);a.frequency.exponentialRampToValueAtTime(28,t+d);gain.gain.setValueAtTime(.16,t);gain.gain.exponentialRampToValueAtTime(.001,t+d);a.connect(gain);gain.connect((mix287?.bus||audio.destination));a.start(t);a.stop(t+d)}catch{}
 }
-// V297 | La seconda corrente. Blender coordinates use the workshop floor as datum.
+// V298 | La seconda corrente. Blender coordinates use the workshop floor as datum.
 window.level294.stage(48);
 const extension=(await new GLTFLoader().loadAsync('./gallerie-275.glb')).scene;
 const rooms={}, finishes=new Map();
@@ -1711,7 +1720,7 @@ function back(){window.level294.go(renderer,false,window.level294.target==='solo
 let paused=false,menuHeld=false,xHeld=false;
 const pauseBox=document.createElement('div');
 pauseBox.style='position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#070504bb;color:#ffe7bd;z-index:110;font:22px Georgia';
-pauseBox.innerHTML='<small>MINIERA XVII · V297</small><strong>Partita in pausa</strong>';
+pauseBox.innerHTML='<small>MINIERA XVII · V298</small><strong>Partita in pausa</strong>';
 document.body.append(pauseBox);pauseBox.append(soundLabel287,scoreLabel291);
 function togglePause(value){
  paused=value;pause287();keys.clear();sx=sy=0;finger=null;previous='';
@@ -1722,7 +1731,7 @@ function leaveMine(destination){
  if(leaving)return;
  leaving=true;
  const go=()=>{if(destination==='home'){back();return}
- const u=new URL(location.href);u.searchParams.set('v','297');u.searchParams.set('refresh',Date.now());location.replace(u.href)};
+ const u=new URL(location.href);u.searchParams.set('v','298');u.searchParams.set('refresh',Date.now());location.replace(u.href)};
  const session=renderer.xr.getSession();
  if(session)session.end().then(go).catch(()=>leaving=false);else go()
 }
@@ -2357,7 +2366,8 @@ function openBag297(){
 xrButton('Zaino [I]',openBag297);
 addEventListener('keydown',e=>{if(e.code==='KeyI'&&!e.repeat){e.stopImmediatePropagation();openBag297()}else if(bag297.sheet.open)e.stopImmediatePropagation()},true);
 
-renderer.setAnimationLoop((t,frame)=>{
+renderer.setOpaqueSort(order298);
+renderer.setAnimationLoop((t,frame)=>{if(document.hidden&&!renderer.xr.isPresenting){last=t;return}
  if(document.hidden&&!frame)return;
  if(frame){
   const pose=frame.getViewerPose(renderer.xr.getReferenceSpace());
