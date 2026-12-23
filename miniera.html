@@ -160,6 +160,7 @@ const flames=new T.InstancedMesh(new T.LatheGeometry([[0,0],[.021,.02],[.015,.05
 scene.add(flames);flames.frustumCulled=false;
 const lampMatrix=new T.Matrix4(),lampPos=new T.Vector3(),lampView=new T.Frustum(),lampSphere=new T.Sphere(lampPos,.45);
 function drawMillLamps(){
+ if(!Bridge.visible&&!Lift.visible){for(const pair of lampLevels)for(const m of pair)m.count=0;flames.count=0;return}
  camera.updateMatrixWorld();lampView.setFromProjectionMatrix(lampMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
  const counts=[0,0];let lit=0;
  for(const {gr,p} of sites){
@@ -302,7 +303,9 @@ const EXTRA=160, RUN=66+EXTRA, END=6+RUN;
 const clamp=T.MathUtils.clamp;
 const oldX=u=>4.4*Math.sin(Math.PI*u)**2;
 const oldY=u=>-12-9*u*u*(3-2*u);
-const hills=[[13,-12],[35,-7],[69,-20],[97,-12],[135,-28],[166,-17],[191,-26],[214,-21],[226,-21]];
+const calmRide=new URLSearchParams(location.search).get('corsa')==='dolce';
+// The same vertical profile drives rails, sleepers, cavern, brackets and car.
+const hills=calmRide?[[13,-12],[35,-7],[69,-20],[97,-12],[135,-28],[166,-17],[191,-26],[214,-21],[226,-21]]:[[13,-12],[35,-4],[69,-24],[96,-10],[133,-32],[159,-18],[181,-29],[200,-20],[214,-24],[226,-21]];
 function height(s){
  if(s<=13)return -12;
  for(let i=1;i<hills.length;i++){
@@ -381,7 +384,14 @@ function timetable(reverse){
  for(let i=1;i<rows.length;i++){
   const p=rows[i-1],r=rows[i],ds=Math.abs(r.length-p.length);
   const energy=p.v*p.v+2*9.81*(p.y-r.y)-ds*(.58+.009*p.v*p.v);
-  r.v=Math.min(16,Math.sqrt(Math.max(energy,Math.min(5.2**2,p.v*p.v+4*ds))))
+  r.v=Math.min(calmRide?10:17,Math.sqrt(Math.max(energy,Math.min((calmRide?4.5:5.8)**2,p.v*p.v+4*ds))))
+ }
+ // Limit vertical acceleration in the troughs, then brake ahead of them.
+ for(let i=1;i<rows.length-1;i++){
+  const p=rows[i-1],r=rows[i],q=rows[i+1];
+  const a=Math.abs(r.length-p.length),b=Math.abs(q.length-r.length);
+  const k=Math.abs(Math.asin((q.y-r.y)/b)-Math.asin((r.y-p.y)/a))*2/(a+b);
+  r.v=Math.min(r.v,Math.sqrt((calmRide?4:10)/Math.max(k,.001)),Math.sqrt(p.v*p.v+2*a*6));
  }
  rows.at(-1).v=0;
  for(let i=rows.length-2;i>=0;i--){
@@ -514,13 +524,14 @@ const sideGlow=new T.Points(new T.BufferGeometry().setFromPoints(lampCentres),ha
 sideGlow.material.size=1.05;sideGlow.material.opacity=.63;scene.add(sideGlow);
 let firstLamp=-1,lastLamp=-1,nearest=-1;
 function showLamps(s,visible){
- const lo=Math.max(0,Math.ceil((s-32-12)/4)),hi=Math.min(lightMatrices.length,1+Math.floor((s+32-12)/4));
+ const span=s>30?23:32;
+ const lo=Math.max(0,Math.ceil((s-span-12)/4)),hi=Math.min(lightMatrices.length,1+Math.floor((s+span-12)/4));
  const center=Math.floor((s-12)/4);sideGlow.visible=visible;sideGlow.geometry.setDrawRange(lo,Math.max(0,Math.min(hi,litCount)-lo));
  for(const batch of sideLights){
   batch.visible=visible;
   if(firstLamp===lo&&lastLamp===hi&&center===nearest)continue;
   let count=0;
-  for(let i=lo;i<hi;i++)if((!ignitions.includes(batch)||i<litCount)&&batch.userData.near===(i>=center-1&&i<=center+2))batch.setMatrixAt(count++,lightMatrices[i]);
+  for(let i=lo;i<hi;i++)if((!ignitions.includes(batch)||i<litCount)&&batch.userData.near===(i>=center&&i<=center+1))batch.setMatrixAt(count++,lightMatrices[i]);
   batch.count=count;batch.instanceMatrix.needsUpdate=true
  }
  nearest=center;firstLamp=lo;lastLamp=hi
@@ -911,9 +922,10 @@ function station(dt,t){
  const upper=h===0&&z>2.65&&Math.abs(yaw% (2*Math.PI))<.32&&pitch>-.19&&Math.abs(x)<.68;
  Workshop.visible=!far&&!upper;car.visible=!upper;spare.visible=Workshop.visible&&step>=3;fitTrack(dt);
  showLamps(s,!upper);
+ const reach=s>34&&s<END-20?24:32;
  let boundary=0;
  for(const section of sections){
-   section.block.visible=!upper&&s>section.start-32&&s<section.end+32;
+   section.block.visible=!upper&&s>section.start-reach&&s<section.end+reach;
    if(section.block.visible)boundary=section.end
  }
  deepShadow.visible=boundary>0&&boundary<END;
@@ -1019,6 +1031,7 @@ function mineBudget(dt){if(renderer.xr.isPresenting)return;
 }
 ﻿import {createXRQuality} from './devlan-vr-quality.mjs?v=275';
 renderer.xr.enabled=true;
+renderer.xr.addEventListener('sessionstart',()=>renderer.xr.setFoveation(.45));
 const base=new T.Group();scene.add(base);base.add(camera);
 const quality=createXRQuality(renderer);
 quality.configure(new URLSearchParams(location.search).get('vrQuality')||(/Quest 2\b/i.test(navigator.userAgent)?'performance':'standard'));
