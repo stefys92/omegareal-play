@@ -345,6 +345,7 @@ let loaded=false,seated=false,open=false,pick=false,charge=false,ore=0,strikes=0
 const smooth=T.MathUtils.smoothstep,lerp=T.MathUtils.lerp;
 // V299. World metres along -Z. Gameplay coordinates at both stations stay unchanged.
 const EXTRA=352, RUN=66+EXTRA, END=6+RUN;
+const bayStart=EXTRA+48,landingHeight=-9.8;
 const clamp=T.MathUtils.clamp;
 const oldX=u=>4.4*Math.sin(Math.PI*u)**2;
 const oldY=u=>-12-9*u*u*(3-2*u);
@@ -1267,7 +1268,7 @@ function story(dt,t){
  const travelling=cart>0||ride?.kind==='cart'||seated;
  portal.visible=cart<3&&h< -4;
  below.visible=portal.visible;
- const inShaft=ride?.kind==='lift'&&h> -9.8;Scavo.visible=!inShaft&&x<4.2;Dinamo.visible=!inShaft&&x> -4.2;Minatore.visible=!inShaft&&x<3.12;Alternatore.visible=!inShaft&&x> -3.12;
+ const inShaft=ride?.kind==='lift'&&h>landingHeight;Scavo.visible=!inShaft&&x<4.2;Dinamo.visible=!inShaft&&x> -4.2;Minatore.visible=!inShaft&&x<3.12;Alternatore.visible=!inShaft&&x> -3.12;
  if((down||h< -9.7)&&!travelling){groups.Ravine.visible=false;Bridge.visible=false}
  const mist283=update283(dt,t);
  
@@ -1606,7 +1607,7 @@ function station(dt,t){
  }
  deepShadow.visible=boundary>0&&boundary<END;
  if(deepShadow.visible)deepShadow.position.set(lateral(boundary),height(boundary)+2.35,-boundary+.015);
- bay.visible=s>48+EXTRA;Fall.visible=collapse>=0&&!cleared;
+ bay.visible=s>bayStart;Fall.visible=collapse>=0&&!cleared;
  if(collapse>=0){collapse+=dt;Fall.position.y=4*(1-smooth(collapse,0,.63))}
  strike288(dt);
  for(let i=0;i<3;i++){veins[i].visible=i>=ore;loads[i].visible=loaded;veins[i].scale.setScalar(i===ore?1-strikes*.19:1)}
@@ -1693,9 +1694,11 @@ function update(dt){
 dl.addAnimation('mine',(t,dt)=>{tick.value=t*.001;const X287=x,Z287=z;update(dt);mix287?.frame(dt,X287,Z287);if(inside)return;if(h===-12&&Math.abs(x)>5.6){FX.visible=false;return}if(!paused)drip(dt,x,h,z-offset());if(cart<17)effects(t*.001);else{FX.visible=false;groups.Gate.visible=backGate.visible=groups.Weight.visible=cable.visible=drive.visible=false;for(const line of ropes)line.visible=false}});
 document.addEventListener('visibilitychange',()=>{last=total=frames=0});
 // Mine-specific DevLAN frame budget. Ignore first-frame uploads and long pauses.
-let budgetTime=0,count=0,stable=0,scale=1;
+let budgetTime=0,count=0,stable=0,scale=1,firstPaint=true;
 function mineBudget(dt){if(renderer.xr.isPresenting)return;
- if(dt<=0||dt>.45)return;
+ if(dt<=0)return;
+ if(firstPaint){firstPaint=false;return}
+ if(dt>.45)return;
  budgetTime+=dt;count++;
  if(budgetTime<.55||count<5)return;
  const ms=1000*budgetTime/count;budgetTime=count=0;
@@ -2367,6 +2370,56 @@ xrButton('Zaino [I]',openBag297);
 addEventListener('keydown',e=>{if(e.code==='KeyI'&&!e.repeat){e.stopImmediatePropagation();openBag297()}else if(bag297.sheet.open)e.stopImmediatePropagation()},true);
 
 renderer.setOpaqueSort(order298);
+// Prime the actual materials on the default framebuffer. A render target can use
+// a different shader variant (output colour space), so clip draws to one pixel.
+async function prepareMineTransitions(){
+ const probe=new T.PerspectiveCamera().copy(camera,false);
+ const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+ const shaftRoots=[below,portal,Workshop,car];
+ const pending=new Set();
+ below.traverse(o=>{
+  if(!o.isMesh)return;
+  for(const mat of [].concat(o.material)){
+   for(const map of [mat.map,mat.normalMap,mat.roughnessMap,mat.bumpMap])
+    if(map&&!map.image)pending.add(map)
+  }
+ });
+ // Give pending image requests a chance to finish without blocking on a missing file.
+ const until=performance.now()+1200;
+ await nextFrame();
+ while(performance.now()<until&&[...pending].some(map=>!map.image))await nextFrame();
+
+ function draw(roots){
+  if(renderer.xr.isPresenting||renderer.getContext().isContextLost())return;
+  const saved=new Map(),rect=renderer.getScissor(new T.Vector4()),clipped=renderer.getScissorTest();
+  function show(o,value){if(o.visible!==value){saved.set(o,o.visible);o.visible=value}}
+  try{
+   show(annex,false);show(oldMine,true);
+   for(const child of oldMine.children)show(child,roots.includes(child));
+   renderer.setScissor(0,0,1,1);renderer.setScissorTest(true);
+   renderer.render(scene,probe)
+  }finally{
+   for(const [object,visible] of saved)object.visible=visible;
+   renderer.setScissor(rect);renderer.setScissorTest(clipped)
+  }
+ }
+
+ // The landing and the ore face become visible in separate bursts during play.
+ probe.rotation.set(-.07,0,0,'YXZ');
+ for(const [level,percent] of [[-6.2,97],[landingHeight-.01,98]]){
+  probe.position.set(0,level+1.64,0);
+  draw(shaftRoots);
+  window.level294.stage(percent);
+  await nextFrame()
+ }
+ const s=bayStart+.1,[cx,cy,angle,tilt]=path(s);
+ probe.position.set(0,1.88,.5).applyEuler(new T.Euler(tilt,angle,0,'YXZ'));
+ probe.position.add(new T.Vector3(cx,cy+.265,-s));
+ probe.rotation.set(-.09+tilt*(calmRide?1:.74),angle,0,'YXZ');
+ draw([bay]);
+ window.level294.stage(99)
+}
+try{await prepareMineTransitions()}catch(error){console.warn('Preparazione miniera saltata',error)}
 renderer.setAnimationLoop((t,frame)=>{if(document.hidden&&!renderer.xr.isPresenting){last=t;return}
  if(document.hidden&&!frame)return;
  if(frame){
