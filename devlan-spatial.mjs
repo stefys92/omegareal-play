@@ -101,9 +101,7 @@ export function rearWallPass(T,scene,camera,renderer,entranceClosed=()=>false,un
    c.bounds.copy(source.boundingBox).applyMatrix4(o.matrixWorld);
    c.world.copy(o.matrixWorld);c.version=version;c.geometry=o.geometry;
   }
-  if(moved||!c.eye.equals(eye)||closed!==c.closed||tunnel!==c.tunnel){
-   c.eye.copy(eye);c.closed=closed;c.tunnel=tunnel;c.skip=blocked(c.bounds);
-  }
+  if(moved)c.geometryDirty=true;
   if(exterior){
    const b=c.bounds;
    if(!frustum.intersectsBox(b)){hidden.push(o);o.visible=false;return}
@@ -113,6 +111,9 @@ export function rearWallPass(T,scene,camera,renderer,entranceClosed=()=>false,un
     const range=size<.32?13:size<1.1?19:size<3?25:34;
     if(d>range){hidden.push(o);o.visible=false;return}
    }
+  }
+  if(c.geometryDirty||!c.eye.equals(eye)||closed!==c.closed||tunnel!==c.tunnel){
+   c.geometryDirty=false;c.eye.copy(eye);c.closed=closed;c.tunnel=tunnel;c.skip=blocked(c.bounds);
   }
   if(c.skip||(coach&&(!frustum.intersectsBox(c.bounds)||coachCull(c.bounds)))){hidden.push(o);o.visible=false;}
  }

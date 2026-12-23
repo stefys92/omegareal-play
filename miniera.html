@@ -1,5 +1,37 @@
-<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII V293 · La Villa di Sangue</title>
-<style>body{margin:0;background:#101a24;color:#ffebc4;font:15px Georgia;overflow:hidden;touch-action:none;user-select:none}canvas{display:block;touch-action:none}header,button,aside{position:fixed;background:#100e0bce;border:1px solid #94754599;color:inherit;padding:12px 17px;border-radius:4px}header{top:54px;left:8px;letter-spacing:2px;pointer-events:none}small{display:block;font:12px system-ui;letter-spacing:0;color:#e3c9a0}button{font:16px Georgia;cursor:pointer;touch-action:none}#use{bottom:23px;right:18px;max-width:49%}#joy{position:fixed;left:20px;bottom:22px;width:104px;height:104px;background:#14141780;border-radius:50%;border:1px solid #c6995c99;touch-action:none}#dot{display:block;margin:33px;width:38px;height:38px;background:#ffedc599;border-radius:50%}aside{left:50%;top:78%;transform:translate(-50%,-50%);pointer-events:none;text-align:center;width:max-content;max-width:82%}#stats{position:fixed;right:12px;top:10px;font:12px monospace;background:#10191ec2;color:#fff;padding:6px;pointer-events:none}@media(max-width:620px){header{font-size:12px;padding:8px}#stats{top:114px;left:12px;right:auto}aside{top:68%}}@media(max-width:620px){aside{max-width:84vw;font-size:14px;padding:8px;top:61%}#use{max-width:53vw;font-size:14px;padding:11px 9px}header{letter-spacing:1px}}
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII V294 · La Villa di Sangue</title>
+<script>(function transfer(){
+ const url=new URL(location.href),target=url.searchParams.get('passaggio');
+ let busy=false,cover,timer;
+ function show(mine,fade){
+  cover=document.createElement('div');
+  cover.style.cssText='position:fixed;inset:0;z-index:2147483647;display:grid;place-content:center;text-align:center;background:black;color:#edcf98;font:20px Georgia;letter-spacing:.14em;transition:opacity .55s;opacity:'+(fade?0:1);
+  cover.innerHTML=(mine?'MINIERA XVII':'LA VILLA DI SANGUE')+'<small style="font:14px Georgia;letter-spacing:.04em;color:#baa88f;margin-top:18px">Caricamento…</small>';
+  document.documentElement.append(cover);
+  if(fade){cover.getBoundingClientRect();cover.style.opacity=1}
+  timer=setTimeout(()=>{cover.remove();busy=false},60000);
+ }
+ if(target){show(location.pathname.endsWith('miniera.html'),false);url.searchParams.delete('passaggio');history.replaceState(history.state,'',url)}
+ window.level294={
+  target,
+  ready(){
+   if(!cover||busy)return;
+   clearTimeout(timer);
+   const c=cover;cover=null;
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{c.style.opacity=0;setTimeout(()=>c.remove(),600)}))
+  },
+  go(renderer,mine,kind){
+   if(busy)return;
+   busy=true;show(mine,true);
+   const q=new URLSearchParams(location.search);
+   for(const k of ['prova','refresh','retry'])q.delete(k);
+   q.set('passaggio',kind);q.set('v','294');
+   setTimeout(()=>{
+    renderer.setAnimationLoop(null);
+    location.replace((mine?'./miniera.html?':'./?')+q);
+   },580)
+  }
+ };
+})()</script><style>body{margin:0;background:#101a24;color:#ffebc4;font:15px Georgia;overflow:hidden;touch-action:none;user-select:none}canvas{display:block;touch-action:none}header,button,aside{position:fixed;background:#100e0bce;border:1px solid #94754599;color:inherit;padding:12px 17px;border-radius:4px}header{top:54px;left:8px;letter-spacing:2px;pointer-events:none}small{display:block;font:12px system-ui;letter-spacing:0;color:#e3c9a0}button{font:16px Georgia;cursor:pointer;touch-action:none}#use{bottom:23px;right:18px;max-width:49%}#joy{position:fixed;left:20px;bottom:22px;width:104px;height:104px;background:#14141780;border-radius:50%;border:1px solid #c6995c99;touch-action:none}#dot{display:block;margin:33px;width:38px;height:38px;background:#ffedc599;border-radius:50%}aside{left:50%;top:78%;transform:translate(-50%,-50%);pointer-events:none;text-align:center;width:max-content;max-width:82%}#stats{position:fixed;right:12px;top:10px;font:12px monospace;background:#10191ec2;color:#fff;padding:6px;pointer-events:none}@media(max-width:620px){header{font-size:12px;padding:8px}#stats{top:114px;left:12px;right:auto}aside{top:68%}}@media(max-width:620px){aside{max-width:84vw;font-size:14px;padding:8px;top:61%}#use{max-width:53vw;font-size:14px;padding:11px 9px}header{letter-spacing:1px}}
 /* Keep passive hints below the track, clear of the joystick and action. */
 body:has(#use[hidden]) #msg{top:auto;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100vw - 325px)}
 @media(max-width:680px){
@@ -298,7 +330,7 @@ const door=hinge(Door,-.39,1,1.19),lever=hinge(Brake,.595,.989,1.242);
 const bay=new T.Group();scene.add(bay);bay.position.y=-21;
 let loaded=false,seated=false,open=false,pick=false,charge=false,ore=0,strikes=0,swing=0,collapse=-1,blast=-1,cleared=false,delivered=false,doorT=0;
 const smooth=T.MathUtils.smoothstep,lerp=T.MathUtils.lerp;
-// V293. World metres along -Z. Gameplay coordinates at both stations stay unchanged.
+// V294. World metres along -Z. Gameplay coordinates at both stations stay unchanged.
 const EXTRA=352, RUN=66+EXTRA, END=6+RUN;
 const clamp=T.MathUtils.clamp;
 const oldX=u=>4.4*Math.sin(Math.PI*u)**2;
@@ -818,7 +850,7 @@ document.addEventListener('visibilitychange',pause287);
 function knock(f=80,d=.22){
  try{audio??=new AudioContext();audio.resume();const a=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime;a.type='triangle';a.frequency.setValueAtTime(f,t);a.frequency.exponentialRampToValueAtTime(28,t+d);gain.gain.setValueAtTime(.16,t);gain.gain.exponentialRampToValueAtTime(.001,t+d);a.connect(gain);gain.connect((mix287?.bus||audio.destination));a.start(t);a.stop(t+d)}catch{}
 }
-// V293 | La seconda corrente. Blender coordinates use the workshop floor as datum.
+// V294 | La seconda corrente. Blender coordinates use the workshop floor as datum.
 const extension=(await new GLTFLoader().loadAsync('./gallerie-275.glb')).scene;
 const rooms={}, finishes=new Map();
 for(const obj of [...extension.children]){
@@ -1668,12 +1700,12 @@ quality.configure(new URLSearchParams(location.search).get('vrQuality')||(/Quest
 const bar=document.createElement('nav');bar.style='position:fixed;top:8px;left:8px;z-index:90;display:flex;gap:5px';
 document.body.append(bar);
 function xrButton(label,cb){const btn=document.createElement('button');btn.textContent=label;btn.style='position:static;background:#120d0dee;border:1px solid #aa8552;color:#ffe7bd;padding:9px;font:14px Georgia;border-radius:4px;display:block;width:auto;height:auto;transform:none';btn.onclick=cb;bar.append(btn);return btn}
-function back(){const q=new URLSearchParams(location.search);q.delete('prova');q.set('v','292');location.assign('./?'+q)}
+function back(){window.level294.go(renderer,false,window.level294.target==='solo'?'resume':'menu')}
 
 let paused=false,menuHeld=false,xHeld=false;
 const pauseBox=document.createElement('div');
 pauseBox.style='position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#070504bb;color:#ffe7bd;z-index:110;font:22px Georgia';
-pauseBox.innerHTML='<small>MINIERA XVII · V293</small><strong>Partita in pausa</strong>';
+pauseBox.innerHTML='<small>MINIERA XVII · V294</small><strong>Partita in pausa</strong>';
 document.body.append(pauseBox);pauseBox.append(soundLabel287,scoreLabel291);
 function togglePause(value){
  paused=value;pause287();keys.clear();sx=sy=0;finger=null;previous='';
@@ -1684,12 +1716,12 @@ function leaveMine(destination){
  if(leaving)return;
  leaving=true;
  const go=()=>{if(destination==='home'){back();return}
- const u=new URL(location.href);u.searchParams.set('v','293');u.searchParams.set('refresh',Date.now());location.replace(u.href)};
+ const u=new URL(location.href);u.searchParams.set('v','294');u.searchParams.set('refresh',Date.now());location.replace(u.href)};
  const session=renderer.xr.getSession();
  if(session)session.end().then(go).catch(()=>leaving=false);else go()
 }
 xrButton('☰ Menu',()=>togglePause(true));
-for(const [title,fn] of [['Riprendi',()=>togglePause(false)],['Menu principale',()=>leaveMine('home')],['Aggiorna',()=>leaveMine('refresh')]]){
+for(const [title,fn] of [['Riprendi',()=>togglePause(false)],[window.level294.target==='solo'?'Torna alla Villa':'Menu principale',()=>leaveMine('home')],['Aggiorna',()=>leaveMine('refresh')]]){
  const btn=xrButton(title,fn);btn.style.width='235px';btn.style.fontSize='18px';pauseBox.append(btn)
 }
 const note=document.createElement('small');note.textContent='Aggiorna riavvia la miniera';pauseBox.append(note);
@@ -2309,5 +2341,5 @@ renderer.setAnimationLoop((t,frame)=>{
   }
   lastXR=t
  }
-let dt=last?(t-last)/1000:0;last=t;mineBudget(dt);dl.animate(['mine'],t,Math.min(dt,.06));drawMillLamps();renderer.render(scene,camera);total+=dt;frames++;if(total>.9){const i=renderer.info.render;stats.textContent=Math.round(frames/total)+' FPS · '+Math.round(scale*100)+'% · '+i.calls+' draw · '+i.triangles+' tri';total=frames=0}});
+let dt=last?(t-last)/1000:0;last=t;mineBudget(dt);dl.animate(['mine'],t,Math.min(dt,.06));drawMillLamps();renderer.render(scene,camera);window.level294.ready();total+=dt;frames++;if(total>.9){const i=renderer.info.render;stats.textContent=Math.round(frames/total)+' FPS · '+Math.round(scale*100)+'% · '+i.calls+' draw · '+i.triangles+' tri';total=frames=0}});
 </script></html>
