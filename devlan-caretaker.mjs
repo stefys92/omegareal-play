@@ -94,6 +94,24 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
  const seatMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.72});
  const rugMat=new T.MeshStandardMaterial({color:0x69473c,roughness:1});
  const entranceMat=new T.MeshStandardMaterial({color:0xc2ad93,roughness:.84});
+ // Keep a small wood grain on both leaves even when the network is unavailable.
+ const grain292=new Uint8Array(64*64*4);
+ for(let y=0;y<64;y++)for(let x=0;x<64;x++){
+  const i=4*(64*y+x),u=x+.58*Math.sin(Math.PI*y/32+x*.16),f=x%16===0?.52:.87+.11*Math.sin(u*2.7)+.09*Math.sin(u*.75);
+  grain292.set([90*f,60*f,42*f,255],i);
+ }
+ const draft292=new T.DataTexture(grain292,64,64);
+ draft292.colorSpace=T.SRGBColorSpace;draft292.wrapS=draft292.wrapT=T.RepeatWrapping;
+ draft292.magFilter=T.LinearFilter;draft292.minFilter=T.LinearMipmapLinearFilter;draft292.generateMipmaps=true;draft292.needsUpdate=true;
+ entranceMat.map=draft292;
+ const install292=map=>{
+  if(!map||entranceMat.map!==draft292)return;
+  entranceMat.map=map;entranceMat.needsUpdate=true;draft292.dispose();
+ };
+ loadCaretakerTexture(T,'assets/devlan-materials/legno_porta_verticale.webp',map=>{
+  if(map)install292(map);
+  else loadCaretakerTexture(T,'textures/casa_custode/legno_porta_verticale.webp',install292,anisotropy);
+ },anisotropy);
  curtainMat.color.set(0xa89889);finish(curtainMat,'velluto_damasco_v9',1.0,{bump:.0015,relief:false});finish(seatMat,'sedile_pelle',.60,{bump:.002,relief:false});/* Restore the original damask colour directly, without waiting for optional PBR channels. */
  // V185: install an immediate patterned fallback and load the original independently of the shared cache.
  const rugCanvas=document.createElement('canvas');rugCanvas.width=256;rugCanvas.height=384;
