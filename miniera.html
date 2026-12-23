@@ -913,6 +913,105 @@ function story(dt,t){
 function firstLampIndexReset(){firstLamp=-1}
 
 
+// V278 - mineral seams anchored to the deformed tunnel.
+const druseAsset=(await new GLTFLoader().loadAsync('./vene278.glb')).scene;
+const druseMat=new T.ShaderMaterial({
+ uniforms:{lampWorld:{value:cartLamp.position},grain:{value:mats.Pave.map},clockOre:tick},
+ vertexShader:`
+ varying vec3 posW,nW,hue;
+ varying vec2 veinUV;
+ void main(){
+  vec4 p=instanceMatrix*vec4(position,1.);
+  posW=p.xyz;nW=normalize(mat3(instanceMatrix)*normal);
+  hue=instanceColor;veinUV=uv;
+  gl_Position=projectionMatrix*viewMatrix*p;
+ }`,
+ fragmentShader:`
+ uniform vec3 lampWorld;
+ uniform sampler2D grain;
+ uniform float clockOre;
+ varying vec3 posW,nW,hue;
+ varying vec2 veinUV;
+ void main(){
+  vec3 N=normalize(nW),V=normalize(cameraPosition-posW),L=normalize(lampWorld-posW);
+  float nearLight=1.-smoothstep(2.,11.,distance(posW,lampWorld));
+  float rim=pow(1.-clamp(dot(N,V),0.,1.),3.);
+  float spec=pow(max(0.,dot(N,normalize(L+V))),38.);
+  vec3 refl=reflect(-V,N);
+  float streak=pow(max(0.,dot(refl,normalize(vec3(-.32,.82,.48)))),18.);
+  float fleck=texture2D(grain,veinUV*vec2(2.9,.65)+posW.yz*.041).r;
+  float inclusion=texture2D(grain,vec2(veinUV.x*5.,veinUV.y*.39)+posW.xz*.08).r;
+  float tip=clamp(1.-veinUV.y,0.,1.);
+  float pulse=smoothstep(204.,226.,-posW.z)*(.5+.5*sin(clockOre*3.1+posW.x));
+  float luma=.09+.64*nearLight+.21*pulse;
+  vec3 c=hue*(.14+tip*tip+.42*rim+fleck*.55)*luma*(.65+.35*abs(N.y));
+  float stripe=.5+.5*sin(veinUV.x*182.+fleck*6.+posW.y*3.);
+  float fracture=pow(.5+.5*sin(tip*36.+posW.z*8.+fleck*7.),10.);
+  c*=.53+.29*stripe+.91*inclusion+.18*fracture;
+  c+=mix(hue,vec3(.78,.87,1.),.48)*(spec*1.14+streak*.48+rim*.12)*(.045+nearLight)*(.56+.44*stripe);
+  c+=hue*fracture*tip*.14*nearLight;
+  if(veinUV.y>1.5)c=vec3(.028,.023,.021)*(.4+fleck*3.)*(.25+nearLight)+hue*fleck*.056;
+  float d=distance(posW,cameraPosition);
+  gl_FragColor=vec4(mix(c,vec3(.007,.008,.01),smoothstep(9.,22.,d)),1.);
+  #include <colorspace_fragment>
+ }`
+});
+const druseSites=[],druseMeshes=[];
+{
+ let seed=1897;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ const ray=new T.Raycaster(),up=new T.Vector3(0,1,0),aim=new T.Vector3(),obj=new T.Object3D();
+ const palette=[0x347bd9,0x985add,0xe9a64a,0x21a77f,0xcb3753];
+ const rocks=sections.map(({block})=>block.children.filter(m=>m.name.endsWith('_Rock')));
+ function seam(s,side,colour,count,ceiling=false){
+  const level=1.28+rnd()*1.04,slope=rnd()-.5;
+  for(let i=0;i<count;i++){
+   const shift=(i-(count-1)/2)*.49,t=s+shift;
+   const section=sections.findIndex(a=>t>=a.start&&t<a.end);
+   if(section<0)continue;
+   const y=height(t),X=lateral(t);
+   ray.ray.origin.set(X,y+1.6,-t);
+   aim.set(ceiling?side*(rnd()*.45+.05):side,ceiling?1:(level-1.6+shift*slope+rnd()*.33)/3.2,0).normalize();
+   ray.ray.direction.copy(aim);
+   const hit=ray.intersectObjects(rocks[section],false)[0];if(!hit)continue;
+   obj.position.copy(hit.point).addScaledVector(aim,.045);
+   obj.quaternion.setFromUnitVectors(up,aim.negate());obj.rotateY(rnd()*Math.PI);
+   obj.scale.setScalar((.54+.56*rnd())*(ceiling?1.24:1));
+   if(colour===2||colour===4)obj.scale.multiply(new T.Vector3(1.13,.58,1.05));
+   if(colour===3)obj.scale.multiply(new T.Vector3(1.22,.42,.88));
+   obj.updateMatrix();
+   druseSites.push({s:t,mat:obj.matrix.clone(),colour:new T.Color(palette[colour]).multiplyScalar(.67+.48*rnd())});
+  }
+ }
+ for(let s=18;s<225;s+=8){
+  const gallery=s>=98&&s<=138;
+  const col=s<46?0:s<74?2:s<98?3:gallery?(s%16===2?1:0):s<172?3:s<196?2:4;
+  seam(s,rnd()<.5?1:-1,col,3);
+  if(gallery){seam(s+4,-1,1,4);seam(s+4,1,0,3);seam(s,1,col,3,true);seam(s+4,-1,1,3,true)}
+ }
+ for(let i=0;i<2;i++){
+  const m=new T.InstancedMesh(druseAsset.getObjectByName('Vena'+i).geometry,druseMat,Math.max(1,druseSites.length));
+  m.frustumCulled=false;m.count=0;m.setColorAt(0,new T.Color());scene.add(m);druseMeshes.push(m);
+ }
+}
+const questOres=[mats.Azur,mats.Honey,mats.Garnet];
+questOres.forEach((m,i)=>m.emissive.setHex([0x325ee5,0xff8e21,0xc41c38][i]));
+let prevDruse=-999;
+function mineralPass(s,t){
+ const pulse=(1+Math.sin(3.1*t))*.085*smooth(s,212,230);
+ for(let i=0;i<3;i++)questOres[i].emissiveIntensity=i>=ore?pulse:0;
+ const cell=Math.round(s*2);
+ if(cell===prevDruse)return;prevDruse=cell;
+ for(const m of druseMeshes)m.count=0;
+ if(s<9)return;
+ for(const site of druseSites){
+  const d=Math.abs(site.s-s);if(d>21)continue;
+  const m=druseMeshes[d<6?0:1];
+  m.setColorAt(m.count,site.colour);m.setMatrixAt(m.count++,site.mat)
+ }
+ for(const m of druseMeshes)if(m.count){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}
+}
+
+
 function station(dt,t){
  const s=6+cart+offset(),[cx,cy,angle,tilt]=path(s);car.position.set(cx,cy+.265,-s);car.rotation.set(tilt,angle,0,'YXZ');
  doorT=lerp(doorT,open?1:0,1-Math.exp(-dt*8));door.rotation.y=-1.52*doorT;Brake.visible=step>=2;lever.rotation.z=lerp(lever.rotation.z,ride?.kind==='cart'?-.55:.14,.12);
@@ -921,7 +1020,7 @@ function station(dt,t){
  groups.Ravine.visible=!far;Bridge.visible=Lift.visible=!far;// Preserve the view down the sides of the bridge and through the cage.
  const upper=h===0&&z>2.65&&Math.abs(yaw% (2*Math.PI))<.32&&pitch>-.19&&Math.abs(x)<.68;
  Workshop.visible=!far&&!upper;car.visible=!upper;spare.visible=Workshop.visible&&step>=3;fitTrack(dt);
- showLamps(s,!upper);
+ showLamps(s,!upper);mineralPass(s,t);
  const reach=s>34&&s<END-20?24:32;
  let boundary=0;
  for(const section of sections){
