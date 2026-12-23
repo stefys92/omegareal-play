@@ -1012,6 +1012,104 @@ function mineralPass(s,t){
 }
 
 
+// V279: single additive batch for drifting mineral mist and light shafts.
+const mineralAir=(()=>{
+ const pos=[],ends=[],colors=[],params=[],uvs=[],ids=[];
+ const quad=(p,q,c,w,power,slot)=>{
+  const n=pos.length/3,seed=n*.173;
+  for(const [u,v] of [[-1,0],[1,0],[1,1],[-1,1]]){
+   pos.push(p.x,p.y,p.z);ends.push(q.x,q.y,q.z);colors.push(c.r,c.g,c.b);
+   params.push(w,power,seed,slot);uvs.push(u,v)
+  }
+  ids.push(n,n+1,n+2,n,n+2,n+3)
+ };
+ function plume(p,q,c,k,slot=0){
+  const axis=q.clone().sub(p);
+  quad(p,q,c,slot?.72:1.04,k*.91,slot);
+  quad(p.clone().addScaledVector(axis,.23),q,c,slot?-1.18:-1.94,k*.43,slot);
+  quad(p.clone().addScaledVector(axis,.52),q,c,slot?-1.46:-2.61,k*.31,slot);
+ }
+ for(let i=1;i<druseSites.length;i+=3){
+  const a=druseSites[i],s=a.s,rich=s>96&&s<139;
+  const p=new T.Vector3().setFromMatrixPosition(a.mat),c=a.colour.clone();
+  c.multiplyScalar(1/Math.max(c.r,c.g,c.b));
+  const q=new T.Vector3(lateral(s)-.28*(p.x-lateral(s)),height(s)+1.08+.44*Math.sin(i),-s+.74*Math.cos(i));
+  p.lerp(q,.09);plume(p,q,c,rich?.78:.49)
+ }
+ for(let i=0;i<3;i++){
+  const p=veins[i].position.clone().add(bay.position);p.z+=.28;
+  plume(p,p.clone().add(new T.Vector3((i-1)*.52,1.74,1.58)),new T.Color([0x3268ff,0xff961f,0xff1547][i]),1.24,i+1)
+ }
+ const g=new T.BufferGeometry();
+ for(const [k,a,n] of [['position',pos,3],['targetAir',ends,3],['tint',colors,3],['settings',params,4],['uv',uvs,2]])g.setAttribute(k,new T.Float32BufferAttribute(a,n));
+ g.setIndex(ids);
+ // Bake five octaves into a periodic texture once. The same field serves both eyes.
+ const pixels=new Uint8Array(256*256);
+ for(let y=0;y<256;y++)for(let x=0;x<256;x++){
+  let f=0,amp=.5;
+  for(let n=4;n<=64;n*=2){
+   const u=x*n/256,v=y*n/256,a=u|0,b=v|0;
+   let dx=u-a,dy=v-b;dx*=dx*(3-2*dx);dy*=dy*(3-2*dy);
+   const j=(a+1)%n,k=((b+1)%n)*256;
+   f+=amp*lerp(lerp(field[b*256+a],field[b*256+j],dx),lerp(field[k+a],field[k+j],dx),dy);amp*=.53
+  }
+  pixels[y*256+x]=Math.min(255,f)
+ }
+ const noise=new T.DataTexture(pixels,256,256,T.RedFormat);
+ noise.wrapS=noise.wrapT=T.RepeatWrapping;noise.generateMipmaps=true;
+ noise.magFilter=T.LinearFilter;noise.minFilter=T.LinearMipmapLinearFilter;noise.needsUpdate=true;
+ const life={value:new T.Vector3(1,1,1)};
+ const mat=new T.ShaderMaterial({transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
+ uniforms:{wisps:{value:noise},alive:life,seconds:tick},
+ vertexShader:`
+ attribute vec3 targetAir,tint;
+ attribute vec4 settings;
+ uniform vec3 alive;
+ uniform float seconds;
+ varying vec2 coord;
+ varying vec3 dye;
+ varying float phaseAir,beam;
+ void main(){
+  float slot=settings.w;
+  float life=slot<.5?1.:slot<1.5?alive.x:slot<2.5?alive.y:alive.z;
+  vec3 p=(viewMatrix*vec4(position,1.)).xyz;
+  float d=length(p);
+  if(d>18.||life<.001){gl_Position=vec4(2.,2.,2.,1.);return;}
+  vec3 q=(viewMatrix*vec4(targetAir,1.)).xyz;
+  phaseAir=settings.z;beam=step(0.,settings.x);coord=uv;
+  float t=seconds*.57+phaseAir;
+  float w=abs(settings.x);
+  if(beam>.5){
+   vec3 side=cross(q-p,-p);
+   p=mix(p,q,uv.y)+side/max(length(side),.0001)*uv.x*w*(.12+uv.y);
+  }else{
+   p.xy+=w*vec2(uv.x,2.*uv.y-1.)+vec2(.16*sin(t),.13*cos(t*.81));
+  }
+  float fade=(1.-smoothstep(8.,18.,d))*smoothstep(.18,1.35,-p.z);
+  dye=tint*life*settings.y*fade*(.87+.13*sin(seconds*1.6+phaseAir));
+  gl_Position=projectionMatrix*vec4(p,1.);
+ }`,
+ fragmentShader:`
+ varying vec2 coord;
+ varying vec3 dye;
+ varying float phaseAir,beam;
+ uniform sampler2D wisps;
+ uniform float seconds;
+ void main(){
+  vec2 p=vec2(coord.x,coord.y*2.-1.);
+  float a=beam>.5?pow(max(0.,1.-abs(p.x)),2.)*(1.-smoothstep(.07,1.,coord.y))*smoothstep(0.,.09,coord.y):pow(max(0.,1.-dot(p,p)),2.);
+  if(a<.003)discard;
+  vec2 u=p*vec2(.28,.39)+phaseAir+seconds*vec2(.019,-.041);
+  float n=texture2D(wisps,u).r;
+  float f=texture2D(wisps,u*1.87+n*.28+vec2(-.063,.024)*seconds).r;
+  float smoke=smoothstep(.32,.79,.62*n+.38*f);
+  gl_FragColor=vec4(dye,a*(.09+smoke*1.14));
+ }`});
+ const m=new T.Mesh(g,mat);m.frustumCulled=false;m.renderOrder=3;scene.add(m);
+ return (s,dt)=>{m.visible=s>9;for(let i=0;i<3;i++)life.value.setComponent(i,i>=ore?1:life.value.getComponent(i)*Math.exp(-dt*3.4))}
+})();
+
+
 function station(dt,t){
  const s=6+cart+offset(),[cx,cy,angle,tilt]=path(s);car.position.set(cx,cy+.265,-s);car.rotation.set(tilt,angle,0,'YXZ');
  doorT=lerp(doorT,open?1:0,1-Math.exp(-dt*8));door.rotation.y=-1.52*doorT;Brake.visible=step>=2;lever.rotation.z=lerp(lever.rotation.z,ride?.kind==='cart'?-.55:.14,.12);
@@ -1020,7 +1118,7 @@ function station(dt,t){
  groups.Ravine.visible=!far;Bridge.visible=Lift.visible=!far;// Preserve the view down the sides of the bridge and through the cage.
  const upper=h===0&&z>2.65&&Math.abs(yaw% (2*Math.PI))<.32&&pitch>-.19&&Math.abs(x)<.68;
  Workshop.visible=!far&&!upper;car.visible=!upper;spare.visible=Workshop.visible&&step>=3;fitTrack(dt);
- showLamps(s,!upper);mineralPass(s,t);
+ showLamps(s,!upper);mineralPass(s,t);mineralAir(s,dt);
  const reach=s>34&&s<END-20?24:32;
  let boundary=0;
  for(const section of sections){
