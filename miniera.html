@@ -11,7 +11,7 @@ body:has(#use[hidden]) #msg{top:auto;bottom:max(22px,env(safe-area-inset-bottom)
 <script type="module">
 import * as T from 'three';
 import {layMasonry,trackTimber,clearBenchLamp,seepage} from './devlan-miniera-officina.mjs?v=275uv2';
-import {closePortal,equipment} from './devlan-miniera-pompe.mjs?v=275gx1';
+import {closePortal,equipment} from './pompe283.mjs';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {attachDevLan} from './devlan-runtime.mjs';
@@ -800,16 +800,129 @@ const dialCtx=dial.material.map.image.getContext('2d');
 const badge=sign(Minatore,-16.935,.715,-(bend(17)-.424),Math.PI/2,.22,'17','');
 let found=false,engine=false,dialRunning=false,dialTime=0,dialValue=0,lastDigit=-1,notice='',reading=0;
 function tell(line,seconds=4){notice=line;reading=seconds}
+// GX-17. All timings follow the game clock, including pauses.
+let insert283=-1,cycle283=-1,spent283=false,volts283=0,motor283=null,voice283=null,spoken283=false;
+const fx283=new T.Group();Alternatore.add(fx283);
+const tag283=new T.Group();fx283.add(tag283);
+part(tag283,new T.CylinderGeometry(.087,.087,.013,36),brassLamp,0,0,0);
+const plate283=document.createElement('canvas');plate283.width=plate283.height=256;
+const brush283=plate283.getContext('2d');brush283.fillStyle='#be904b';brush283.fillRect(0,0,256,256);brush283.strokeStyle='#4b2d16';brush283.lineWidth=7;brush283.beginPath();brush283.arc(128,128,116,0,7);brush283.stroke();brush283.fillStyle='#301c0e';brush283.font='bold 124px Georgia';brush283.fillText('17',57,177);brush283.beginPath();brush283.arc(128,39,13,0,7);brush283.fill();
+const badgeTex283=new T.CanvasTexture(plate283);badgeTex283.colorSpace=T.SRGBColorSpace;
+const face283=part(tag283,new T.CircleGeometry(.086,36),new T.MeshBasicMaterial({map:badgeTex283}),0,.007,0);
+face283.rotation.set(-Math.PI/2,0,-Math.PI/2);
+const lamps283=[];
+for(const [i,Z] of [-5.287,-5.11,-4.933].entries()){
+ const ring=part(fx283,new T.TorusGeometry(.031,.006,6,20),brassLamp,15.675,1.346,Z);ring.rotation.y=Math.PI/2;
+ const bulb=part(fx283,new T.SphereGeometry(.027,12,8),new T.MeshBasicMaterial(),15.663,1.346,Z);
+ const aura=new T.Sprite(new T.SpriteMaterial({map:halo.map,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));
+ aura.position.set(15.61,1.346,Z);aura.scale.setScalar(.36);fx283.add(aura);
+ lamps283.push([bulb,aura,new T.Color([0xff932d,0x68ffbb,0x91eaff][i])])
+}
+const fog283=new T.Group();fx283.add(fog283);
+const spiritMap=new T.TextureLoader().load('./minatore283.png');spiritMap.colorSpace=T.SRGBColorSpace;
+const soul283=part(fog283,new T.PlaneGeometry(1.02,1.53,18,26),new T.ShaderMaterial({
+ uniforms:{portrait:{value:spiritMap},clock:tick,veil:{value:0},noiseMap:{value:flowMap}},
+ transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+ vertexShader:`varying vec2 v;uniform float clock;
+ void main(){v=uv;vec3 p=position;p.x+=.043*sin(clock*2.+v.y*9.)*(1.-v.y)*(1.-v.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
+ fragmentShader:`varying vec2 v;uniform sampler2D portrait,noiseMap;uniform float veil,clock;
+ void main(){
+ float n=texture2D(noiseMap,(v*vec2(6.,10.)-vec2(clock*.36,clock*1.52))/256.).r;
+ vec4 body=texture2D(portrait,v);
+ float edge=smoothstep(.0,.17,min(v.x,1.-v.x))*smoothstep(.0,.37,v.y)*smoothstep(.0,.049,1.-v.y);
+ float dissolve=smoothstep(.0,.42,veil*1.55-v.y*.93+n*.19-.19);
+ gl_FragColor=vec4(body.rgb*vec3(.48,1.55,2.4),edge*body.a*dissolve*veil*(.82+.18*n));
+ #include <colorspace_fragment>
+ }`
+}),15.22,1.27,-5.85);
+soul283.scale.setScalar(Math.min(1,Math.max(.59,(15.22-x)/1.32)));
+  soul283.rotation.y=-Math.PI/2;soul283.renderOrder=5;
+const vapor283=part(fog283,new T.PlaneGeometry(1.83,1.84),new T.ShaderMaterial({
+transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{smoke:{value:flowMap},time:tick,fogPower:{value:0}},
+vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+fragmentShader:`uniform float time,fogPower;uniform sampler2D smoke;varying vec2 v;
+float f(vec2 p){vec2 a=fract(p);return texture2D(smoke,(floor(p)+a*a*(3.-2.*a)+.5)/256.).r;}
+void main(){vec2 p=v*vec2(4.,3.)-vec2(time*.31,time*.91);
+float n=.52*f(p)+.31*f(p*2.7+f(p-time*.28)*2.)+.17*f(p*5.7);
+float rad=length((v-.5)*vec2(2.,2.15));
+gl_FragColor=vec4(.08,.47,1.,fogPower*smoothstep(.29,.83,n)*(1.-smoothstep(.23,.99,rad))*.8);}`}),15.26,.94,-5.82);
+vapor283.rotation.y=-Math.PI/2;vapor283.renderOrder=4;
+const clouds283=[];
+for(let i=0;i<9;i++){
+ const w=new T.Sprite(new T.SpriteMaterial({map:halo.map,color:0x42afff,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
+ fog283.add(w);clouds283.push(w)
+}
+function start283(){
+ cycle283=0;engine=true;dialRunning=false;spoken283=false;lastDigit=-1;knock(69,.83);
+ tell('17 · La dinamo riparte.',2.6);
+ try{
+ const osc=audio.createOscillator(),gain=audio.createGain();osc.type='triangle';osc.frequency.value=35;gain.gain.value=0;
+ osc.connect(gain);gain.connect(audio.destination);osc.start();motor283={osc,gain}
+ }catch{}
+}
+function update283(dt,t){
+ const a=insert283;
+ tag283.visible=a>=0;
+ if(a>=0){
+  insert283+=dt;
+  const u=smooth(a,0,.98),v=smooth(a,.85,1.55);
+  tag283.position.set(lerp(x+.45,15.565,u)+v*.24,lerp(1.36,.557,u)+.09*Math.sin(u*Math.PI),lerp(z+.13,-5.104,u));
+  tag283.rotation.z=1.32*(1-u);
+  if(insert283>=1.55){insert283=-1;tag283.visible=false;dialRunning=true;dialTime=0;knock(336,.12);tell('Ferma il contatore sul 17.',3)}
+ }
+ if(cycle283>=0)cycle283+=dt;
+ const c=cycle283,run=c>=0;
+ const charge=smooth(c,0,2.25),drain=smooth(c,3.8,11.3);
+ const spectre=smooth(c,3.25,5.95)*(1-smooth(c,11.2,13.3));
+ const mist=smooth(c,2.5,4.7)*(1-smooth(c,11.9,13.7));
+ volts283=charge*(1-drain)*(.975+.025*Math.sin(t*11));
+ instruments.animate(engine,t,volts283,spent283);
+ if(run){
+  rotor.rotation.x+=dt*volts283*9.1;
+  if(motor283){motor283.osc.frequency.value=34+volts283*63;motor283.gain.gain.setTargetAtTime(.083*volts283,audio.currentTime,.045)}
+  for(const beat of [.28,.88,1.51,11.4])if(c>=beat&&c-dt<beat)knock(beat>10?60:180,.16);
+  if(c>=5.45&&!spoken283){
+   spoken283=true;const words='Cerca la sposa nella cripta. Lei sa chi ci ha uccisi.';
+   tell(words,7.6);
+   if(window.speechSynthesis&&window.SpeechSynthesisUtterance){
+    voice283=new SpeechSynthesisUtterance(words);voice283.lang='it-IT';voice283.rate=.87;voice283.pitch=.68;voice283.volume=.83;window.speechSynthesis.speak(voice283)
+   }
+  }
+  if(c>=14.6){
+   if(motor283){motor283.osc.stop();motor283.gain.disconnect();motor283=null}
+   spent283=true;engine=false;cycle283=-1;lastDigit=-1;tell('Il motore tace. Sulla targa è rimasta una data.',4)
+  }
+ }
+ for(const [i,[bulb,aura,col]] of lamps283.entries()){
+  const power=dialRunning&&i===0?.8:run?smooth(c,.2+i*.55,.39+i*.55)*(1-smooth(c,9.3+i*.89,9.89+i*.89)):0;
+  bulb.material.color.copy(col).multiplyScalar(.022+power*1.36);aura.material.color.copy(col);aura.material.opacity=power*.93;aura.visible=power>.01
+ }
+ fog283.visible=mist>.001;vapor283.material.uniforms.fogPower.value=mist;
+ if(fog283.visible){
+  soul283.material.uniforms.veil.value=spectre;
+  soul283.position.y=.89+.29*spectre+.027*Math.sin(t*2.7);
+  soul283.rotation.y=Math.atan2(x-soul283.position.x,z-soul283.position.z);
+  for(const [i,w] of clouds283.entries()){
+   const q=(i*.39+c*.26)%1;
+   w.position.set(15.46-.49*q,.71+q*1.14,-5.83+.33*Math.sin(i*18+t*1.25)*q);
+   w.scale.set(1.1+q*.85,.53+q*.57,1);
+   w.material.opacity=mist*Math.sin(Math.PI*q)*.34
+  }
+ }
+ return mist
+}
+
+
 function sideAction(){if(Math.abs(x-7.6)<1.42){prompt('Entra nelle gallerie di servizio',()=>door280(true));return}
  if(x< -14.65){
   if(!found)prompt('Esamina il minatore',()=>{found=true;badge.visible=false;knock(465,.22);tell('La piastrina reca il numero 17. Sul retro, una saetta.',6)});
   else prompt('Leggi il registro di turno',()=>tell('«1891. Lo straniero ha portato la macchina. Era già coperta di ruggine.»',6))
  }else if(x>13.45){
-  if(engine)prompt('Leggi la matricola',()=>tell('Revisione 2089. Lo stesso marchio del cronometro del viaggiatore.',7));
+  if(engine||insert283>=0)return;else if(spent283)prompt('Leggi la matricola',()=>tell('Revisione 2089. Lo stesso marchio del cronometro del viaggiatore.',7));
   else if(!found)prompt('Ispeziona il generatore',()=>tell('Una fessura a forma di piastrina. La saetta indica il vecchio scavo.',5));
-  else if(!dialRunning)prompt('Inserisci la piastrina n. 17',()=>{dialRunning=true;dialTime=0;tell('Ferma il contatore sul numero della piastrina.',4)});
+  else if(!dialRunning)prompt('Inserisci la piastrina n. 17',()=>{insert283=0;reading=0;if(!renderer.xr.isPresenting){yaw=-Math.PI/2;pitch=-.30}});
   else prompt('Ferma il contatore · '+dialValue,()=>{
-   if(dialValue===17){engine=true;lastDigit=-1;serial.visible=true;dialRunning=false;knock(71,1.1);tell('Il quadro si illumina. Sotto la ruggine affiora una data.',5)}
+   if(dialValue===17){start283()}
    else{knock(84,.23);tell('Il relè scatta a vuoto. Cerca il 17.',1.4)}
   })
  }
@@ -892,17 +1005,17 @@ function story(dt,t){
  below.visible=portal.visible;
  const inShaft=ride?.kind==='lift'&&h> -9.8;Scavo.visible=Dinamo.visible=!inShaft;Minatore.visible=!inShaft&&x<3.12;Alternatore.visible=!inShaft&&x> -3.12;
  if((down||h< -9.7)&&!travelling){groups.Ravine.visible=false;Bridge.visible=false}
- instruments.animate(engine,t);
- if(engine)rotor.rotation.x+=dt*6.8;
- finishes.get('Dinamo_Teal').emissiveIntensity=engine?1.8:0;
+ const mist283=update283(dt,t);
+ 
+ finishes.get('Dinamo_Teal').emissiveIntensity=volts283*2.7;
  finishes.get('Dinamo_Teal').color.setHex(engine?0x36b1ab:0x203133);
  glow281.visible=ignition>2.9;parts281.visible=step===0;
  if(dialRunning&&down&&x>13.45){dialTime+=dt;dialValue=14+Math.floor(dialTime/1.15)%7}
- const digit=engine?17:dialRunning?dialValue:0;
+ const digit=engine&&cycle283<11.4?17:dialRunning?dialValue:0;
  if(lastDigit!==digit){
   lastDigit=digit;dialCtx.fillStyle='#101917';dialCtx.fillRect(0,0,768,192);dialCtx.fillStyle=engine?'#65ffe9':'#feb561';dialCtx.font='bold 162px monospace';dialCtx.textAlign='center';dialCtx.fillText(digit||'—',384,150);dial.material.map.needsUpdate=true
  }
- metalGlow.emissiveIntensity=engine?2+.17*Math.sin(t*23):.02;
+ metalGlow.emissiveIntensity=.02+volts283*3.4;
  const on=down&&ignition>=0&&ignition<3.32;
  Mano.visible=on;
  if(on){
@@ -938,11 +1051,19 @@ function story(dt,t){
   const darkness=smooth(-h,5,12)*(1-smooth(ignition,2.5,3.4));hemi.intensity=2.9-2.43*darkness;sun.intensity=1.88-1.6*darkness;
   
  }else{hemi.intensity=2.9;sun.intensity=1.88}
+ if(down&&x>11&&cycle283>=0){
+  const flood=volts283;
+  cartLamp.position.set(15.06-.51*mist283, -10.97+mist283*.49,-5.1-.73*mist283);
+  cartLamp.color.setHex(0xffcb70).lerp(new T.Color(0x298aff),mist283);
+  cartLamp.intensity=1.1+flood*5.6+mist283*5.7;
+  const dark=smooth(cycle283,10.6,13)*(1-smooth(cycle283,13.63,14.57));
+  hemi.intensity*=1-.88*dark;sun.intensity*=1-.88*dark;cartLamp.intensity*=1-dark;
+ }
  if(down&&!travelling){
   let label=x< -3?'Scavo III · La frana':x>3?'Sala pompe · Est':'−1 · Officina';
   if(!lightReady)label=ignition<0?'−1 · Accendi la lanterna':'−1 · La prima fiamma';
   setLabel(zone,label);
-  const info=reading>0?notice:!lightReady?(ignition<0?'Accendi la lanterna sul banco a sinistra':'Una luce dopo l’altra…'):x< -3?'Segui i puntelli fino alla frana':x>3?(engine?'Il generatore è in funzione':'Segui la condotta'):'';
+  const info=reading>0?notice:!lightReady?(ignition<0?'Accendi la lanterna sul banco a sinistra':'Una luce dopo l’altra…'):x< -3?'Segui i puntelli fino alla frana':x>3?(engine?(cycle283>11.4?'La corrente si esaurisce':'Il generatore è in funzione'):spent283?'Generatore spento · 0 V':insert283>=0?'Piastrina n. 17':dialRunning?'Ferma il contatore sul 17':'Segui la condotta'):'';
   if(info){msg.hidden=!!action&&reading<=0;setLabel(msg,info)}
  }
 }
@@ -1225,7 +1346,7 @@ function update(dt){
   prompt('Apri e scendi',()=>{enter('exit',0);yaw=Math.PI;pitch=-.19});
  }else{
   let f=forwardXR+sy+Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown')),s=sideXR+sx+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft')),v=dt*2.9/Math.max(1,Math.hypot(f,s));
-  if(swing>0||blast>=0&&blast<3.4||ignition>=0&&ignition<3.42)v=0;
+  if(insert283>=0||swing>0||blast>=0&&blast<3.4||ignition>=0&&ignition<3.42)v=0;
   const X=x+(s*Math.cos(directionXR())-f*Math.sin(directionXR()))*v,Z=z-(f*Math.cos(directionXR())+s*Math.sin(directionXR()))*v;
   if(walk(X,z))x=X;if(walk(x,Z))z=Z;
   if(inside)annexAction();else if(cart===66)stationPrompt();
@@ -1335,6 +1456,9 @@ function xrInput(dt){quality.update(dt);
 
 if(new URLSearchParams(location.search).has('quest')&&navigator.xr&&!renderer.xr.isPresenting)navigator.xr.isSessionSupported('immersive-vr').then(ok=>ok&&navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor','layers']}).then(s=>renderer.xr.setSession(s))).catch(console.warn);
 // Isolated ride preview without inventory or save changes.
+if(new URLSearchParams(location.search).get('prova')==='energia'){
+ ignition=30;activated=lightReady=found=true;badge.visible=false;Lift.position.y=h=-12;x=13.86;z=-5.52;yaw=-Math.PI/2;pitch=-.29
+}
 if(pumpStart){h=-12;Lift.position.y=-12;x=13.98;z=-5.52;yaw=-Math.PI/2;pitch=-.34;if(new URLSearchParams(location.search).get("prova")==="pompe"){x=10.4;pitch=-.13}}
 if(tieStart){h=-12;Lift.position.y=-12;x=.17;z=-2.65;yaw=.055;pitch=-.57}
 if(tubStart){h=-12;Lift.position.y=-12;x=.72;z=-3.21;yaw=-1.84;pitch=-.56}if(minerStart){h=-12;Lift.position.y=-12;x=-15.27;z=-10.1;yaw=1.85;pitch=-.54}
