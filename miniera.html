@@ -1479,6 +1479,146 @@ const doorSign=sign(Dinamo,7.6,1.85,-6.26,0,1.36,'ARCHIVIO   ·   XVII','Porta d
 part(Dinamo,new T.BoxGeometry(1.38,2.14,.12),timber,7.6,1.08,-6.39);
 for(const d of [-1,1])part(Dinamo,new T.BoxGeometry(.115,2.25,.18),steel,7.6+d*.72,1.12,-6.37);
 part(Dinamo,new T.SphereGeometry(.067,10,7),gold,8.06,1.06,-6.23);
+// The last shift — resonance chamber
+const ward={asked:false,mask:0,index:0,age:-1,hit:0,free:false,shards:[],items:[],spoken:0,selected:-1};
+const tools285=['Martelletto','Campana','Diapason'],order285=[1,2,0];
+const locations285=[[-3,-4.15,0], [3,-4.15,0], [-7.14,-9,Math.PI/2]];
+const freedom285=()=>ward.age<0?0:smooth(ward.age,1.35,3.8);
+function voice285(line,seconds=6){
+ tell(line,seconds);
+ if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
+ if(voice280)speechSynthesis.cancel();
+ voice280=new SpeechSynthesisUtterance(line);voice280.lang='it-IT';voice280.rate=.94;voice280.pitch=1.04;voice280.volume=.82;
+ speechSynthesis.speak(voice280)
+}
+function wardBuild285(box,stoneWall){
+ const wall=ward.wall=new T.Group();annex.add(wall);wall.position.set(6,1.72,-16.13);
+ const mat=mats.Rock.clone();mat.vertexColors=false;mat.color.setHex(0xcbbdb1);mat.emissive.setHex(0x171311);
+ const shadow=new T.MeshBasicMaterial({color:0x070b10});
+ part(annex,new T.PlaneGeometry(2.84,2.77),shadow,6,1.56,-16.43);
+ // Rough wedge-shaped blocks leave a true opening at the core.
+ const ring=(j,r)=>{
+  const a=j*Math.PI/7,d=r===0?.134+.031*Math.sin(j*25):r===1?.54+.08*Math.sin(j*13.4):1;
+  return new T.Vector2(d*Math.cos(a)*(r===2?1.39:1),d*Math.sin(a)*(r===2?1.17:1))
+ };
+ for(let i=0;i<14;i++)for(let r=0;r<2;r++){
+  const shape=new T.Shape([ring(i,r),ring(i,r+1),ring((i+1)%14,r+1),ring((i+1)%14,r)]);
+  const g=new T.ExtrudeGeometry(shape,{depth:.127+.038*Math.cos(i*13+r),bevelEnabled:true,bevelSegments:1,bevelThickness:.012,bevelSize:.009});
+  g.computeBoundingBox();const center=g.boundingBox.getCenter(new T.Vector3());g.translate(-center.x,-center.y,-center.z);g.scale(.97,.97,1);mineUV(g,'Block');
+  const o=part(wall,g,mat,center.x,center.y,center.z);
+  ward.shards.push({o,center,r,i})
+ }
+ const crystal=ward.crystal=part(wall,druseAsset.getObjectByName('Vena0').geometry,new T.MeshStandardMaterial({color:0x39e3b2,emissive:0x10ac82,metalness:.27,roughness:.18,flatShading:true}),0,0,.012);
+ crystal.rotation.x=Math.PI/2;crystal.scale.set(.36,.88,.36);
+ const aura=ward.aura=new T.Sprite(new T.SpriteMaterial({map:halo.map,color:0x3affca,blending:T.AdditiveBlending,transparent:true,depthWrite:false}));aura.position.set(0,0,.32);wall.add(aura);
+ sign(annex,6,2.57,-15.86,0,2.39,'LA VENA DI ECO','Dai l’allarme · accorda · colpisci');
+ sign(annex,4.59,1.65,-14.97,Math.PI/2,1.96,'SOCCORSO  ·  XVII','Campana  →  diapason  →  martello');
+ const brass=mats.Brass.clone();brass.emissive.setHex(0x482808);
+ const bright=steel.clone();bright.emissive.setHex(0x313a3e);
+ for(const [i,[a,b,yaw]] of locations285.entries()){
+  const shelf=new T.Group();annex.add(shelf);shelf.position.set(a,1.08,b);shelf.rotation.y=yaw;
+  part(shelf,new T.BoxGeometry(.8,.09,.55),timber,0,-.045,0);
+  for(const k of [-1,1])part(shelf,new T.BoxGeometry(.07,.5,.085),steel,k*.29,-.26,-.14);
+  sign(shelf,0,.66,-.16,0,1.15,tools285[i].toUpperCase(),'Squadra di soccorso');
+  const item=new T.Group();shelf.add(item);ward.items.push(item);
+  if(i===0){
+   part(item,new T.CylinderGeometry(.026,.034,.36,10),timber,0,.18,0);
+   part(item,new T.CylinderGeometry(.074,.074,.29,12),bright,0,.353,0).rotation.z=Math.PI/2;
+   part(item,new T.CylinderGeometry(.069,.069,.07,12),brass,0,.045,0)
+  }else if(i===1){
+   part(item,new T.LatheGeometry([[.16,.01],[.16,.033],[.13,.052],[.094,.13],[.087,.208],[.063,.25],[0,.263]].map(v=>new T.Vector2(...v)),24),brass,0,0,0);
+   part(item,new T.TorusGeometry(.051,.013,6,18),brass,0,.3,0);
+   part(item,new T.TorusGeometry(.11,.006,6,24),bright,0,.1,0).rotation.x=Math.PI/2
+  }else{
+   part(item,new T.CylinderGeometry(.027,.038,.18,10),brass,0,.09,0);
+   part(item,new T.BoxGeometry(.16,.038,.046),bright,0,.19,0);
+   for(const k of [-1,1])part(item,new T.BoxGeometry(.034,.32,.045),bright,k*.065,.34,0)
+  }
+  const stand=new T.Group();annex.add(stand);stand.position.set(5.23+.77*i,.755,-15.84);
+  part(stand,new T.CylinderGeometry(.185,.2,.04,16),brass,0,.02,0);
+  sign(stand,0,-.2,.244,0,.71,tools285[i],['III','I','II'][i]);
+  item.userData.stand=stand;
+ }
+ const water=ward.water=new T.ShaderMaterial({uniforms:{time:tick,field:{value:flowMap},blood:{value:0}},vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`uniform float time,blood;uniform sampler2D field;varying vec2 v;
+ float n(vec2 p){vec2 a=fract(p);return texture2D(field,(floor(p)+a*a*(3.-2.*a)+.5)/256.).r;}
+ void main(){
+  float a=n(vec2(v.x*6.,v.y*39.+time*2.7));
+  float b=n(vec2(v.x*16.+a,v.y*84.+time*5.2));
+  float stain=1.-smoothstep(blood-.07,blood+.07,1.-v.y+.092*(a-.5));
+  float edge=smoothstep(.0,.24,min(v.x,1.-v.x));
+  vec3 c=mix(vec3(.032,.19,.238),vec3(.52,.004,.013),stain);
+  c*= (.28+.66*edge)*(.28+.61*a+.24*b);
+  c+=mix(vec3(.55,.85,1.),vec3(.89,.33,.23),stain)*pow(abs(a*.55+b*.45),8.)*.95;
+  gl_FragColor=vec4(c,1.);
+  #include <colorspace_fragment>
+ }`});
+ part(annex,new T.PlaneGeometry(.72,14.95),water,6.83,-.045,-9).rotation.x=-Math.PI/2;
+ for(const d of [-1,1])for(let i=0;i<30;i++)box(stoneWall,6.83+d*.397,.005,-1.75-i*.5,.112,.15+.048*Math.sin(i*18),.485);
+ for(const k of [-3,-9])for(let j=-2;j<=2;j++)box(timber,6.83,.087,k+j*.174,1.01,.066,.164);
+}
+
+function wardUse285(i){
+ const item=ward.items[i];
+ ward.selected=i;ward.hit=.65;knock([104,492,660][i],.52);
+ if(i!==order285[ward.index]){ward.index=0;tell('Il suono si spezza. Riparti dalla campana.',4);return}
+ ward.index++;
+ if(ward.index===3){ward.age=0;rumble();tell('La Vena di Eco si spacca.',3)}
+ else tell(ward.index===1?'La pietra risponde. Ora accorda la vena.':'La parete vibra. Manca il colpo finale.',3);
+}
+function wardAction285(D){
+ for(let i=0;i<3;i++){
+  const [a,b]=locations285[i];
+  if(!(ward.mask&(1<<i))&&D(a,b)<1.86){
+   prompt('Prendi '+tools285[i].toLowerCase(),()=>{
+    ward.mask|=1<<i;const obj=ward.items[i];obj.userData.stand.add(obj);obj.position.set(0,.04,0);
+    tell(tools285[i]+' sul lettino dell’infermeria.',3)
+   });return true
+  }
+ }
+ if(D(6,-15)>2.35)return false;
+ if(ward.free){prompt('Ascolta ancora l’infermiera',()=>voice285('Mi ordinavano di cancellare i nomi dei morti. Il diciassette era Angelo. Non lasciate che sparisca anche lui.',9));return true}
+ if(ward.age>=0)return true;
+ if(!ward.asked){
+  prompt('Ascolta la voce nel muro',()=>{ward.asked=true;voice285('Chi è là? Non so niente. Devo finire il turno. Liberami e ti dirò quello che so.',8)});
+ }else if(ward.mask!==7)prompt('Esamina il foro nella pietra',()=>tell(wardHint285(),7));
+ else if(ward.hit<=0){
+  const i=x<5.615?0:x>6.385?2:1;
+  prompt('Usa '+tools285[i].toLowerCase()+' · '+ward.index+'/3',()=>wardUse285(i))
+ }
+ return true
+}
+function wardHint285(){
+ if(!(ward.mask&2))return 'Campana · dal bivio d’ingresso vai a destra, verso est.';
+ if(!(ward.mask&4))return 'Diapason · cerca sulla parete ovest, a metà strada per l’archivio.';
+ if(!(ward.mask&1))return 'Martelletto · al primo bivio vai a sinistra, verso ovest.';
+ return 'Al lettino spostati di lato per scegliere lo strumento. Allarme, accordo, colpo.'
+}
+function wardFrame285(dt,t){
+ const w=ward;
+ if(w.age>=0)w.age+=dt;
+ const c=w.age;
+ w.hit=Math.max(0,w.hit-dt);
+ w.items.forEach((obj,i)=>{obj.rotation.z=i===w.selected?.48*Math.sin(w.hit*10)*w.hit:0});
+ w.wall.position.x=6+(.022*w.hit+(c>=0&&c<1.38?.046:0))*Math.sin(51*t);
+ w.aura.scale.setScalar(.81+.17*Math.sin(3*t)+w.hit*.8);
+ w.crystal.material.emissiveIntensity= .32+.14*Math.sin(t*3)+w.index*.19+w.hit;
+ w.water.uniforms.blood.value=lerp(-.15,1.15,smooth(c,1.6,10.6));
+ if(c<0)return;
+ w.crystal.visible=w.aura.visible=c<1.31;
+ if(c<3.6)for(const {o,i,r,center:p} of w.shards){
+  const u=smooth(c,1.1+i*.019,2.38+i*.042);
+  if(!r){
+   o.position.set(p.x*(1+u*1.35),p.y+.16*Math.sin(u*Math.PI)-u*u*1.72,p.z+.36*u);
+   o.rotation.x=u*(i%4);o.scale.setScalar(1-.56*u);o.visible=u<.87
+  }else o.position.copy(p).multiplyScalar(1+.12*u)
+ }
+ if(c>=3.3&&w.spoken===0){w.spoken++;voice285('Il sangue nell’acqua… Non ho più polso. Sono morta anch’io?',5)}
+ if(c>=9&&w.spoken===1){w.spoken++;voice285('Crolli, incendi, uomini travolti dai carrelli. Ogni notte portavano altri feriti.',7)}
+ if(c>=16.6&&w.spoken===2){w.spoken++;w.free=true;clues|=2;voice285('Mi ordinavano di cancellare i nomi e far sparire i corpi. Il diciassette era Angelo. Ricordalo.',9)}
+}
+
+
 function annexWalk(X,Z){
  const A=Z+30;
  for(const u of [-.26,.26])for(const v of [-.26,.26]){
@@ -1511,8 +1651,8 @@ function witness284(parent,i,a,y,b){
  group.add(cloud,face);group.visible=false;
  return function(t){
   const dz=z-b-(corpse?0:annex.position.z),dx=x-a,d=Math.hypot(dx,dz);
-  const alpha=corpse?(yellowTime<0?0:smooth(yellowTime,0,1.4)*(1-smooth(yellowTime,7.5,10))):1-smooth(d,3.8,7.2);
-  group.visible=alpha>.005&&d>.45;if(!group.visible)return;
+  const alpha=i===1?freedom285()*(1-smooth(d,4.,7.)):corpse?(yellowTime<0?0:smooth(yellowTime,0,1.4)*(1-smooth(yellowTime,7.5,10))):1-smooth(d,3.8,7.2);
+  if(i===1){group.position.z=-16.28+freedom285()*.96;if(ward.age<1.25){group.visible=false;return}}group.visible=alpha>.005&&d>.45;if(!group.visible)return;
   group.rotation.y=Math.atan2(dx,dz);group.position.y=y+.038*Math.sin(t*1.6+i)-.32*(1-alpha);
   face.material.uniforms.veil.value=alpha*(.93+.055*Math.sin(t*2.2+i));
   cloud.material.uniforms.fogPower.value=alpha*(.9+.14*Math.sin(t*1.9));
@@ -1566,7 +1706,7 @@ function buildAnnex(){
  }
  for(let j=1;j<=6;j++)for(let i=1;i<=5;i++)if(passages(i,j)){
   const a=3*(i-3),b=3*(j-6);
-  box(floorMat,a,-.1,b,3,.2,3);box(timber,a,3.11,b,3,.22,3);
+  if(i===5){box(floorMat,5.48,-.1,b,1.96,.2,3);box(floorMat,7.35,-.1,b,.32,.2,3)}else box(floorMat,a,-.1,b,3,.2,3);box(timber,a,3.11,b,3,.22,3);
   for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]])if(!passages(i+u,j+v)){
    box(stoneWall,a+1.6*u,1.5,b+1.6*v,u?.2:3,3,u?3:.2);
    for(const H of [.28,2.6])box(timber,a+1.43*u,H,b+1.43*v,u?.13:3,.15,u?3:.13)
@@ -1574,9 +1714,9 @@ function buildAnnex(){
   for(const d of [-1,1])box(timber,a+d*1.35,1.45,b+1.36,.18,2.9,.18);
   box(timber,a,2.82,b+1.36,3,.24,.25);
   if((i+j)%2===0){
-   lightSites282.push([a,b]);
+   const lampX285=i===5&&j===1?a-1:a;lightSites282.push([lampX285,b]);
    
-   const sp=new T.Sprite(new T.SpriteMaterial({map:halo.map,transparent:true,opacity:.65,depthWrite:false,blending:T.AdditiveBlending}));sp.position.set(a,2.25,b);sp.scale.setScalar(.91);annex.add(sp)
+   const sp=new T.Sprite(new T.SpriteMaterial({map:halo.map,transparent:true,opacity:.65,depthWrite:false,blending:T.AdditiveBlending}));sp.position.set(lampX285,2.25,b);sp.scale.setScalar(.91);annex.add(sp)
   }
  }
  function print(a,y,b,angle,w,h,paint){
@@ -1616,16 +1756,16 @@ function buildAnnex(){
   box(gold,-6.76+i*.76,.16+.29*j,-15.705,.18,.05,.04)
  }
  for(let i=0;i<5;i++)box(timber,-6.62+.23*i,1.06,-16.05,.17,.36,.4);
- box(steel,6,.49,-16.05,2.24,.15,.78);box(cloth,6,.65,-16.05,2.18,.19,.72);box(cloth,5.25,.83,-16,.46,.17,.59);
+ box(steel,6,.49,-16.05,2.24,.15,.78);box(cloth,6,.65,-16.05,2.18,.19,.72);
  for(const d of [-1,1])box(steel,6+d*1.06,.5,-16,.09,1,.75);
- box(cloth,6,1.75,-16.45,1.12,1.1,.07);box(redInk,6,1.75,-16.4,.22,.78,.05);box(redInk,6,1.75,-16.39,.78,.22,.05);
+ wardBuild285(box,stoneWall);
  box(timber,0,.91,-9,2.1,.15,.8);for(const d of [-1,1])box(steel,d*.91,.42,-9,.14,.84,.64);
  furnish282();
  
  for(const [m,parts] of bins){
   const g=mergeGeometries(parts);mineUV(g,m===timber?'Oak':m===stoneWall?'Block':'Pave');annex.add(new T.Mesh(g,m))
  }
- ghosts.push(witness284(annex,0,-5,1.37,-15.42),witness284(annex,1,6.88,1.35,-15.36),witness284(annex,2,.81,1.42,-9.6))
+ ghosts.push(witness284(annex,0,-5,1.37,-15.42),witness284(annex,1,6,1.63,-15.36),witness284(annex,2,.81,1.42,-9.6))
 }
 const props282=(await new GLTFLoader().loadAsync('./turni282.glb')).scene;
 const lightSites282=[];
@@ -1688,19 +1828,20 @@ function listen280(i){
 }
 function annexAction(){
  const D=(a,b)=>Math.hypot(x-a,z+30-b);
+ if(wardAction285(D))return;
  if(z> -30.8)prompt('Torna alla sala pompe',()=>door280(false));
  else if(D(-6,-15)<2.05)prompt('Ascolta il fotografo',()=>listen280(0));
- else if(D(6,-15)<2.05)prompt('Ascolta l’infermiera',()=>listen280(1));
+ 
  else if(D(0,-9)<2.25){if(clues&4)prompt('Apri il registro · 17',read284);else prompt('Ascolta il capoturno',()=>listen280(2))}
  else if(D(0,-12)<1.45&&Math.sin(directionXR())>.53)prompt('Esamina il gancio vuoto',()=>tell('Sul gancio manca il casco numero 17. Sotto, un filo del velo della sposa.',7));else if(D(0,-12.7)<1.9)prompt('Leggi la mappa',()=>tell('Archivio a ovest, infermeria a est. La porta 4 riporta alle pompe.',6));
  else if(D(0,-3)<1.4&&clues===7)prompt('Apri il doppio fondo',()=>{clues=15;tell('Lastra VIII · Sul vetro, dietro la sposa, qualcuno ha raschiato via un volto.',10)})
 }
 function annexFrame(dt,t){
  reading=Math.max(0,reading-dt);
- const n=(clues&1)+((clues>>1)&1)+((clues>>2)&1);
- setLabel(zone,'Gallerie di servizio · '+n+'/3 voci');
- msg.hidden=!!action&&reading<=0&&z< -30.8;
- setLabel(msg,reading>0?notice:clues===7?'Torna al bivio davanti all’uscita':clues===15?'Lastra VIII recuperata':z> -30.8?'Mappa sulla parete · Vai a sinistra per entrare':'Segui le voci dei tre testimoni');
+ wardFrame285(dt,t);const n=(clues&1)+((clues>>1)&1)+((clues>>2)&1);
+ setLabel(zone,ward.asked&&!ward.free?'Vena di Eco · '+ward.items.filter((o,i)=>ward.mask&(1<<i)).length+'/3 oggetti':'Gallerie di servizio · '+n+'/3 voci');
+ msg.hidden=!!action&&reading<=0&&z< -30.8&&!(ward.asked&&ward.mask===7&&!ward.free);
+ setLabel(msg,reading>0?notice:ward.asked&&!ward.free?wardHint285():clues===7?'Torna al bivio davanti all’uscita':clues===15?'Lastra VIII recuperata':z> -30.8?'Mappa sulla parete · Vai a sinistra per entrare':'Segui le voci dei tre testimoni');
  cartLamp.position.set(x,-10.07,z);cartLamp.color.setHex(0xffcc92);cartLamp.intensity=8;
  ghosts.forEach(update=>update(t));
  scene.fog.color.setHex(0x171d24);scene.fog.density=.066
@@ -1709,6 +1850,7 @@ if(['banco','puntelli'].includes(new URLSearchParams(location.search).get('prova
  const workbench=new URLSearchParams(location.search).get('prova')==='banco';ignition=30;activated=lightReady=true;Lift.position.y=h=-12;
  x=workbench?-1.26:-5.54;z=workbench?-4.42:-8.81;yaw=workbench?.53:-.91;pitch=workbench?-.44:.085
 }
+if(new URLSearchParams(location.search).get('prova')==='infermeria'){ignition=30;activated=lightReady=true;Lift.position.y=-12;door280(true);x=6;z=-43.3;yaw=0;pitch=-.14}
 if(new URLSearchParams(location.search).get('prova')==='registro'){ignition=30;activated=lightReady=true;Lift.position.y=-12;door280(true);x=0;z=-37.28;yaw=0;pitch=-.19;read284()}
 if(['turni','caschi'].includes(new URLSearchParams(location.search).get('prova'))){
  ignition=30;activated=lightReady=true;Lift.position.y=-12;door280(true);
