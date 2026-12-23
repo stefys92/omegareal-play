@@ -915,8 +915,8 @@ function update283(dt,t){
 
 function sideAction(){if(Math.abs(x-7.6)<1.42){prompt('Entra nelle gallerie di servizio',()=>door280(true));return}
  if(x< -14.65){
-  if(!found)prompt('Esamina il minatore',()=>{found=true;badge.visible=false;knock(465,.22);tell('La piastrina reca il numero 17. Sul retro, una saetta.',6)});
-  else prompt('Leggi il registro di turno',()=>tell('«1891. Lo straniero ha portato la macchina. Era già coperta di ruggine.»',6))
+  if(!found)prompt('Esamina il minatore',()=>{found=true;yellowTime=0;badge.visible=false;knock(465,.22);tell('Piastrina 17 · Portala al generatore nella sala pompe.',6)});
+  else prompt('Consulta il registro · 17',read284)
  }else if(x>13.45){
   if(engine||insert283>=0)return;else if(spent283)prompt('Leggi la matricola',()=>tell('Revisione 2089. Lo stesso marchio del cronometro del viaggiatore.',7));
   else if(!found)prompt('Ispeziona il generatore',()=>tell('Una fessura a forma di piastrina. La saetta indica il vecchio scavo.',5));
@@ -1327,6 +1327,7 @@ function walk(X,Z){if(inside)return annexWalk(X,Z);if(h===-12&&Math.abs(X-7.6)<1
 function update(dt){
  xrInput(dt);if(paused){if(renderer.xr.isPresenting)drawHint();return}
  action=null;
+ if(register284.visible){page284();return}
  if(ride){
   const r=ride;r.t+=dt;
   const boarding=r.kind==='cart',exit=r.kind==='exit';
@@ -1365,7 +1366,7 @@ function update(dt){
  if(use.hidden===!!action)use.hidden=!action;
  msg.hidden=aboard||!!action||(!ride&&h===0&&z<12);
  setLabel(msg,ride?(aboard?'Galleria XVII':'Montacarichi in movimento'):h===0?(mobile?'Usa il joystick e trascina per guardarti intorno':'WASD o frecce · Trascina per guardarti intorno') :cart===66?(!pick?'Prendi il piccone alla banchina':blast>=0&&blast<3.4?'Al riparo!':cleared?'Passaggio libero · torna allo sportello':ore<3?'Vai alla parete · '+names[ore]:!loaded?'Deposita i minerali accanto al carrello':!charge?'Recupera il candelotto al banco':'Raggiungi il crollo dietro il carrello'):delivered?'Carico consegnato · torna al montacarichi':['Cerca i ricambi sul banco a sinistra','Porta la leva al carrello','Raggiungi il tratto di binario interrotto','Raggiungi lo sportello posteriore'][step]);
- if(inside)annexFrame(dt,tick.value);else{station(dt,tick.value);story(dt,tick.value)}seatView();
+ if(inside)annexFrame(dt,tick.value);else{station(dt,tick.value);story(dt,tick.value);if(yellowTime>=0){yellowTime+=dt;fallen284(tick.value);if(yellowTime>10)yellowTime=-1}}seatView();
 }
 dl.addAnimation('mine',(t,dt)=>{tick.value=t*.001;update(dt);if(inside)return;if(!paused)drip(dt,x,h,z-offset());if(cart<17)effects(t*.001);else{FX.visible=false;groups.Gate.visible=backGate.visible=groups.Weight.visible=cable.visible=drive.visible=false;for(const line of ropes)line.visible=false}});
 document.addEventListener('visibilitychange',()=>{last=total=frames=0});
@@ -1489,6 +1490,70 @@ function annexWalk(X,Z){
  }
  return true
 }
+// The three witnesses and the spirit at the cave-in share the GX-17 shader.
+const portraits284=new T.TextureLoader().load('./testimoni284.png');portraits284.colorSpace=T.SRGBColorSpace;
+let yellowTime=-1;
+function witness284(parent,i,a,y,b){
+ const corpse=i===3,group=new T.Group();parent.add(group);group.position.set(a,y,b);
+ const tint=[new T.Vector3(.55,1.4,2.1),new T.Vector3(.66,2.,1.43),new T.Vector3(2.2,.23,.19),new T.Vector3(2.2,1.45,.12)][i];
+ const face=soul283.clone();face.material=soul283.material.clone();face.material.uniforms.clock=tick;
+ face.material.uniforms.noiseMap.value=flowMap;face.material.uniforms.portrait.value=corpse?spiritMap:portraits284;
+ face.material.uniforms.dye={value:tint};face.material.uniforms.column={value:i};
+ face.material.fragmentShader='uniform vec3 dye;uniform float column;\n'+face.material.fragmentShader
+ .replace('texture2D(portrait,v)','texture2D(portrait,column>2.5?v:vec2((column+v.x)/3.,v.y))')
+ .replace('body.rgb*vec3(.48,1.55,2.4)','body.rgb*dye')
+ .replace('float dissolve=', 'edge*=1.-smoothstep(.76,1.,length((v-.5)*vec2(2.,1.85)));float dissolve=');
+ face.position.set(0,0,0);face.rotation.set(0,0,0);face.scale.set(corpse?.86:.79,1,1);
+ const cloud=vapor283.clone();cloud.material=vapor283.material.clone();cloud.material.uniforms.time=tick;
+ cloud.material.uniforms.smoke.value=flowMap;cloud.material.uniforms.colour={value:tint.clone().multiplyScalar(.50)};
+ cloud.material.fragmentShader='uniform vec3 colour;\n'+cloud.material.fragmentShader.replace('vec4(.08,.47,1.,','vec4(colour,');
+ cloud.rotation.set(0,0,0);cloud.position.set(0,-.17,-.03);
+ group.add(cloud,face);group.visible=false;
+ return function(t){
+  const dz=z-b-(corpse?0:annex.position.z),dx=x-a,d=Math.hypot(dx,dz);
+  const alpha=corpse?(yellowTime<0?0:smooth(yellowTime,0,1.4)*(1-smooth(yellowTime,7.5,10))):1-smooth(d,3.8,7.2);
+  group.visible=alpha>.005&&d>.45;if(!group.visible)return;
+  group.rotation.y=Math.atan2(dx,dz);group.position.y=y+.038*Math.sin(t*1.6+i)-.32*(1-alpha);
+  face.material.uniforms.veil.value=alpha*(.93+.055*Math.sin(t*2.2+i));
+  cloud.material.uniforms.fogPower.value=alpha*(.9+.14*Math.sin(t*1.9));
+ }
+}
+const fallen284=witness284(Minatore,3,-16.71,1.16,-(bend(16.71)-.22));
+const register284=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));
+camera.add(register284);register284.renderOrder=1050;register284.visible=false;
+const paper284=document.createElement('canvas');paper284.width=1000;paper284.height=1060;
+register284.material.map=new T.CanvasTexture(paper284);register284.material.map.colorSpace=T.SRGBColorSpace;
+function read284(){
+ const g=paper284.getContext('2d');
+ const grad=g.createLinearGradient(0,0,1000,970);grad.addColorStop(0,'#be9664');grad.addColorStop(.4,'#f8e6bf');grad.addColorStop(1,'#c7a375');
+ g.fillStyle=grad;g.fillRect(0,0,1000,1060);g.strokeStyle='#604026';g.lineWidth=7;g.strokeRect(17,17,966,1026);
+ const line=(s,y,size,col='#332015')=>{g.font='bold '+size+'px Georgia';g.fillStyle=col;g.fillText(s,62,y,880)};
+ line('REGISTRO DEI TURNI',96,65);line('Pozzo XVII   •   17 ottobre 1897',157,39);
+ const names=['Cesare','Vittorio','Raffaele','Silvio','Domenico','Pietro','Angelo'];
+ for(let i=0;i<7;i++){
+  const y=232+i*66;
+  if(i===6){g.fillStyle='#781f1a';g.fillRect(43,y-49,914,69)}
+  line((11+i)+'       '+names[i],y,44,i===6?'#fff3c9':'#392716');
+  g.font='bold 34px Georgia';g.fillText(i===6?'SCAVO III  •  disperso':'Ingresso 05.30',515,y);
+  g.fillRect(55,y+17,883,2)
+ }
+ line('Ottavo turno  —  nessuna firma',708,37);
+ line(found?'Piastrina 17 recuperata':'Prendi la piastrina 17 dal minatore',789,47,'#781f1a');
+ line(found?'Sala pompe · Quadro con la saetta':'Scavo III · In fondo alla frana',851,42);
+ line('Inseriscila nel generatore a est.',924,45);
+ line('Ferma il contatore sul 17.',990,52,'#781f1a');
+ register284.material.map.needsUpdate=true;register284.visible=true;reading=0;keys.clear();sx=sy=0
+}
+function page284(){
+ const xr=renderer.xr.isPresenting;
+ const H=xr?.86:2*Math.tan(camera.fov*Math.PI/360);
+ const size=xr?.89:Math.min(.74*H,.95*H*camera.aspect);
+ register284.scale.set(size,size*1.06,1);register284.position.set(0,0,-1);
+ prompt('Chiudi il registro',()=>{register284.visible=false;keys.clear();sx=sy=0});
+ use.hidden=false;msg.hidden=true;if(xr)drawHint()
+}
+
+
 function buildAnnex(){
  if(annexReady)return;annexReady=true;
  const bins=new Map(),stoneWall=mats.Block.clone(),floorMat=mats.Pave.clone();
@@ -1560,14 +1625,7 @@ function buildAnnex(){
  for(const [m,parts] of bins){
   const g=mergeGeometries(parts);mineUV(g,m===timber?'Oak':m===stoneWall?'Block':'Pave');annex.add(new T.Mesh(g,m))
  }
- for(const [a,b] of [[-5,-15.42],[6.88,-15.36],[.8,-9.6]]){
-  const soul=new T.Group(),mist=new T.MeshBasicMaterial({color:0x78cad3,transparent:true,opacity:.26,depthWrite:false,blending:T.AdditiveBlending});
-  part(soul,new T.SphereGeometry(.16,12,10),mist,0,1.68,0).scale.y=1.23;
-  part(soul,new T.CylinderGeometry(.13,.21,.13,12),mist,0,1.83,0);
-  part(soul,new T.LatheGeometry([[.08,.64],[.24,.54],[.19,.15],[.21,-.08],[.14,-.47],[.025,-.79]].reverse().map(v=>new T.Vector2(...v)),14),mist,0,.89,0);
-  for(const d of [-1,1])part(soul,new T.CylinderGeometry(.077,.048,.73,8),mist,.253*d,1.13,0).rotation.z=d*.098;
-  soul.position.set(a,0,b);annex.add(soul);ghosts.push(soul)
- }
+ ghosts.push(witness284(annex,0,-5,1.37,-15.42),witness284(annex,1,6.88,1.35,-15.36),witness284(annex,2,.81,1.42,-9.6))
 }
 const props282=(await new GLTFLoader().loadAsync('./turni282.glb')).scene;
 const lightSites282=[];
@@ -1621,7 +1679,7 @@ function door280(on){
 let voice280=null;
 function listen280(i){
  clues|=1<<i;
- const line=['La sposa era alla finestra. Accanto a lei qualcuno ha graffiato il vetro.','Sul velo c’era sangue prima ancora che suonassero le campane.','Contai sette lampade. Sul registro c’è un ottavo turno, senza nome.'][i];
+ const line=['La sposa era alla finestra. Accanto a lei qualcuno ha graffiato il vetro.','Sul velo c’era sangue prima ancora che suonassero le campane.','Angelo non è tornato. Apri il registro e leggi la riga diciassette.'][i];
  tell(line,8);
  if(window.speechSynthesis&&window.SpeechSynthesisUtterance){
   if(voice280)window.speechSynthesis.cancel();
@@ -1633,7 +1691,7 @@ function annexAction(){
  if(z> -30.8)prompt('Torna alla sala pompe',()=>door280(false));
  else if(D(-6,-15)<2.05)prompt('Ascolta il fotografo',()=>listen280(0));
  else if(D(6,-15)<2.05)prompt('Ascolta l’infermiera',()=>listen280(1));
- else if(D(0,-9)<2.25)prompt('Ascolta il capoturno',()=>listen280(2));
+ else if(D(0,-9)<2.25){if(clues&4)prompt('Apri il registro · 17',read284);else prompt('Ascolta il capoturno',()=>listen280(2))}
  else if(D(0,-12)<1.45&&Math.sin(directionXR())>.53)prompt('Esamina il gancio vuoto',()=>tell('Sul gancio manca il casco numero 17. Sotto, un filo del velo della sposa.',7));else if(D(0,-12.7)<1.9)prompt('Leggi la mappa',()=>tell('Archivio a ovest, infermeria a est. La porta 4 riporta alle pompe.',6));
  else if(D(0,-3)<1.4&&clues===7)prompt('Apri il doppio fondo',()=>{clues=15;tell('Lastra VIII · Sul vetro, dietro la sposa, qualcuno ha raschiato via un volto.',10)})
 }
@@ -1644,13 +1702,14 @@ function annexFrame(dt,t){
  msg.hidden=!!action&&reading<=0&&z< -30.8;
  setLabel(msg,reading>0?notice:clues===7?'Torna al bivio davanti all’uscita':clues===15?'Lastra VIII recuperata':z> -30.8?'Mappa sulla parete · Vai a sinistra per entrare':'Segui le voci dei tre testimoni');
  cartLamp.position.set(x,-10.07,z);cartLamp.color.setHex(0xffcc92);cartLamp.intensity=8;
- ghosts.forEach((g,i)=>{g.position.y=.044*Math.sin(t*1.7+i);g.children[0].material.opacity=.21+.055*Math.sin(t*2+i)});
+ ghosts.forEach(update=>update(t));
  scene.fog.color.setHex(0x171d24);scene.fog.density=.066
 }
 if(['banco','puntelli'].includes(new URLSearchParams(location.search).get('prova'))){
  const workbench=new URLSearchParams(location.search).get('prova')==='banco';ignition=30;activated=lightReady=true;Lift.position.y=h=-12;
  x=workbench?-1.26:-5.54;z=workbench?-4.42:-8.81;yaw=workbench?.53:-.91;pitch=workbench?-.44:.085
 }
+if(new URLSearchParams(location.search).get('prova')==='registro'){ignition=30;activated=lightReady=true;Lift.position.y=-12;door280(true);x=0;z=-37.28;yaw=0;pitch=-.19;read284()}
 if(['turni','caschi'].includes(new URLSearchParams(location.search).get('prova'))){
  ignition=30;activated=lightReady=true;Lift.position.y=-12;door280(true);
  const helmets=new URLSearchParams(location.search).get('prova')==='caschi';
