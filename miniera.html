@@ -151,12 +151,12 @@ function batchLamp(root){
   const geo=new T.BufferGeometry();
   for(const [k,v] of [['position',xyz],['normal',norm],['color',colors]])geo.setAttribute(k,new T.Float32BufferAttribute(v,3));
   const mat=glass?new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.23,depthWrite:false,blending:T.AdditiveBlending}):new T.MeshStandardMaterial({vertexColors:true,roughness:.48,metalness:.28});
-  const m=new T.InstancedMesh(geo,mat,sites.length);m.frustumCulled=false;scene.add(m);batches.push(m)
+  const m=new T.InstancedMesh(geo,mat,sites.length+4);m.frustumCulled=false;scene.add(m);batches.push(m)
  }
  return batches;
 }
 const lampLevels=millModels.map(batchLamp);
-const flames=new T.InstancedMesh(new T.LatheGeometry([[0,0],[.021,.02],[.015,.057],[0,.105]].map(a=>new T.Vector2(...a)),8),new T.MeshBasicMaterial({color:0xffdd85}),sites.length);
+const flames=new T.InstancedMesh(new T.LatheGeometry([[0,0],[.021,.02],[.015,.057],[0,.105]].map(a=>new T.Vector2(...a)),8),new T.MeshBasicMaterial({color:0xffdd85}),sites.length+4);
 scene.add(flames);flames.frustumCulled=false;
 const lampMatrix=new T.Matrix4(),lampPos=new T.Vector3(),lampView=new T.Frustum(),lampSphere=new T.Sphere(lampPos,.45);
 function drawMillLamps(){
@@ -164,12 +164,12 @@ function drawMillLamps(){
  camera.updateMatrixWorld();lampView.setFromProjectionMatrix(lampMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
  const counts=[0,0];let lit=0;
  for(const {gr,p} of sites){
-  if(!gr.visible)continue;
+  if(!gr.visible||gr===Scavo&&(!below.visible||ignition<2.9||inside))continue;
   lampPos.copy(p).add(gr.position);lampPos.y+=.29;
   if(!lampView.intersectsSphere(lampSphere))continue;
   const dist=lampPos.distanceToSquared(camera.position);
   if(dist>625)continue;
-  const level=dist<1.6?0:1;
+  const level=dist<(gr===Scavo?5:1.6)?0:1;
   lampMatrix.makeTranslation(lampPos.x,lampPos.y-.29,lampPos.z);
   for(const m of lampLevels[level])m.setMatrixAt(counts[level],lampMatrix);
   counts[level]++;
@@ -816,6 +816,40 @@ function sideAction(){if(Math.abs(x-7.6)<1.42){prompt('Entra nelle gallerie di s
 }
 // Same pilot lamp, now resting on the clear end of the left-hand bench.
 const first=new T.Group();below.add(first);first.position.set(-1.94,1.02,-4.76);
+// Lamps on the tunnel posts. Anchors are measured from the Amber inserts.
+const inserts=Scavo.children.find(o=>o.name==='Scavo_Amber');
+inserts.visible=false;
+const galleries281=[],brackets281=[];
+for(let i=0;i<inserts.geometry.attributes.position.count;i++){
+ const a=new T.Vector3().fromBufferAttribute(inserts.geometry.attributes.position,i);
+ let box=galleries281.find(b=>b.distanceToPoint(a)<.46);
+ if(!box){box=new T.Box3();galleries281.push(box)}box.expandByPoint(a)
+}
+const glows281=[];
+for(const box of galleries281){
+ const p=box.getCenter(new T.Vector3());p.x+=.23;p.z+=.35;p.y=1.48;
+ sites.push({gr:Scavo,p:p.clone().add(new T.Vector3(0,-12,0))});
+ glows281.push(p.clone().add(new T.Vector3(0,.27,0)));
+ brackets281.push(new T.BoxGeometry(.37,.042,.37).translate(p.x,p.y-.021,p.z),
+ new T.BoxGeometry(.15,.43,.06).translate(p.x-.33,p.y-.18,p.z-.36),
+ new T.BoxGeometry(.64,.055,.086).rotateY(-.83).translate(p.x-.18,p.y-.063,p.z-.19),
+ new T.BoxGeometry(.53,.047,.05).rotateZ(.69).rotateY(-.83).translate(p.x-.18,p.y-.236,p.z-.19))
+}
+const iron281=mergeGeometries(brackets281);mineUV(iron281,'Steel');Scavo.add(new T.Mesh(iron281,steel));
+const glow281=new T.Points(new T.BufferGeometry().setFromPoints(glows281),halo.clone());glow281.material.size=1.07;Scavo.add(glow281);
+// The same metre-long rail profile and fishplates as the actual repair.
+const parts281=spare.clone(true);Workshop.add(parts281);
+parts281.position.set(-1.81,-10.8615,-5.58);
+parts281.rotation.z=0;
+for(const mesh of parts281.children){
+ mesh.geometry=mesh.geometry.clone().translate(0,-.205,0);
+ mesh.material=mesh.material.clone();
+ mesh.material.color.setHex(mesh===parts281.children[1]?0xd4c4a4:0xac7551);
+ mesh.material.emissive.setHex(mesh===parts281.children[1]?0x443d32:0x24160c);
+ mesh.material.metalness=.35;mesh.material.roughness=.51
+}
+const blocks281=mergeGeometries([-.34,.34].map(d=>new T.BoxGeometry(.225,.055,.076).translate(-1.81,-10.953,-5.58+d)));mineUV(blocks281,'Oak');Workshop.add(new T.Mesh(blocks281,timber));
+
 const pilot=houseLamp.clone(true);pilot.position.set(0,.1875,0);pilot.rotation.y=.56;first.add(pilot);
 const lampReach=()=>Math.hypot(x-first.position.x,z-first.position.z);
 // Continue the sleeve beyond the original cropped forearm during the strike.
@@ -862,7 +896,7 @@ function story(dt,t){
  if(engine)rotor.rotation.x+=dt*6.8;
  finishes.get('Dinamo_Teal').emissiveIntensity=engine?1.8:0;
  finishes.get('Dinamo_Teal').color.setHex(engine?0x36b1ab:0x203133);
- finishes.get('Scavo_Amber').emissiveIntensity=ignition>2.9?1:0;
+ glow281.visible=ignition>2.9;parts281.visible=step===0;
  if(dialRunning&&down&&x>13.45){dialTime+=dt;dialValue=14+Math.floor(dialTime/1.15)%7}
  const digit=engine?17:dialRunning?dialValue:0;
  if(lastDigit!==digit){
@@ -1200,7 +1234,7 @@ function update(dt){
    if(ignition<0&&lampReach()<2.34)prompt('Accendi la lanterna con il fiammifero',lightMatch)
   }
   else if(h===-12&&Math.abs(x)>3.15)sideAction();
-  else if(h===-12&&step===0&&Math.hypot(x+2,z+5.7)<2.35)prompt('Prendi la leva e le staffe',()=>step=1);
+  else if(h===-12&&step===0&&Math.hypot(x+2,z+5.7)<2.35)prompt('Prendi rotaia, leva e staffe',()=>step=1);
   else if(h===-12&&step===1&&Math.hypot(x,z+6)<2.6)prompt('Ripara la leva',()=>step=2);
   else if(h===-12&&step===2&&Math.hypot(x+.67,z+8.2)<2)prompt('Ripara la rotaia',()=>{step=3;fitting=0});
   else if(h===-12&&step===3&&z> -5&&Math.hypot(x,z+4.4)<1.63&&!delivered)prompt(open?'Sali e parti':'Apri lo sportello',()=>{if(open){yaw=0;pitch=-.09;enter('cart',66)}else open=true});
@@ -1447,6 +1481,10 @@ function annexFrame(dt,t){
  cartLamp.position.set(x,-10.07,z);cartLamp.color.setHex(0xffcc92);cartLamp.intensity=8;
  ghosts.forEach((g,i)=>{g.position.y=.044*Math.sin(t*1.7+i);g.children[0].material.opacity=.21+.055*Math.sin(t*2+i)});
  scene.fog.color.setHex(0x171d24);scene.fog.density=.066
+}
+if(['banco','puntelli'].includes(new URLSearchParams(location.search).get('prova'))){
+ const workbench=new URLSearchParams(location.search).get('prova')==='banco';ignition=30;activated=lightReady=true;Lift.position.y=h=-12;
+ x=workbench?-1.26:-5.54;z=workbench?-4.42:-8.81;yaw=workbench?.53:-.91;pitch=workbench?-.44:.085
 }
 if(new URLSearchParams(location.search).get('prova')==='archivio'){
  ignition=30;activated=lightReady=true;Lift.position.y=-12;door280(true)
