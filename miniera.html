@@ -299,13 +299,15 @@ const bay=new T.Group();scene.add(bay);bay.position.y=-21;
 let loaded=false,seated=false,open=false,pick=false,charge=false,ore=0,strikes=0,swing=0,collapse=-1,blast=-1,cleared=false,delivered=false,doorT=0;
 const smooth=T.MathUtils.smoothstep,lerp=T.MathUtils.lerp;
 // V275. World metres along -Z. Gameplay coordinates at both stations stay unchanged.
-const EXTRA=160, RUN=66+EXTRA, END=6+RUN;
+const EXTRA=352, RUN=66+EXTRA, END=6+RUN;
 const clamp=T.MathUtils.clamp;
 const oldX=u=>4.4*Math.sin(Math.PI*u)**2;
 const oldY=u=>-12-9*u*u*(3-2*u);
 const calmRide=new URLSearchParams(location.search).get('corsa')==='dolce';
 // The same vertical profile drives rails, sleepers, cavern, brackets and car.
-const hills=calmRide?[[13,-12],[35,-7],[69,-20],[97,-12],[135,-28],[166,-17],[191,-26],[214,-21],[226,-21]]:[[13,-12],[35,-4],[69,-24],[96,-10],[133,-32],[159,-18],[181,-29],[200,-20],[214,-24],[226,-21]];
+const hills=calmRide?
+[[13,-12],[42,-6],[81,-21],[116,-13],[157,-29],[199,-16],[242,-31],[285,-18],[326,-31],[362,-18],[397,-25],[418,-21]]:
+[[13,-12],[47,2],[96,-36],[127,-14],[184,-62],[225,-32],[254,-51],[289,-27],[332,-59],[365,-35],[388,-45],[418,-21]];
 function height(s){
  if(s<=13)return -12;
  for(let i=1;i<hills.length;i++){
@@ -315,8 +317,8 @@ function height(s){
  return -21
 }
 function lateral(s){
- const u=clamp((s-13)/213,0,1);
- return Math.sin(Math.PI*u)**2*(8*Math.sin(4*Math.PI*u)+3*Math.sin(6*Math.PI*u))
+ const u=clamp((s-13)/405,0,1);
+ return Math.sin(Math.PI*u)**2*((calmRide?9:15)*Math.sin(7*Math.PI*u)+4*Math.sin(12*Math.PI*u))
 }
 function path(s){
  const dx=(lateral(s+.4)-lateral(s-.4))/.8,dy=(height(s+.4)-height(s-.4))/.8;
@@ -355,7 +357,7 @@ function morph(src,shift,start,end){
     const radius=3.55+.24*Math.sin(k*1.6+60*.85)+.21*Math.cos(60*.36+k*.73)+.14*Math.sin(k*9+240);
     if(k>=0&&k<=16&&Math.hypot(X,(Y+.56)/1.61)>2.98){X=radius*Math.cos(k*Math.PI/16);Y=radius*1.61*Math.sin(k*Math.PI/16)-.56}
    }
-   p.setXYZ(i,X+lateral(s),Y+height(s),-s)
+   const grade=Math.abs(height(s+.5)-height(s-.5));Y+=smooth(Y,2.1,3.35)*grade*grade*.89;p.setXYZ(i,X+lateral(s),Y+height(s),-s)
   }
   if(geo.attributes.normal)geo.computeVertexNormals();
   geo.computeBoundingSphere();geo.computeBoundingBox()
@@ -384,7 +386,7 @@ function timetable(reverse){
  for(let i=1;i<rows.length;i++){
   const p=rows[i-1],r=rows[i],ds=Math.abs(r.length-p.length);
   const energy=p.v*p.v+2*9.81*(p.y-r.y)-ds*(.58+.009*p.v*p.v);
-  r.v=Math.min(calmRide?10:17,Math.sqrt(Math.max(energy,Math.min((calmRide?4.5:5.8)**2,p.v*p.v+4*ds))))
+  r.v=Math.min(calmRide?10:21,Math.sqrt(Math.max(energy,Math.min((calmRide?4.5:6.7)**2,p.v*p.v+4*ds))))
  }
  // Limit vertical acceleration in the troughs, then brake ahead of them.
  for(let i=1;i<rows.length-1;i++){
@@ -426,7 +428,7 @@ function seatView(){
  eye.set(x,h+1.64,z-offset()).lerp(seat,phase);
  if(!xr){
   camera.position.copy(eye);
-  camera.rotation.set(pitch+phase*incline*Math.cos(yaw-car.rotation.y),yaw,0,'YXZ');return
+  camera.rotation.set(pitch+phase*incline*(calmRide?1:.74)*Math.cos(yaw-car.rotation.y),yaw,0,'YXZ');return
  }
  if(phase===0)anchored=false;
  if(phase>0&&!anchored){neutral.copy(tracked);neutralYaw=headAngle;anchored=true}
@@ -798,7 +800,7 @@ const dialCtx=dial.material.map.image.getContext('2d');
 const badge=sign(Minatore,-16.935,.715,-(bend(17)-.424),Math.PI/2,.22,'17','');
 let found=false,engine=false,dialRunning=false,dialTime=0,dialValue=0,lastDigit=-1,notice='',reading=0;
 function tell(line,seconds=4){notice=line;reading=seconds}
-function sideAction(){
+function sideAction(){if(Math.abs(x-7.6)<1.42){prompt('Entra nelle gallerie di servizio',()=>door280(true));return}
  if(x< -14.65){
   if(!found)prompt('Esamina il minatore',()=>{found=true;badge.visible=false;knock(465,.22);tell('La piastrina reca il numero 17. Sul retro, una saetta.',6)});
   else prompt('Leggi il registro di turno',()=>tell('«1891. Lo straniero ha portato la macchina. Era già coperta di ruggine.»',6))
@@ -942,7 +944,7 @@ const druseMat=new T.ShaderMaterial({
   float fleck=texture2D(grain,veinUV*vec2(2.9,.65)+posW.yz*.041).r;
   float inclusion=texture2D(grain,vec2(veinUV.x*5.,veinUV.y*.39)+posW.xz*.08).r;
   float tip=clamp(1.-veinUV.y,0.,1.);
-  float pulse=smoothstep(204.,226.,-posW.z)*(.5+.5*sin(clockOre*3.1+posW.x));
+  float pulse=smoothstep(396.,418.,-posW.z)*(.5+.5*sin(clockOre*3.1+posW.x));
   float luma=.09+.64*nearLight+.21*pulse;
   vec3 c=hue*(.14+tip*tip+.42*rim+fleck*.55)*luma*(.65+.35*abs(N.y));
   float stripe=.5+.5*sin(veinUV.x*182.+fleck*6.+posW.y*3.);
@@ -982,9 +984,9 @@ const druseSites=[],druseMeshes=[];
    druseSites.push({s:t,mat:obj.matrix.clone(),colour:new T.Color(palette[colour]).multiplyScalar(.67+.48*rnd())});
   }
  }
- for(let s=18;s<225;s+=8){
-  const gallery=s>=98&&s<=138;
-  const col=s<46?0:s<74?2:s<98?3:gallery?(s%16===2?1:0):s<172?3:s<196?2:4;
+ for(let s=18;s<END-6;s+=8){
+  const gallery=(s>=58&&s<=90)||(s>=130&&s<=178)||(s>=298&&s<=330);
+  const col=s<46?0:s<74?2:s<98?3:gallery?(s%16===2?1:0):s<224?3:s<282?2:s<378?0:4;
   seam(s,rnd()<.5?1:-1,col,3);
   if(gallery){seam(s+4,-1,1,4);seam(s+4,1,0,3);seam(s,1,col,3,true);seam(s+4,-1,1,3,true)}
  }
@@ -997,7 +999,7 @@ const questOres=[mats.Azur,mats.Honey,mats.Garnet];
 questOres.forEach((m,i)=>m.emissive.setHex([0x325ee5,0xff8e21,0xc41c38][i]));
 let prevDruse=-999;
 function mineralPass(s,t){
- const pulse=(1+Math.sin(3.1*t))*.085*smooth(s,212,230);
+ const pulse=(1+Math.sin(3.1*t))*.085*smooth(s,404,422);
  for(let i=0;i<3;i++)questOres[i].emissiveIntensity=i>=ore?pulse:0;
  const cell=Math.round(s*2);
  if(cell===prevDruse)return;prevDruse=cell;
@@ -1030,7 +1032,7 @@ const mineralAir=(()=>{
   quad(p.clone().addScaledVector(axis,.52),q,c,slot?-1.46:-2.61,k*.31,slot);
  }
  for(let i=1;i<druseSites.length;i+=3){
-  const a=druseSites[i],s=a.s,rich=s>96&&s<139;
+  const a=druseSites[i],s=a.s,rich=(s>56&&s<92)||(s>128&&s<181)||(s>296&&s<333);
   const p=new T.Vector3().setFromMatrixPosition(a.mat),c=a.colour.clone();
   c.multiplyScalar(1/Math.max(c.r,c.g,c.b));
   const q=new T.Vector3(lateral(s)-.28*(p.x-lateral(s)),height(s)+1.08+.44*Math.sin(i),-s+.74*Math.cos(i));
@@ -1152,7 +1154,7 @@ scene.add(camera);
 function setLabel(el,value){if(el.textContent!==value)el.textContent=value}
 function prompt(label,cb){action=cb;setLabel(use,label+(mobile?'':' · E'))}
 function enter(kind,to){ride={kind,to,t:0,x,z,h,cart};keys.clear();sx=sy=0}
-function walk(X,Z){
+function walk(X,Z){if(inside)return annexWalk(X,Z);if(h===-12&&Math.abs(X-7.6)<1&&Z< -6.04&&X>3)return false;
  if(cart===66)return Math.abs(X)<2.01&&Z< -68.74&&Z> -75.71&&!(Math.abs(X)<1.12&&Z< -70.47&&Z> -74.19)&&!(X< -1.67&&Math.abs(Z+70)<.68);
 
  if(h===-12&&lightReady){
@@ -1192,7 +1194,7 @@ function update(dt){
   if(swing>0||blast>=0&&blast<3.4||ignition>=0&&ignition<3.42)v=0;
   const X=x+(s*Math.cos(directionXR())-f*Math.sin(directionXR()))*v,Z=z-(f*Math.cos(directionXR())+s*Math.sin(directionXR()))*v;
   if(walk(X,z))x=X;if(walk(x,Z))z=Z;
-  if(cart===66)stationPrompt();
+  if(inside)annexAction();else if(cart===66)stationPrompt();
   else if(Math.abs(z)<1.1)prompt(h===0?'Scendi al piano −1':'Risali al ponte',()=>enter('lift',h===0?-12:0));
   else if(h===-12&&!lightReady){
    if(ignition<0&&lampReach()<2.34)prompt('Accendi la lanterna con il fiammifero',lightMatch)
@@ -1208,9 +1210,9 @@ function update(dt){
  if(use.hidden===!!action)use.hidden=!action;
  msg.hidden=aboard||!!action||(!ride&&h===0&&z<12);
  setLabel(msg,ride?(aboard?'Galleria XVII':'Montacarichi in movimento'):h===0?(mobile?'Usa il joystick e trascina per guardarti intorno':'WASD o frecce · Trascina per guardarti intorno') :cart===66?(!pick?'Prendi il piccone alla banchina':blast>=0&&blast<3.4?'Al riparo!':cleared?'Passaggio libero · torna allo sportello':ore<3?'Vai alla parete · '+names[ore]:!loaded?'Deposita i minerali accanto al carrello':!charge?'Recupera il candelotto al banco':'Raggiungi il crollo dietro il carrello'):delivered?'Carico consegnato · torna al montacarichi':['Cerca i ricambi sul banco a sinistra','Porta la leva al carrello','Raggiungi il tratto di binario interrotto','Raggiungi lo sportello posteriore'][step]);
- station(dt,tick.value);story(dt,tick.value);seatView();
+ if(inside)annexFrame(dt,tick.value);else{station(dt,tick.value);story(dt,tick.value)}seatView();
 }
-dl.addAnimation('mine',(t,dt)=>{tick.value=t*.001;update(dt);if(!paused)drip(dt,x,h,z-offset());if(cart<17)effects(t*.001);else{FX.visible=false;groups.Gate.visible=backGate.visible=groups.Weight.visible=cable.visible=drive.visible=false;for(const line of ropes)line.visible=false}});
+dl.addAnimation('mine',(t,dt)=>{tick.value=t*.001;update(dt);if(inside)return;if(!paused)drip(dt,x,h,z-offset());if(cart<17)effects(t*.001);else{FX.visible=false;groups.Gate.visible=backGate.visible=groups.Weight.visible=cable.visible=drive.visible=false;for(const line of ropes)line.visible=false}});
 document.addEventListener('visibilitychange',()=>{last=total=frames=0});
 // Mine-specific DevLAN frame budget. Ignore first-frame uploads and long pauses.
 let budgetTime=0,count=0,stable=0,scale=1;
@@ -1306,6 +1308,151 @@ if(new URLSearchParams(location.search).get('prova')==='officina'){h=-12;Lift.po
 if(new URLSearchParams(location.search).get('prova')==='carrello'){
  h=-12;Lift.position.y=-12;x=0;z=-4.35;step=3;open=true
 }
+// V280. The service door opens into the old shift galleries.
+const annex=new T.Group();annex.position.set(0,-12,-30);annex.visible=false;
+const grid=['#######','#..#..#','#.#.#.#','#.....#','#.#.#.#','#.....#','###.###'];
+const passages=(i,j)=>grid[j]?.[i]==='.';
+let inside=false,clues=0,annexReady=false;
+const ghosts=[],oldMine=new T.Group();
+for(const o of [...scene.children])if(!o.isLight&&o!==base&&o!==camera)oldMine.add(o);
+scene.add(oldMine,annex);
+const doorSign=sign(Dinamo,7.6,1.85,-6.26,0,1.36,'ARCHIVIO   ·   XVII','Porta di servizio');
+part(Dinamo,new T.BoxGeometry(1.38,2.14,.12),timber,7.6,1.08,-6.39);
+for(const d of [-1,1])part(Dinamo,new T.BoxGeometry(.115,2.25,.18),steel,7.6+d*.72,1.12,-6.37);
+part(Dinamo,new T.SphereGeometry(.067,10,7),gold,8.06,1.06,-6.23);
+function annexWalk(X,Z){
+ const A=Z+30;
+ for(const u of [-.26,.26])for(const v of [-.26,.26]){
+  if(X+u<-.82&&X+u>-1.46&&Math.abs(A+v+3)<.54)return false;
+  if(!passages(Math.round((X+u)/3)+3,Math.round((A+v)/3)+6))return false;
+  if([-6,6].some(a=>Math.abs(X+u-a)<1.25&&A+v< -15.68))return false;
+  if(Math.abs(X+u)<1.13&&Math.abs(A+v+9)<.44)return false
+ }
+ return true
+}
+function buildAnnex(){
+ if(annexReady)return;annexReady=true;
+ const bins=new Map(),stoneWall=mats.Block.clone(),floorMat=mats.Pave.clone();
+ stoneWall.color.setHex(0x958477);floorMat.color.setHex(0x998e7c);
+ const cloth=new T.MeshStandardMaterial({color:0xb6ab8e,roughness:.95});
+ const teal=new T.MeshStandardMaterial({color:0x15453f}),redInk=new T.MeshBasicMaterial({color:0xa4442c});
+ function box(m,x,y,z,w,h,d){
+  if(!bins.has(m))bins.set(m,[]);
+  bins.get(m).push(new T.BoxGeometry(w,h,d).translate(x,y,z))
+ }
+ for(let j=1;j<=6;j++)for(let i=1;i<=5;i++)if(passages(i,j)){
+  const a=3*(i-3),b=3*(j-6);
+  box(floorMat,a,-.1,b,3,.2,3);box(timber,a,3.11,b,3,.22,3);
+  for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]])if(!passages(i+u,j+v)){
+   box(stoneWall,a+1.6*u,1.5,b+1.6*v,u?.2:3,3,u?3:.2);
+   for(const H of [.28,2.6])box(timber,a+1.43*u,H,b+1.43*v,u?.13:3,.15,u?3:.13)
+  }
+  for(const d of [-1,1])box(timber,a+d*1.35,1.45,b+1.36,.18,2.9,.18);
+  box(timber,a,2.82,b+1.36,3,.24,.25);
+  if((i+j)%2===0){
+   box(steel,a,2.62,b,.048,.8,.048);box(gold,a,2.32,b,.36,.076,.36);
+   box(newLamp,a,2.16,b,.15,.25,.15);
+   const sp=new T.Sprite(new T.SpriteMaterial({map:halo.map,transparent:true,opacity:.65,depthWrite:false,blending:T.AdditiveBlending}));sp.position.set(a,2.1,b);sp.scale.setScalar(1.4);annex.add(sp)
+  }
+ }
+ function print(a,y,b,angle,w,h,paint){
+  const c=document.createElement('canvas');c.width=1024;c.height=768;
+  const g=c.getContext('2d');g.fillStyle='#ddc18d';g.fillRect(0,0,1024,768);
+  paint(g);
+  for(let n=0;n<36000;n++){g.fillStyle=n%2?'#46240823':'#fff3b222';g.fillRect(rnd(n)*1024,rnd(n+19)*768,2,2)}
+  const vign=g.createRadialGradient(512,384,215,512,384,650);vign.addColorStop(0,'#0000');vign.addColorStop(1,'#32150591');g.fillStyle=vign;g.fillRect(0,0,1024,768);
+  g.strokeStyle='#402618';g.lineWidth=7;g.strokeRect(21,21,982,726);
+  const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
+  part(annex,new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:texture}),a,y,b).rotation.y=angle
+ }
+ function chart(g){
+  g.fillStyle='#432715';g.font='bold 54px Georgia';g.fillText('POZZO XVII   /   LIVELLO −1',69,99);
+  g.strokeStyle='#694735';g.lineWidth=35;
+  for(let i=1;i<=5;i++)for(let j=1;j<=6;j++)if(passages(i,j))for(const [u,v] of [[1,0],[0,1]])if(passages(i+u,j+v)){
+   g.beginPath();g.moveTo(44+95*i,110+89*j);g.lineTo(44+95*(i+u),110+89*(j+v));g.stroke()
+  }
+  for(const [n,i,j,name] of [[1,1,1,'Archivio'],[2,5,1,'Infermeria'],[3,3,3,'Sala turni'],[4,3,6,'Uscita']]){
+   const X=44+i*95,Y=110+j*89;g.fillStyle='#802c18';g.beginPath();g.arc(X,Y,35,0,7);g.fill();
+   g.font='bold 41px Georgia';g.fillStyle='#fff0c2';g.fillText(n,X-12,Y+14);
+   g.fillStyle='#47291e';g.fillText(n+'   '+name,618,125+n*91)
+  }
+  g.font='italic 31px Georgia';g.fillText('Officina  →  Pompe',601,609);g.fillText('←  Frana del n. 17',601,665)
+ }
+ print(1.47,1.54,0,-Math.PI/2,2.28,1.71,chart);
+ print(0,1.56,-13.46,0,2.23,1.67,chart);
+ sign(annex,0,1.67,1.45,Math.PI,2.18,'USCITA','Sala pompe');
+ for(const [a,title,under] of [[-6,'I   ·   ARCHIVIO','Lastre fotografiche'],[6,'II   ·   INFERMERIA','Reparto isolamento'],[0,'III   ·   SALA TURNI','Registro del 1897']])
+  sign(annex,a,2.46,a?-12.8:-6.6,0,2.26,title,under);
+ const plateTexture=new T.TextureLoader().load('./lastra280.png');plateTexture.colorSpace=T.SRGBColorSpace;plateTexture.anisotropy=4;
+ box(timber,-6,1.76,-16.43,2.1,1.59,.115);
+ part(annex,new T.PlaneGeometry(1.95,1.46),new T.MeshBasicMaterial({map:plateTexture}),-6,1.76,-16.36);
+ box(timber,-1.13,.37,-3,.58,.74,1.06);box(steel,-1.13,.75,-3,.62,.06,1.1);box(gold,-.83,.56,-3,.05,.1,.18);
+ for(let i=0;i<3;i++)for(let j=0;j<3;j++){
+  box(timber,-6.76+i*.76,.16+.29*j,-16.07,.74,.276,.71);
+  box(gold,-6.76+i*.76,.16+.29*j,-15.705,.18,.05,.04)
+ }
+ for(let i=0;i<5;i++)box(timber,-6.62+.23*i,1.06,-16.05,.17,.36,.4);
+ box(steel,6,.49,-16.05,2.24,.15,.78);box(cloth,6,.65,-16.05,2.18,.19,.72);box(cloth,5.25,.83,-16,.46,.17,.59);
+ for(const d of [-1,1])box(steel,6+d*1.06,.5,-16,.09,1,.75);
+ box(cloth,6,1.75,-16.45,1.12,1.1,.07);box(redInk,6,1.75,-16.4,.22,.78,.05);box(redInk,6,1.75,-16.39,.78,.22,.05);
+ box(timber,0,.91,-9,2.1,.15,.8);for(const d of [-1,1])box(steel,d*.91,.42,-9,.14,.84,.64);
+ box(cloth,0,1.03,-9,.74,.07,.55);box(timber,0,1.075,-9,.77,.03,.57);
+ for(let i=0;i<7;i++)box(gold,-.75+.25*i,1.08,-8.7,.1,.04,.14);
+ for(const [m,parts] of bins){
+  const g=mergeGeometries(parts);mineUV(g,m===timber?'Oak':m===stoneWall?'Block':'Pave');annex.add(new T.Mesh(g,m))
+ }
+ for(const [a,b] of [[-5,-15.42],[6.88,-15.36],[.8,-9.6]]){
+  const soul=new T.Group(),mist=new T.MeshBasicMaterial({color:0x78cad3,transparent:true,opacity:.26,depthWrite:false,blending:T.AdditiveBlending});
+  part(soul,new T.SphereGeometry(.16,12,10),mist,0,1.68,0).scale.y=1.23;
+  part(soul,new T.CylinderGeometry(.13,.21,.13,12),mist,0,1.83,0);
+  part(soul,new T.LatheGeometry([[.08,.64],[.24,.54],[.19,.15],[.21,-.08],[.14,-.47],[.025,-.79]].reverse().map(v=>new T.Vector2(...v)),14),mist,0,.89,0);
+  for(const d of [-1,1])part(soul,new T.CylinderGeometry(.077,.048,.73,8),mist,.253*d,1.13,0).rotation.z=d*.098;
+  soul.position.set(a,0,b);annex.add(soul);ghosts.push(soul)
+ }
+}
+const newLamp=new T.MeshBasicMaterial({color:0xffc674});
+
+function door280(on){
+ if(on)buildAnnex();
+ inside=on;annex.visible=on;oldMine.visible=!on;
+ x=on?0:7.6;z=on?-30:-5.52;yaw=on?-Math.PI/2:Math.PI;pitch=-.06;
+ h=-12;reading=0;keys.clear();sx=sy=0;
+ if(window.speechSynthesis?.speaking&&voice280)window.speechSynthesis.cancel()
+}
+let voice280=null;
+function listen280(i){
+ clues|=1<<i;
+ const line=['La sposa era alla finestra. Accanto a lei qualcuno ha graffiato il vetro.','Sul velo c’era sangue prima ancora che suonassero le campane.','Contai sette lampade. Sul registro c’è un ottavo turno, senza nome.'][i];
+ tell(line,8);
+ if(window.speechSynthesis&&window.SpeechSynthesisUtterance){
+  if(voice280)window.speechSynthesis.cancel();
+  voice280=new SpeechSynthesisUtterance(line);voice280.lang='it-IT';voice280.rate=.84;voice280.pitch=.76;voice280.volume=.68;window.speechSynthesis.speak(voice280)
+ }
+}
+function annexAction(){
+ const D=(a,b)=>Math.hypot(x-a,z+30-b);
+ if(z> -30.8)prompt('Torna alla sala pompe',()=>door280(false));
+ else if(D(-6,-15)<2.05)prompt('Ascolta il fotografo',()=>listen280(0));
+ else if(D(6,-15)<2.05)prompt('Ascolta l’infermiera',()=>listen280(1));
+ else if(D(0,-9)<2.25)prompt('Ascolta il capoturno',()=>listen280(2));
+ else if(D(0,-12.7)<1.9)prompt('Leggi la mappa',()=>tell('Archivio a ovest, infermeria a est. La porta 4 riporta alle pompe.',6));
+ else if(D(0,-3)<1.4&&clues===7)prompt('Apri il doppio fondo',()=>{clues=15;tell('Lastra VIII · Sul vetro, dietro la sposa, qualcuno ha raschiato via un volto.',10)})
+}
+function annexFrame(dt,t){
+ reading=Math.max(0,reading-dt);
+ const n=(clues&1)+((clues>>1)&1)+((clues>>2)&1);
+ setLabel(zone,'Gallerie di servizio · '+n+'/3 voci');
+ msg.hidden=!!action&&reading<=0&&z< -30.8;
+ setLabel(msg,reading>0?notice:clues===7?'Torna al bivio davanti all’uscita':clues===15?'Lastra VIII recuperata':z> -30.8?'Mappa sulla parete · Vai a sinistra per entrare':'Segui le voci dei tre testimoni');
+ cartLamp.position.set(x,-10.07,z);cartLamp.color.setHex(0xffcc92);cartLamp.intensity=8;
+ ghosts.forEach((g,i)=>{g.position.y=.044*Math.sin(t*1.7+i);g.children[0].material.opacity=.21+.055*Math.sin(t*2+i)});
+ scene.fog.color.setHex(0x171d24);scene.fog.density=.066
+}
+if(new URLSearchParams(location.search).get('prova')==='archivio'){
+ ignition=30;activated=lightReady=true;Lift.position.y=-12;door280(true)
+}
+
+
 let last=0,frames=0,total=0;
 let showVR=false,heldStats=false,vrLabel='',lastXR=0,vrN=0,over=0,limit=72;
 const histogram=new Uint32Array(501);
