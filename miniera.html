@@ -44,6 +44,7 @@ body:has(#use[hidden]) #msg{top:auto;bottom:max(22px,env(safe-area-inset-bottom)
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
 import * as T from 'three';
+import {installMine303} from './miniera303.mjs';
 import {layMasonry,trackTimber,clearBenchLamp,seepage} from './devlan-miniera-officina.mjs?v=275uv2';
 import {closePortal,equipment} from './pompe293.mjs';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -404,6 +405,12 @@ function morph(src,shift,start,end){
     if(k>=0&&k<=16&&Math.hypot(X,(Y+.56)/1.61)>2.98){X=radius*Math.cos(k*Math.PI/16);Y=radius*1.61*Math.sin(k*Math.PI/16)-.56}
    }
    const grade=Math.abs(height(s+.5)-height(s-.5));Y+=smooth(Y,2.1,3.35)*grade*grade*.89;p.setXYZ(i,X+lateral(s),Y+height(s),-s)
+  }
+  if(mesh.name.endsWith('_Steel')) {
+    // Distance from the curved track centreline for the polished rail head.
+    const gauge=new Float32Array(p.count);
+    for(let i=0;i<p.count;i++)gauge[i]=Math.abs(p.getX(i)-lateral(-p.getZ(i)));
+    geo.setAttribute('railGauge',new T.BufferAttribute(gauge,1));
   }
   if(geo.attributes.normal)geo.computeVertexNormals();
   geo.computeBoundingSphere();geo.computeBoundingBox()
@@ -1762,7 +1769,6 @@ for(const [title,fn] of [['Riprendi',()=>togglePause(false)],[window.level294.ta
 const note=document.createElement('small');note.textContent='Aggiorna riavvia la miniera';pauseBox.append(note);
 addEventListener('keydown',e=>{if(document.getElementById('archivio297')?.open)return;if(e.code==='Escape'&&!e.repeat)togglePause(!paused);if(paused&&e.code!=='Escape')e.stopImmediatePropagation()},true);
 
-if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok)xrButton('Entra in VR',async()=>{try{await renderer.xr.setSession(await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','layers']}))}catch{alert('Sessione VR non disponibile')}})}).catch(console.warn);
 let forwardXR=0,sideXR=0,snap=false,pressed=false,previous='',leaving=false;
 const directionXR=()=>renderer.xr.isPresenting?yaw+headAngle:yaw;
 let headAngle=0;
@@ -1806,7 +1812,6 @@ function xrInput(dt){quality.update(dt);
  if(trigger&&!pressed)activate();pressed=trigger;
 }
 
-if(new URLSearchParams(location.search).has('quest')&&navigator.xr&&!renderer.xr.isPresenting)navigator.xr.isSessionSupported('immersive-vr').then(ok=>ok&&navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor','layers']}).then(s=>renderer.xr.setSession(s))).catch(console.warn);
 // Isolated ride preview without inventory or save changes.
 if(new URLSearchParams(location.search).get('prova')==='energia'){
  ignition=30;activated=lightReady=found=true;badge.visible=false;Lift.position.y=h=-12;x=13.86;z=-5.52;yaw=-Math.PI/2;pitch=-.29
@@ -2449,6 +2454,7 @@ function openBag297(){
 xrButton('Zaino [I]',openBag297);
 addEventListener('keydown',e=>{if(e.code==='KeyI'&&!e.repeat){e.stopImmediatePropagation();openBag297()}else if(bag297.sheet.open)e.stopImmediatePropagation()},true);
 
+const update303=installMine303({groups,mats,cliffColor,haze,tick,sites,lampCentres,sections,hemi,sun,scene,renderer,mobile});
 renderer.setOpaqueSort(order298);
 // Prime the actual materials on the default framebuffer. A render target can use
 // a different shader variant (output colour space), so clip draws to one pixel.
@@ -2500,6 +2506,9 @@ async function prepareMineTransitions(){
  window.level294.stage(99)
 }
 try{await prepareMineTransitions()}catch(error){console.warn('Preparazione miniera saltata',error)}
+// Wait for the counters, inventory and XR handlers before requesting the session.
+if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok)xrButton('Entra in VR',async()=>{try{await renderer.xr.setSession(await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','layers']}))}catch{alert('Sessione VR non disponibile')}})}).catch(console.warn);
+if(new URLSearchParams(location.search).has('quest')&&navigator.xr&&!renderer.xr.isPresenting)navigator.xr.isSessionSupported('immersive-vr').then(ok=>ok&&navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor','layers']}).then(s=>renderer.xr.setSession(s))).catch(console.warn);
 renderer.setAnimationLoop((t,frame)=>{if(document.hidden&&!renderer.xr.isPresenting){last=t;return}
  if(document.hidden&&!frame)return;
  if(frame){
@@ -2512,5 +2521,5 @@ renderer.setAnimationLoop((t,frame)=>{if(document.hidden&&!renderer.xr.isPresent
   }
   lastXR=t
  }
-let dt=last?(t-last)/1000:0;last=t;mineBudget(dt);dl.animate(['mine'],t,Math.min(dt,.06));drawMillLamps();draw302();renderer.render(scene,camera);window.level294.ready();total+=dt;frames++;if(total>.9){const i=renderer.info.render;stats.textContent=Math.round(frames/total)+' FPS · '+Math.round(scale*100)+'% · '+i.calls+' draw · '+i.triangles+' tri';total=frames=0}});
+let dt=last?(t-last)/1000:0;last=t;mineBudget(dt);dl.animate(['mine'],t,Math.min(dt,.06));update303(camera,h,6+cart+offset(),inside||h===-12&&Math.abs(x)>5.6);drawMillLamps();draw302();renderer.render(scene,camera);window.level294.ready();total+=dt;frames++;if(total>.9){const i=renderer.info.render;stats.textContent=Math.round(frames/total)+' FPS · '+Math.round(scale*100)+'% · '+i.calls+' draw · '+i.triangles+' tri';total=frames=0}});
 </script></html>
