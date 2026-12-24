@@ -1,4 +1,4 @@
-<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII V302 · La Villa di Sangue</title>
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII V303 · La Villa di Sangue</title>
 <script>(function transfer(){
  const url=new URL(location.href),target=url.searchParams.get('passaggio');
  let busy=false,cover,timer;
@@ -26,7 +26,7 @@
    busy=true;show(mine,true);
    const q=new URLSearchParams(location.search);
    for(const k of ['prova','refresh','retry'])q.delete(k);
-   q.set('passaggio',kind);q.set('v','302');
+   q.set('passaggio',kind);q.set('v','303');
    setTimeout(()=>{
     renderer.setAnimationLoop(null);
     location.replace((mine?'./miniera.html?':'./?')+q);
@@ -343,7 +343,7 @@ const door=hinge(Door,-.39,1,1.19),lever=hinge(Brake,.595,.989,1.242);
 const bay=new T.Group();scene.add(bay);bay.position.y=-21;
 let loaded=false,seated=false,open=false,pick=false,charge=false,ore=0,strikes=0,swing=0,collapse=-1,blast=-1,cleared=false,delivered=false,doorT=0;
 const smooth=T.MathUtils.smoothstep,lerp=T.MathUtils.lerp;
-// V302. World metres along -Z. Gameplay coordinates at both stations stay unchanged.
+// V303. World metres along -Z. Gameplay coordinates at both stations stay unchanged.
 const EXTRA=352, RUN=66+EXTRA, END=6+RUN;
 const bayStart=EXTRA+48,landingHeight=-9.8;
 const clamp=T.MathUtils.clamp;
@@ -864,7 +864,7 @@ document.addEventListener('visibilitychange',pause287);
 function knock(f=80,d=.22){
  try{audio??=new AudioContext();audio.resume();const a=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime;a.type='triangle';a.frequency.setValueAtTime(f,t);a.frequency.exponentialRampToValueAtTime(28,t+d);gain.gain.setValueAtTime(.16,t);gain.gain.exponentialRampToValueAtTime(.001,t+d);a.connect(gain);gain.connect((mix287?.bus||audio.destination));a.start(t);a.stop(t+d)}catch{}
 }
-// V302 | La seconda corrente. Blender coordinates use the workshop floor as datum.
+// V303 | La seconda corrente. Blender coordinates use the workshop floor as datum.
 window.level294.stage(48);
 const extension=(await new GLTFLoader().loadAsync('./gallerie-275.glb')).scene;
 const rooms={}, finishes=new Map();
@@ -1042,6 +1042,14 @@ if(old289){
  }
  g.setIndex(keep);old289.geometry=g
 }
+const key303=part(Minatore,mergeGeometries([
+ new T.TorusGeometry(.031,.007,6,24).translate(0,.086,0),
+ new T.CylinderGeometry(.009,.009,.157,10).translate(0,-.021,0),
+ ...[.046,.032,-.059].map(y=>new T.CylinderGeometry(.014,.014,.009,12).translate(0,y,0)),
+ ...[-.073,-.096].map(y=>new T.BoxGeometry(.036,.012,.015).translate(.017,y,0)),
+ new T.BoxGeometry(.017,.03,.015).translate(.012,-.084,0)
+]),new T.MeshStandardMaterial({color:0xffbf55,metalness:.48,roughness:.36,emissive:0x603408}),-16.809,.748,-9.173);
+key303.rotation.set(0,Math.PI/2,.27,'YXZ');
 const badge=new T.Group();Minatore.add(badge);badge.position.set(-16.842,.734,-9.314);badge.rotation.y=Math.PI/2;
 const face289=document.createElement('canvas');face289.width=face289.height=512;
 {
@@ -1180,7 +1188,14 @@ function update283(dt,t){
 
 function sideAction(){if(Math.abs(x-7.6)<1.42){prompt('Apri la porta dell’Archivio',open289);return}
  if(x< -14.65){
-  if(!found)prompt('Prendi la medaglietta 17',()=>{found=true;yellowTime=0;badge.visible=false;mix287?.steel(612,.08);mix287?.ghost();const line='Ci hanno imprigionato qua sotto… Era… era il Senza Volto. Cerca chi ci ha ucciso.';tell(line,9);if(window.speechSynthesis&&window.SpeechSynthesisUtterance){speechSynthesis.cancel();voice280=new SpeechSynthesisUtterance(line);voice280.lang='it-IT';voice280.pitch=.64;voice280.rate=.84;speechSynthesis.speak(voice280)}});
+  if(key303.visible)prompt('Prendi la chiave della cripta',()=>{
+    if(!key303.visible)return;
+    prior297.key=true;key303.visible=false;
+    try{if(prior297.p)sessionStorage.setItem('villa294',JSON.stringify(prior297));
+        else sessionStorage.setItem('minerKey303','1')}catch{}
+    tell('Chiave della cripta nello zaino',2)
+  });
+  else if(!found)prompt('Prendi la medaglietta 17',()=>{found=true;yellowTime=0;badge.visible=false;mix287?.steel(612,.08);mix287?.ghost();const line='Ci hanno imprigionato qua sotto… Era… era il Senza Volto. Cerca chi ci ha ucciso.';tell(line,9);if(window.speechSynthesis&&window.SpeechSynthesisUtterance){speechSynthesis.cancel();voice280=new SpeechSynthesisUtterance(line);voice280.lang='it-IT';voice280.pitch=.64;voice280.rate=.84;speechSynthesis.speak(voice280)}});
   else prompt('Consulta il registro · 17',read284)
  }else if(x>13.45){
   if(engine||insert283>=0)return;else if(spent283)prompt('Leggi la matricola',()=>tell('Revisione 2089. Lo stesso marchio del cronometro del viaggiatore.',7));
@@ -1723,7 +1738,7 @@ function back(){window.level294.go(renderer,false,window.level294.target==='solo
 let paused=false,menuHeld=false,xHeld=false;
 const pauseBox=document.createElement('div');
 pauseBox.style='position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#070504bb;color:#ffe7bd;z-index:110;font:22px Georgia';
-pauseBox.innerHTML='<small>MINIERA XVII · V302</small><strong>Partita in pausa</strong>';
+pauseBox.innerHTML='<small>MINIERA XVII · V303</small><strong>Partita in pausa</strong>';
 document.body.append(pauseBox);pauseBox.append(soundLabel287,scoreLabel291);
 function togglePause(value){
  paused=value;pause287();keys.clear();sx=sy=0;finger=null;previous='';
@@ -1734,7 +1749,7 @@ function leaveMine(destination){
  if(leaving)return;
  leaving=true;
  const go=()=>{if(destination==='home'){back();return}
- const u=new URL(location.href);u.searchParams.set('v','302');u.searchParams.set('refresh',Date.now());location.replace(u.href)};
+ const u=new URL(location.href);u.searchParams.set('v','303');u.searchParams.set('refresh',Date.now());location.replace(u.href)};
  const session=renderer.xr.getSession();
  if(session)session.end().then(go).catch(()=>leaving=false);else go()
 }
@@ -2359,7 +2374,11 @@ function finishVR(){
 }
 window.level294.stage(96);
 import {journal,record} from './journal299.mjs';
-let prior297={};try{prior297=JSON.parse(sessionStorage.getItem('villa294')||'{}')||{}}catch{}
+let prior297={};try{
+ if(window.level294.target==='solo')prior297=JSON.parse(sessionStorage.getItem('villa294')||'{}')||{};
+ if(!prior297.p&&sessionStorage.getItem('minerKey303'))prior297.key=true
+ }catch{}
+key303.visible=!prior297.key&&!prior297.unlocked;
 function mineItems302(){
  const items=['lanterna','tenaglie','fiammiferi','lente','pala','innaffiatoio','straccio'].filter(k=>prior297.caretaker?.[k]);
  if(prior297.key)items.push('Chiave della cripta');
