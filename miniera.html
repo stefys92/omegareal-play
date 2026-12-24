@@ -1,4 +1,4 @@
-<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII V303 · La Villa di Sangue</title>
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII V304 · La Villa di Sangue</title>
 <script>(function transfer(){
  const url=new URL(location.href),target=url.searchParams.get('passaggio');
  let busy=false,cover,timer;
@@ -26,7 +26,7 @@
    busy=true;show(mine,true);
    const q=new URLSearchParams(location.search);
    for(const k of ['prova','refresh','retry'])q.delete(k);
-   q.set('passaggio',kind);q.set('v','303');
+   q.set('passaggio',kind);q.set('v','304');
    setTimeout(()=>{
     renderer.setAnimationLoop(null);
     location.replace((mine?'./miniera.html?':'./?')+q);
@@ -343,7 +343,7 @@ const door=hinge(Door,-.39,1,1.19),lever=hinge(Brake,.595,.989,1.242);
 const bay=new T.Group();scene.add(bay);bay.position.y=-21;
 let loaded=false,seated=false,open=false,pick=false,charge=false,ore=0,strikes=0,swing=0,collapse=-1,blast=-1,cleared=false,delivered=false,doorT=0;
 const smooth=T.MathUtils.smoothstep,lerp=T.MathUtils.lerp;
-// V303. World metres along -Z. Gameplay coordinates at both stations stay unchanged.
+// V304. World metres along -Z. Gameplay coordinates at both stations stay unchanged.
 const EXTRA=352, RUN=66+EXTRA, END=6+RUN;
 const bayStart=EXTRA+48,landingHeight=-9.8;
 const clamp=T.MathUtils.clamp;
@@ -864,7 +864,7 @@ document.addEventListener('visibilitychange',pause287);
 function knock(f=80,d=.22){
  try{audio??=new AudioContext();audio.resume();const a=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime;a.type='triangle';a.frequency.setValueAtTime(f,t);a.frequency.exponentialRampToValueAtTime(28,t+d);gain.gain.setValueAtTime(.16,t);gain.gain.exponentialRampToValueAtTime(.001,t+d);a.connect(gain);gain.connect((mix287?.bus||audio.destination));a.start(t);a.stop(t+d)}catch{}
 }
-// V303 | La seconda corrente. Blender coordinates use the workshop floor as datum.
+// V304 | La seconda corrente. Blender coordinates use the workshop floor as datum.
 window.level294.stage(48);
 const extension=(await new GLTFLoader().loadAsync('./gallerie-275.glb')).scene;
 const rooms={}, finishes=new Map();
@@ -1647,6 +1647,8 @@ scene.add(camera);
 function setLabel(el,value){if(el.textContent!==value)el.textContent=value}
 function prompt(label,cb){action=cb;setLabel(use,label+(mobile?'':' · E'))}
 function enter(kind,to){unlock287();ride={kind,to,t:0,x,z,h,cart};keys.clear();sx=sy=0}
+function inCabin304(X,Z){return Math.abs(X)<1.07&&Math.abs(Z)<1.12}
+function liftReady304(){return !inside&&!ride&&!paused&&!leaving&&(h===0||h===-12)&&inCabin304(x,z)}
 function walk(X,Z){if(inside)return annexWalk(X,Z);if(h===-12&&Math.abs(X-7.6)<1&&Z< -6.04&&X>3)return false;
  if(cart===66)return Math.abs(X)<2.01&&Z< -68.74&&Z> -75.71&&!(Math.abs(X)<1.12&&Z< -70.47&&Z> -74.19)&&!(X< -1.67&&Math.abs(Z+70)<.68);
 
@@ -1658,7 +1660,7 @@ function walk(X,Z){if(inside)return annexWalk(X,Z);if(h===-12&&Math.abs(X-7.6)<1
  if(h===-12&&!lightReady&&Z< -4.06)return false;
 
  if(h===-12&&Math.abs(X)>2.02&&Z> -3.72&&Z< -1.85)return false;
- if(Math.abs(X)<1.07&&Math.abs(Z)<1.12)return true;
+ if(inCabin304(X,Z))return true;
  if(h===0)return Z>=1&&Z<16.2&&Math.abs(X)<1.07;
  return Z<=-1&&Z>=-11.8&&Math.abs(X)<(Z> -1.85?1.07:3.37)&&!(Math.abs(Z+6)<1.39&&Math.abs(X)<1.05)&&!(X< -1.35&&Z< -4.08&&Z> -7.52)&&!(X>1.45&&Z< -6.9&&Z> -10.9)&&!(Math.abs(Math.abs(X)-2.76)<.39&&Math.abs(Z+4-Math.round((Z+4)/3)*3)<.4)
 }
@@ -1689,7 +1691,7 @@ function update(dt){
   const X=x+(s*Math.cos(directionXR())-f*Math.sin(directionXR()))*v,Z=z-(f*Math.cos(directionXR())+s*Math.sin(directionXR()))*v;
   if(walk(X,z))x=X;if(walk(x,Z))z=Z;
   if(inside)annexAction();else if(cart===66)stationPrompt();
-  else if(Math.abs(z)<1.1)prompt(h===0?'Scendi al piano −1':'Risali al ponte',()=>enter('lift',h===0?-12:0));
+  else if(liftReady304())prompt(h===0?'Scendi al piano −1':'Risali al ponte',()=>enter('lift',h===0?-12:0));
   else if(h===-12&&!lightReady){
    if(ignition<0&&lampReach()<2.34)prompt('Accendi la lanterna con il fiammifero',lightMatch)
   }
@@ -1738,7 +1740,7 @@ function back(){window.level294.go(renderer,false,window.level294.target==='solo
 let paused=false,menuHeld=false,xHeld=false;
 const pauseBox=document.createElement('div');
 pauseBox.style='position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#070504bb;color:#ffe7bd;z-index:110;font:22px Georgia';
-pauseBox.innerHTML='<small>MINIERA XVII · V303</small><strong>Partita in pausa</strong>';
+pauseBox.innerHTML='<small>MINIERA XVII · V304</small><strong>Partita in pausa</strong>';
 document.body.append(pauseBox);pauseBox.append(soundLabel287,scoreLabel291);
 function togglePause(value){
  paused=value;pause287();keys.clear();sx=sy=0;finger=null;previous='';
@@ -1749,7 +1751,7 @@ function leaveMine(destination){
  if(leaving)return;
  leaving=true;
  const go=()=>{if(destination==='home'){back();return}
- const u=new URL(location.href);u.searchParams.set('v','303');u.searchParams.set('refresh',Date.now());location.replace(u.href)};
+ const u=new URL(location.href);u.searchParams.set('v','304');u.searchParams.set('refresh',Date.now());location.replace(u.href)};
  const session=renderer.xr.getSession();
  if(session)session.end().then(go).catch(()=>leaving=false);else go()
 }
@@ -1957,12 +1959,19 @@ function wardBuild285(box,stoneWall){const first288=annex.children.length;
 }
 
 let tap286;
-view.addEventListener('pointerdown',e=>{tap286=[e.pointerId,e.clientX,e.clientY]});
+view.addEventListener('pointerdown',e=>{tap286=e.isPrimary&&e.button===0?[e.pointerId,e.clientX,e.clientY]:null});
+view.addEventListener('pointercancel',()=>tap286=null);
+view.addEventListener('pointermove',e=>{if(tap286&&tap286[0]===e.pointerId&&Math.hypot(tap286[1]-e.clientX,tap286[2]-e.clientY)>9)tap286=null});
 view.addEventListener('pointerup',e=>{
  const a=tap286;tap286=null;
- if(!a||a[0]!==e.pointerId||Math.hypot(a[1]-e.clientX,a[2]-e.clientY)>9||!ward.ready||ward.age>=0||ward.hit>0)return;
+ if(!a||a[0]!==e.pointerId||Math.hypot(a[1]-e.clientX,a[2]-e.clientY)>9||paused||ride||(!liftReady304()&&(!ward.ready||ward.age>=0||ward.hit>0)))return;
  const b=view.getBoundingClientRect(),ray=new T.Raycaster();
  ray.setFromCamera({x:2*(e.clientX-b.left)/b.width-1,y:1-2*(e.clientY-b.top)/b.height},camera);
+ if(liftReady304()){
+   const bounds=new T.Box3().setFromObject(control).expandByScalar(.11);
+   if(ray.ray.intersectsBox(bounds))activate();
+   return
+ }
  const hit=ray.intersectObjects(ward.plates,false)[0];
  if(hit)wardUse285(hit.object.userData.note)
 });
