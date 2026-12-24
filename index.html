@@ -25,7 +25,7 @@
    busy=true;show(mine,true);
    const q=new URLSearchParams(location.search);
    for(const k of ['prova','refresh','retry'])q.delete(k);
-   q.set('passaggio',kind);q.set('v','299');
+   q.set('passaggio',kind);q.set('v','300');
    setTimeout(()=>{
     renderer.setAnimationLoop(null);
     location.replace((mine?'./miniera.html?':'./?')+q);
@@ -73,9 +73,9 @@ body.mobile-ui #inventory-close{right:8px!important;top:-44px!important;width:44
 @keyframes flow246{to{background-position:0 0}}
 @media(max-height:500px){#villa-boot{padding-block:4px}#villa-boot .boot-panel{padding-block:4px}#villa-boot h1{margin:4px auto;font-size:24px}#villa-boot h2{margin-bottom:3px;font-size:16px}#villa-boot .boot-clockwork{width:clamp(145px,36vh,200px);margin:3px auto 0}#villa-boot-pct{font-size:20px;margin:1px auto 3px}#villa-boot .boot-track{margin:7px auto 10px}#villa-boot button{margin-top:4px;min-height:36px}}
 @media(prefers-reduced-motion:reduce){#villa-boot .clock-wheel,#villa-boot-bar:before{animation:none}}
-</style><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#160f10"><link rel="icon" href="./icon192.png"></head><body><section id="villa-boot" aria-label="Caricamento del gioco"><div class="boot-panel"><div class="chapter">CAPITOLO IV · V299</div><h1>LA VILLA DI SANGUE</h1><h2>Il cimitero perduto</h2><div class="boot-clockwork" aria-hidden="true"><div class="clock-gear"><img class="clock-wheel" data-teeth="24" src="./assets/menu/clock-24-v252.webp" alt="" width="300" height="300" loading="eager" decoding="async"></div><div class="clock-gear"><img class="clock-wheel" data-teeth="16" src="./assets/menu/clock-16-v252.webp" alt="" width="300" height="300" loading="eager" decoding="async"></div><div class="clock-gear"><img class="clock-wheel" data-teeth="10" src="./assets/menu/clock-10-v252.webp" alt="" width="300" height="300" loading="eager" decoding="async"></div></div><div id="villa-boot-pct">0%</div><div class="boot-track" aria-labelledby="villa-boot-status" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="villa-boot-bar"></div></div><div id="villa-boot-status" aria-live="polite">Caricamento dei moduli</div><button id="villa-boot-audio" type="button">♪ Attiva musica</button><button id="villa-boot-vr" type="button" hidden>Entra nel visore VR</button><button id="villa-boot-retry" type="button" hidden>Riprova</button></div></section><audio id="villa-menu-track" src="./musica/il-richiamo-della-notte.mp3" loop preload="auto" playsinline></audio><script>(()=>{const a=document.getElementById('villa-menu-track'),b=document.getElementById('villa-boot-audio'),retry=document.getElementById('villa-boot-retry');let s={music:.82,musicOff:false};try{Object.assign(s,JSON.parse(localStorage.getItem('villa4-settings')||'{}'));}catch{}function unlock(){if(window.__villaBootAudioOwned||s.musicOff)return;window.__villaMenuAudioUnlocked=true;a.volume=Math.max(0,Math.min(1,Number(s.music)||0))*.75;a.play().then(()=>{b.hidden=true;}).catch(()=>{b.hidden=false;});}b.addEventListener('click',unlock);document.addEventListener('pointerdown',unlock,{capture:true});retry.addEventListener('click',()=>{const u=new URL(location.href);u.searchParams.set('retry',Date.now());location.replace(u.href);});function fail(e){const boot=document.getElementById('villa-boot');if(!boot.hidden){boot.dataset.failed='true';document.getElementById('villa-boot-status').textContent='Avvio interrotto: '+(e?.message||e?.reason?.message||e?.reason||'errore di caricamento');retry.hidden=false;}}window.addEventListener('error',e=>{if(e instanceof ErrorEvent||e.target?.tagName==='SCRIPT')fail(e);},true);window.addEventListener('unhandledrejection',fail);})();</script><div id="hud"><b>La Villa di Sangue 4 · V299</b><br><small>WASD / frecce · Maiusc per correre · trascina per guardare<br>Touch: joystick + trascina lo schermo<br>VR: sinistra cammina · destra ruota<br>Seconda cripta: avvicinati al cancello per aprirlo<br>Inventario: I / Zaino / X sinistro · B/Y: menu</small><br><span id="stats"></span></div><div id="touchpad" aria-label="Joystick movimento"><div id="stick"></div></div><audio id="soundtrack" src="./assets/audio/music/ambient.mp3" loop preload="auto" playsinline></audio><script type="module">
+</style><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#160f10"><link rel="icon" href="./icon192.png"></head><body><section id="villa-boot" aria-label="Caricamento del gioco"><div class="boot-panel"><div class="chapter">CAPITOLO IV · V300</div><h1>LA VILLA DI SANGUE</h1><h2>Il cimitero perduto</h2><div class="boot-clockwork" aria-hidden="true"><div class="clock-gear"><img class="clock-wheel" data-teeth="24" src="./assets/menu/clock-24-v252.webp" alt="" width="300" height="300" loading="eager" decoding="async"></div><div class="clock-gear"><img class="clock-wheel" data-teeth="16" src="./assets/menu/clock-16-v252.webp" alt="" width="300" height="300" loading="eager" decoding="async"></div><div class="clock-gear"><img class="clock-wheel" data-teeth="10" src="./assets/menu/clock-10-v252.webp" alt="" width="300" height="300" loading="eager" decoding="async"></div></div><div id="villa-boot-pct">0%</div><div class="boot-track" aria-labelledby="villa-boot-status" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="villa-boot-bar"></div></div><div id="villa-boot-status" aria-live="polite">Caricamento dei moduli</div><button id="villa-boot-audio" type="button">♪ Attiva musica</button><button id="villa-boot-vr" type="button" hidden>Entra nel visore VR</button><button id="villa-boot-retry" type="button" hidden>Riprova</button></div></section><audio id="villa-menu-track" src="./musica/il-richiamo-della-notte.mp3" loop preload="auto" playsinline></audio><script>(()=>{const a=document.getElementById('villa-menu-track'),b=document.getElementById('villa-boot-audio'),retry=document.getElementById('villa-boot-retry');let s={music:.82,musicOff:false};try{Object.assign(s,JSON.parse(localStorage.getItem('villa4-settings')||'{}'));}catch{}function unlock(){if(window.__villaBootAudioOwned||s.musicOff)return;window.__villaMenuAudioUnlocked=true;a.volume=Math.max(0,Math.min(1,Number(s.music)||0))*.75;a.play().then(()=>{b.hidden=true;}).catch(()=>{b.hidden=false;});}b.addEventListener('click',unlock);document.addEventListener('pointerdown',unlock,{capture:true});retry.addEventListener('click',()=>{const u=new URL(location.href);u.searchParams.set('retry',Date.now());location.replace(u.href);});function fail(e){const boot=document.getElementById('villa-boot');if(!boot.hidden){boot.dataset.failed='true';document.getElementById('villa-boot-status').textContent='Avvio interrotto: '+(e?.message||e?.reason?.message||e?.reason||'errore di caricamento');retry.hidden=false;}}window.addEventListener('error',e=>{if(e instanceof ErrorEvent||e.target?.tagName==='SCRIPT')fail(e);},true);window.addEventListener('unhandledrejection',fail);})();</script><div id="hud"><b>La Villa di Sangue 4 · V300</b><br><small>WASD / frecce · Maiusc per correre · trascina per guardare<br>Touch: joystick + trascina lo schermo<br>VR: sinistra cammina · destra ruota<br>Seconda cripta: avvicinati al cancello per aprirlo<br>Inventario: I / Zaino / X sinistro · B/Y: menu</small><br><span id="stats"></span></div><div id="touchpad" aria-label="Joystick movimento"><div id="stick"></div></div><audio id="soundtrack" src="./assets/audio/music/ambient.mp3" loop preload="auto" playsinline></audio><script type="module">
 import {createBackpack} from './assets/menu/backpack.js?v=299vr';
-import {createVillaMenu} from './assets/menu/menu299.js';
+import {createVillaMenu} from './assets/menu/menu300.js';
 import {createBootExperience} from './assets/menu/experience.js?v=263';
 import {isAppleMobile,installAppleMobileTextures} from './devlan-ios.mjs?v=254';
 import * as T from 'three';
@@ -165,6 +165,7 @@ for(let i=0;i<600;i++){let x=(rand()-.5)*58,z=(rand()-.5)*64;if((Math.abs(x-11)<
 window.level294.stage(18);await experience.stage(18,'Terreno e materiali');
 // Tombe dettagliate: colori per istanza, una batch per geometria/materiale.
 const stoneColors=[0x838581,0x777b79,0x9a9990,0x646b69];
+const hip300=new T.ConeGeometry(Math.SQRT2,1,4).rotateY(Math.PI/4);
 const cleaningGraves=[];const graveBatches=new Map();const additionalMemorials=[];const solidGraves=[],memorials=[];
 const arch=new T.Shape();arch.moveTo(-.5,0);arch.lineTo(.5,0);arch.lineTo(.5,.72);arch.absarc(0,.72,.5,0,Math.PI,false);arch.lineTo(-.5,0);
 const archGeo=new T.ExtrudeGeometry(arch,{depth:1,bevelEnabled:false,curveSegments:8});archGeo.translate(0,0,-.5);
@@ -249,7 +250,7 @@ for(let side of [-1,1])for(let row=0;row<10;row++)for(let col=0;col<5;col++){
  GB(c,x,.43,z+1.12,1.35,.17,.22);GB(light,x,.529,zz,1.15,.122,.58);GB(dark,x,.3995,zz,1.24,.141,.65);
  let type=Math.floor(rand()*3),base=.59;
  if(type===0){G(archGeo,c,x,base,zz,.91,h/1.22,.28);G(trimGeo,light,x,base+.72*h/1.22,zz+.16,.83,h/1.22,1);}
- else {GB(c,x,base+h/2,zz,.91,h,.28);GB(light,x,base+h+.04,zz,1.02,.08,.36);if(type===1){GB(c,x,base+h+.3,zz,.18,.6,.22);for(const arm of [-1,1])GB(c,x+arm*.19,base+h+.39,zz,.20,.15,.22);}else{G(cone,c,x,base+h+.18,zz,.53,.28,.23,Math.PI/4);}}
+ else {GB(c,x,base+h/2,zz,.91,h,.28);GB(light,x,base+h+.04,zz,1.02,.08,.36);if(type===1){GB(c,x,base+h+.3,zz,.18,.6,.22);for(const arm of [-1,1])GB(c,x+arm*.19,base+h+.39,zz,.20,.15,.22);}else{G(hip300,c,x,base+h+.20,zz,.49,.24,.167);}}
  for(let q of [-1,1]){GB(light,x+q*.39,base+h*.39,zz+.155,.055,h*.65,.055);GB(light,x+q*.39,base+.07,zz+.17,.11,.08,.09)}
  {const id=cleaningGraves.length,first=['Elena','Maria','Vittorio','Giulia','Carlo','Anna','Lorenzo','Sofia','Arturo','Isabella'],last=['Moretti','Rossi','Bianchi','Ricci','Conti','Marini','De Luca','Ferrari','Costa','Romano'];const name=first[id%10]+' '+last[Math.floor(id/10)%10];const p=new T.Mesh(plaqueGeo,inscriptionMat);p.position.set(x,base+h*.25,zz+.193);p.scale.set(.64,h*.39,1);scene.add(p);cleaningGraves.push({id,x,z:zz+.193,name,p,stage:0});}if((row+col)%2===0)memorials.push({x,y:base+h*.74,z:zz+.17,i:(row*5+col+(side===1?13:0))%20});else additionalMemorials.push({x,y:base+h*.74,z:zz+.17,i:(row*5+col+(side===1?13:0))%20});
  // Three touching segments keep the cross free of overlapping top faces.
@@ -311,7 +312,7 @@ for(const side of [-1,1]){memorialMatrix(edging,edgeIndex++,p.x+side*.13,p.y,z+.
 }
 backing.instanceMatrix.needsUpdate=true;edging.instanceMatrix.needsUpdate=true;backing.computeBoundingSphere();edging.computeBoundingSphere();scene.add(backing,edging);
 // V67: one bronze memorial candle only at each actual portrait.
-for(const p of memorials){const x=p.x+.27,y=p.y-.19,z=p.z+.20;votive(x,z,0,0,y,true);GB(0x75634e,x,y-.025,z-.04,.23,.05,.30);}
+for(const p of memorials){const x=p.x+.585,y=p.y-.19,z=p.z-.115;votive(x,z,0,0,y,true);GB(0x75634e,x-.04,y-.025,z,.33,.05,.26);GB(0x514433,p.x+.495,y-.095,z,.11,.09,.115);}
 makeVotiveBatch(metalBase,metalMat,i=>part(i,0,votives[i].color));
 makeVotiveBatch(metalCap,metalMat,i=>part(i,.225,votives[i].color));
 
@@ -340,7 +341,7 @@ function updateGraveLights(time){
   while(j>0&&d<ranked[j-1].d){ranked[j]=ranked[j-1];j--;}
   slot.v=v;slot.d=d;ranked[j]=slot;
  }
- for(let i=0;i<graveLights.length;i++){const l=graveLights[i],p=ranked[i];if(!p||p.d>49||rig.position.y<-.3){l.intensity=0;continue;}l.position.set(p.v.x-.065,p.v.y+.19,p.v.z+.10);l.intensity=(5.8+.35*Math.sin(time*.008+p.v.phase))*Math.max(.35,1-p.d/49);}}
+ for(let i=0;i<graveLights.length;i++){const l=graveLights[i],p=ranked[i];if(!p||p.d>49||rig.position.y<-.3){l.intensity=0;continue;}l.position.set(p.v.x-.065,p.v.y+.19,p.v.z+.10);l.intensity=(2.25+.15*Math.sin(time*.008+p.v.phase))*Math.max(.35,1-p.d/49);}}
 const poolMat=new T.MeshBasicMaterial({map:glowTex,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.45});
 makeVotiveBatch(glowGeo,poolMat,i=>({...part(i,.006),p:[votives[i].x,votives[i].y+.013,votives[i].z],s:[.56,.56,1],r:[-Math.PI/2,0,0]}));
 let lastFlicker=-100;
@@ -1358,9 +1359,9 @@ function awaken297(g){
  const i=g.storyPortraitId-21;const gift=(i+1)%7,first=!(case297.taken&(1<<gift));
  case297.taken|=1<<gift;
  const speaks=!!(case297.taken&(1<<i));
- if(speaks)case297.mask|=1<<i;
+ const last300=speaks&&case297.mask!==127&&(case297.mask|(1<<i))===127;if(speaks)case297.mask|=1<<i;
  save297();
- const [sin,name,memory]=souls[i],line=speaks?memory:requests[i];say297((first?'Raccolto: '+gifts[gift]+' · ':'')+name+' · '+sin+' — '+line);
+ const [sin,name,memory]=souls[i],line=speaks?memory:requests[i];say297((first?'Raccolto: '+gifts[gift]+' · ':'')+name+' · '+sin+' — '+line+(last300?' · 7/7 — Torna al pozzo XVII oltre il mulino e ripeti i tre segnali.':''));
  appeared297=g;ghost297.visible=true;face297.material.map?.dispose();
  face297.material.map=portraitLoader.load('assets/photos/tombs/portrait-'+g.storyPortraitId+'.webp?v=44');face297.material.needsUpdate=true;
  if('speechSynthesis' in window){speechSynthesis.cancel();const v=new SpeechSynthesisUtterance(line);v.lang='it-IT';v.rate=.9;v.pitch=.75;speechSynthesis.speak(v)}
