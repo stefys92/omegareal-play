@@ -1,3 +1,4 @@
+import {loadCaretakerTexture} from './devlan-caretaker-quality.mjs?v=259';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {colors} from './vows.mjs';
@@ -5,10 +6,10 @@ import {tower} from './tower.mjs';
 export function buildWorld({T,scene,mode,rig,graves,renderer},sites){
  const low=mode!=='pc',loader=new T.TextureLoader(),pi=Math.PI;
  function tex(name,srgb=false){
-  const t=loader.load('./assets/devlan-materials/'+name+'.webp');t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=low?2:4;if(srgb)t.colorSpace=T.SRGBColorSpace;return t
+  return loadCaretakerTexture(T,'assets/devlan-materials/'+name+'.webp',()=>{},low?2:4,{data:!srgb})
  }
  function pbr(name,color,metalness=0){
-  return new T.MeshStandardMaterial({map:tex(name,true),roughnessMap:tex(name+'-rough'),normalMap:tex(name+'-normal'),normalScale:new T.Vector2(.72,.72),color,metalness,roughness:.93})
+  return new T.MeshStandardMaterial({map:tex(name,true),roughnessMap:mode==='cel'?null:tex(name+'-rough'),normalMap:tex(name+'-normal'),normalScale:new T.Vector2(.72,.72),color,metalness,roughness:.93})
  }
  const mat=(color,opt)=>new T.MeshStandardMaterial({color,...opt});
  const stone=pbr('conci-220',0xbbaea2),oak=pbr('noce-220',0xb7987d),bronze=pbr('metallo_arrugginito',0xffc882,.44);
@@ -42,6 +43,10 @@ export function buildWorld({T,scene,mode,rig,graves,renderer},sites){
   return mesh(p,new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,transparent:true,alphaTest:.3}),x,y,z)
  }
  const built=tower({T,scene,box,ball,rod,group,mesh,batch,plate,stone,oak,bronze,gilt,dark,mat,pi});
+ const silverMap=loader.load('./assets/devlan-materials/specchio-argentato.png');
+ silverMap.colorSpace=T.SRGBColorSpace;
+ silverMap.wrapS=silverMap.wrapT=T.RepeatWrapping;glass.map=silverMap;glass.roughnessMap=loader.load('./assets/devlan-materials/specchio-argentato-rough.png');
+ glass.roughnessMap.wrapS=glass.roughnessMap.wrapT=T.RepeatWrapping;glass.color.setHex(0xb8c9cd);glass.emissive.setHex(0x051215);
  const room=group(scene,78,0,0);room.visible=false;
  const roomShell=group(room);
  box(roomShell,stone,0,-.12,0,7,.24,7);box(roomShell,oak,0,4.2,0,7,.25,7);
@@ -81,25 +86,34 @@ export function buildWorld({T,scene,mode,rig,graves,renderer},sites){
  for(let j=0;j<16;j++)box(chess,(j+Math.floor(j/4))%2?dark:linen,.184*(j%4-1.5),-.009,.184*((j>>2)-1.5),.185,.018,.185);
  for(let d of [-1,1]){rod(chess,d>0?gilt:bronze,d*.28,.076,-d*.28,.028,.16,.069);ball(chess,gilt,d*.28,.17,-d*.28,.049)}
  // The prisoner's silhouette is lit from the board.
- const cloak=mat(0x302a2b),skin=mat(0xa08266);
- rod(chess,cloak,0,-.23,-.81,.215,.78,.34);
- ball(chess,cloak,0,.25,-.79,.187,.246,.21);
- ball(chess,skin,0,.224,-.66,.136,.164,.114);
+ const cloak=pbr('lino_trama_v8',0x373439),skin=mat(0x79513d),shadow=mat(0x09090d);
+ const robe=[[.28,-.85],[.31,-.48],[.27,-.28],[.235,-.04],[.295,.087],[.249,.137],[.19,.166],[.148,.225],[.124,.365],[.068,.43],[0,.46]].map(p=>new T.Vector2(...p));
+ mesh(chess,new T.LatheGeometry(robe,28),cloak,0,0,-.8).scale.z=.81;
+ ball(chess,shadow,0,.245,-.663,.134,.159,.079);
+ const trim=mesh(chess,new T.TorusGeometry(.144,.024,8,28),cloak,0,.25,-.632);
+ trim.scale.y=1.15;trim.rotation.x=-.26;
  for(const d of [-1,1]){
-  ball(chess,dark,.061*d,.26,-.555,.031,.013,.024);
+  ball(chess,bronze,.047*d,.258,-.589,.013,.004,.006);
   ball(chess,cloak,.24*d,.02,-.58,.086,.102,.3).rotation.y=-d*.24;
-  ball(chess,skin,.18*d,.042,-.334,.069,.052,.095);
+  ball(chess,skin,.18*d,.042,-.334,.066,.037,.081);
+  for(let f=0;f<4;f++)ball(chess,skin,d*(.138+.026*f),.034,-.261,.014,.017,.068-.006*f);
+  const cuff=mesh(chess,new T.TorusGeometry(.078,.021,7,18),bronze,d*.201,.031,-.399);
+  cuff.rotation.y=-d*.24;
+  for(let j=0;j<7;j++){
+   const chain=mesh(chess,new T.TorusGeometry(.034,.009,5,12),bronze,d*(.19-j*.028),.045+.018*Math.sin(j*.93),-.34+.18*Math.sin(j*.222));
+   chain.rotation.y=-d*.22*j;chain.rotation.z=j%2*1.35;chain.scale.y=1.15
+  }
   ball(chess,cloak,.16*d,-.61,-.58,.144,.35,.15)
  }
  batch(chess);
  let safe=points[1];safe.rotation.y=-pi/2;
  box(safe,bronze,0,.1,0,.68,.47,.45);box(safe,dark,0,.1,.231,.57,.38,.04);rod(safe,gilt,.09,.1,.278,.113,.055).rotation.x=pi/2;
  box(safe,oak,-.09,.37,0,.43,.075,.36);box(safe,linen,-.09,.412,0,.41,.014,.32);batch(safe);
- for(let j=0;j<6;j++)ball(points[2],mat(0x9f1737),.12*Math.sin(j),0,.1*Math.cos(j),.068,.022,.037).rotation.y=j;batch(points[2]);
+ const velvet=mat(0x9f1737);for(let j=0;j<6;j++)ball(points[2],velvet,.12*Math.sin(j),0,.1*Math.cos(j),.068,.022,.037).rotation.y=j;batch(points[2]);
  for(let j=0;j<4;j++){rod(points[4],gilt,-.08+j*.107,-.186,-.38,.043,.012);rod(points[4],bronze,-.08+j*.107,-.117,-.38,.037,.13,.014)}
  batch(points[4]);
  const flameMat=new T.MeshBasicMaterial({color:0xffe6a3,toneMapped:false});
- const dim=mat(0x74513b),base=group(scene),candles=group(scene),garden=[];
+ const base=group(scene),garden=[];
  const wax=group(scene);
  for(const grave of graves){
   const {x,z,storyPortraitId:id}=grave,i=id-21;
@@ -121,7 +135,7 @@ export function buildWorld({T,scene,mode,rig,graves,renderer},sites){
   batch(flame);garden[i]={petals,flame,leaf,petalMat,x,z}
  }
  batch(base);batch(wax);
- const glow=group(scene);const halo=document.createElement('canvas');halo.width=halo.height=96;
+ const halo=document.createElement('canvas');halo.width=halo.height=96;
  const a=halo.getContext('2d'),grad=a.createRadialGradient(48,48,1,48,48,48);grad.addColorStop(0,'#fff');grad.addColorStop(.21,'#ffd7a186');grad.addColorStop(1,'#ff994400');a.fillStyle=grad;a.fillRect(0,0,96,96);
  const soft=new T.CanvasTexture(halo),lit=new T.SpriteMaterial({map:soft,color:0xff9a32,blending:T.AdditiveBlending,depthWrite:false,transparent:true});
  for(const {flame} of garden)for(const d of [-1,1]){let sp=new T.Sprite(lit);sp.scale.setScalar(.68);sp.position.set(d*.505,.05,0);flame.add(sp)}
@@ -154,5 +168,5 @@ export function buildWorld({T,scene,mode,rig,graves,renderer},sites){
   else lamp.distance=4.2;
   if(!cin.active)built.arm.rotation.z=0;
  }
- return {...built,room,update,soft}
+ return {...built,room,update,soft,lamp}
 }

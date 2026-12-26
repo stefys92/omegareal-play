@@ -1,11 +1,11 @@
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {advance,places,gifts,colors,objective,count} from './vows.mjs';
+import {advance,gifts,objective} from './vows.mjs';
 import {puzzles} from './riddles.mjs';
 import {buildWorld} from './relics.mjs';
 import {cinema} from './ceremony.mjs';
 
 export const sites=[
- [41.77,-2.62,-5.51,2.52,'Il prigioniero · Scacchiera'],
+ [42.73,-2.62,-5.51,2.52,'Il prigioniero · Scacchiera'],
  [26.65,1.14,10.8,2.32,'Registro delle paghe'],
  [34,1.43,25.64,2.3,'Cuscino della carrozza'],
  [11,1.26,-25.15,2.4,'Le sei candele'],
@@ -76,7 +76,9 @@ export function campaign(ctx){
  return {
   get cinematic(){return cin.active},get room(){return room},get busy(){return puzzle.active||cin.active},
   target,press(e){if(puzzle.active)puzzle.press(e)},
-  block(x,z){if(room)return x<75.2||x>80.8||z< -2.91||z>2.98;
+  block(x,z){
+   if(caretaker.underground()&&Math.abs(z+5.51)<.64&&x>42.13&&x<43.97)return true;
+   if(room)return x<75.2||x>80.8||z< -2.91||z>2.98;
    if(rig.position.y>=0&&Math.abs(x-32.66)<2.05&&Math.abs(z+9.15)<2.06)return true;return null},
   release(i){cin.start('free',i)},
   snapshotPosition(pos){return room?[44.35,3,18.3]:pos.toArray()},

@@ -29,10 +29,11 @@ export function createGraveVR(T,origin,pack,tokens,names){
  let shelf,models,signature='';
  function inventory(state){
   if(!state.taken){if(shelf)shelf.mesh.visible=false;return}
+  if(!shelf&&tokens.some(t=>!t.root.children.length))return;
   if(!shelf){
    shelf=panel(pack,576,960,.47,.782,.6,0,.1);
    models=tokens.map(({root,gift})=>{
-    const model=root.clone();model.position.set(0,0,0);model.visible=true;
+    const model=(root.children.find(m=>m.userData.detail===1)||root.children[0]).clone();model.position.set(0,0,0);model.visible=true;
     const box=new T.Box3().setFromObject(model),size=box.getSize(new T.Vector3());
     const scale=.068/Math.max(size.x,size.y,size.z);
     model.scale.setScalar(scale);model.position.copy(box.getCenter(new T.Vector3())).multiplyScalar(-scale);
@@ -76,37 +77,5 @@ export function createGraveVR(T,origin,pack,tokens,names){
   lines.forEach((s,i)=>a.fillText(s,768,136+(i-(lines.length-1)/2)*step,1460))
  }
 
- // Same signal as the diary, selected by ray instead of an HTML dialog.
- let board,sequence=[],retry=false;
- const ray=new T.Raycaster(),words=['Casco','Campana','Piccone'];
- function resetSignal(){if(board)board.mesh.visible=false;sequence=[];retry=false}
- function paintSignal(){
-  board.paint();const a=board.a;
-  a.font='bold 47px Georgia';a.fillText('Pozzo XVII · Segnale di fine turno',600,58,1150);
-  for(let i=0;i<3;i++){
-   a.fillStyle='#51341f';a.fillRect(24+i*390,112,372,136);
-   a.fillStyle='#ffe3ac';a.fillText(words[i],210+i*390,180)
-  }
-  a.font='36px Georgia';
-  a.fillText(retry?'Segnale errato · Riprova':sequence.join(' · ')||'Punta un comando e premi il grilletto',600,306,1140)
- }
- function signal(controller,unlock){
-  board??=panel(head,1200,360,1.17,.351,0,0,-1.36);
-  if(!board.mesh.visible){board.mesh.visible=true;paintSignal()}
-  if(!controller)return null;
-  controller.updateWorldMatrix(true,false);board.mesh.updateWorldMatrix(true,false);
-  ray.setFromXRController(controller);
-  const hit=ray.intersectObject(board.mesh,false)[0];
-  const x=hit?.uv.x*1200-24,y=(1-hit?.uv.y)*360,i=Math.floor(x/390);
-  if(!hit||y<112||y>248||i<0||i>2||x%390>372)return {label:'Batti il segnale con il grilletto'};
-  return {label:words[i],object:board.mesh,rayDistance:hit.distance,action(){
-   retry=false;sequence.push(words[i]);
-   if(sequence.length===3){
-    if(sequence.join()==='Campana,Piccone,Casco'){resetSignal();unlock();return}
-    sequence=[];retry=true
-   }
-   paintSignal()
-  }}
- }
- return {head,track,inventory,caption,signal,resetSignal,get signaling(){return !!board?.mesh.visible}}
+ return {head,track,inventory,caption}
 }

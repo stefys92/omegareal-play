@@ -8,7 +8,7 @@ export function cinema(ctx,world){
  veil.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:90;background:black;opacity:0';
  words.style.cssText='position:fixed;bottom:8%;width:92%;left:4%;text-align:center;pointer-events:none;font:italic clamp(18px,2.1vw,32px) Georgia;letter-spacing:.04em;color:#ffefcf;text-shadow:0 2px 6px black,0 1px 3px black;z-index:91';
  document.body.append(veil,words);
- let dust=[],kind='',index=-1,t=0,last=0,flash,echoes,rubble,crystal,opening,voice,screen,rt,oldAudio,fade=0,view,worldPos;
+ let tunnel,dust=[],kind='',index=-1,t=0,last=0,flash,echoes,rubble,crystal,opening,voice,screen,rt,oldAudio,fade=0,view,worldPos;
  const events=new Set(),textures=new Set();
  const once=(at,fn)=>{if(t>=at&&!events.has(at)){events.add(at);fn()}};
  const add=(o,p=layer)=>{p.add(o);return o};
@@ -31,13 +31,13 @@ export function cinema(ctx,world){
   textures.forEach(a=>a.dispose());textures.clear();layer.clear();events.clear();dust=[];
   document.body.classList.remove('spirit308');caption('');veil.style.opacity=0;
   if(kind==='end'&&!ctx.state().complete)ctx.mill.state.activated=false;
-  world.arm.rotation.z=0;ctx.view(view.yaw,view.pitch);ctx.reset();kind='';index=-1;t=0
+  world.lamp.intensity=0;world.arm.rotation.z=0;ctx.view(view.yaw,view.pitch);ctx.reset();kind='';index=-1;t=0
  }
  function start(name,i=-1){
   if(kind)return;
   kind=name;index=i;t=0;last=performance.now();view=ctx.sample();ctx.reset();document.body.classList.add('spirit308');
   worldPos=camera.getWorldPosition(new T.Vector3());
-  flash=add(new T.PointLight(0xffe6ca,0,16,1.8));
+  flash=world.lamp;flash.color.setHex(0xffe6ca);flash.intensity=0;
   echoes=[];
   if(kind==='free'){
    const g=ctx.graves.find(o=>o.storyPortraitId===i+21);
@@ -50,7 +50,7 @@ export function cinema(ctx,world){
     const color=colors[k],star=add(new T.Group()),halo=light(color,6,star),wave=mesh(new T.RingGeometry(.978,1,112),color,layer,{transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,fog:false});
     const beam=mesh(new T.CylinderGeometry(1,1,1,7),color,layer,{transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false});
     if(kind==='bell'){
-     const map=ctx.portraitMap(21+k);textures.add(map);
+     const map=ctx.portraitMap(21+k);
      const alpha=document.createElement('canvas');alpha.width=alpha.height=96;
      const c=alpha.getContext('2d'),g=c.createRadialGradient(48,48,8,48,48,48);
      g.addColorStop(0,'white');g.addColorStop(.47,'#dcdcdc');g.addColorStop(1,'black');
@@ -65,7 +65,34 @@ export function cinema(ctx,world){
    rubble=add(new T.InstancedMesh(new T.IcosahedronGeometry(1),new T.MeshStandardMaterial({color:0x856453}),56));rubble.frustumCulled=false;rubble.visible=false;
    if(kind==='bell')dust=Array.from({length:18},()=>light(0xdfb082,1));
    if(kind==='end'){
-    focus.set(42.92,4.14,.42);
+    focus.set(42.92,4.39,-.235);
+    worldPos.set(42.92,4.52,-1.89);
+    tunnel=add(new T.Mesh(new T.PlaneGeometry(2.42,2.42),new T.ShaderMaterial({
+     uniforms:{clock:{value:0},ink:{value:colors.map(x=>new T.Color(x))}},
+     transparent:true,depthWrite:false,
+     vertexShader:`varying vec2 p;
+     void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+     fragmentShader:`varying vec2 p;
+     uniform float clock;uniform vec3 ink[7];
+     void main(){
+       float r=length(p),a=atan(p.y,p.x),t=clock;
+       float twist=log(r+.08)*2.65-t*(1.9+t*.17)+a;
+       float fog=.5+.5*sin(5.*twist+sin(11.*r-t*2.)+.4*sin(11.*a+5.*r));
+       float rim=exp(-19.*abs(r-.53-.03*sin(5.*a-3.*t)));
+       float bands=pow(.5+.5*sin(7.*twist),5.);
+       float dust=pow(.5+.5*sin(63.*twist+r*42.+sin(a*23.)),8.);
+       vec3 c=vec3(.009,.015,.039);
+       for(int i=0;i<7;i++){
+        float f=cos(twist-float(i)*.8975979);
+        c+=ink[i]*pow(max(0.,f),13.)*(.06+.34*fog+.82*bands+.37*dust+1.6*rim);
+       }
+       c+=vec3(.36,.6,.96)*(.87*rim+pow(max(0.,1.-r*2.),6.)*4.);
+       gl_FragColor=vec4(c,(1.-smoothstep(.59,.98,r))*smoothstep(1.7,3.8,t));
+       #include <colorspace_fragment>
+     }`
+    })));
+    tunnel.position.copy(focus);tunnel.position.z+=.039;tunnel.lookAt(worldPos);tunnel.renderOrder=2;
+    
     crystal=mesh(new T.OctahedronGeometry(.15),0xffeca7);crystal.position.copy(focus)
    }else{
     const audio=ctx.audio().soundtrack;if(audio&&typeof audio.volume==='number'){oldAudio=[audio,audio.volume];audio.volume=0}
@@ -179,14 +206,16 @@ export function cinema(ctx,world){
  function ending(){
   const f=smooth(t/7.8),pull=smooth((t-4)/4),vortex=smooth((t-1.6)/2);
   shot.position.lerpVectors(worldPos,focus,.935*pull);shot.lookAt(focus);
-  flash.position.copy(focus);flash.position.y+=.36;flash.intensity=f*26;
-  crystal.rotation.y=t*4;crystal.scale.set(1,1.6,1);
-  opening.position.copy(focus);opening.scale.setScalar(1+f*4);
+  flash.position.copy(focus);flash.position.y+=.36;flash.intensity=f*2.7;
+  tunnel.material.uniforms.clock.value=t;tunnel.scale.setScalar(.3+.59*vortex+.6*pull);
+  tunnel.visible=t<8;
+  crystal.rotation.y=t*4;crystal.scale.set(.74,1.3,.74).multiplyScalar(1-.97*pull);
+  opening.position.copy(focus);opening.scale.setScalar(1+f*.42);opening.material.opacity=.6;
   for(let k=0;k<7;k++){
    let {star,wave,beam}=echoes[k],a=k*tau/7+t*(.8+f*1.6),r=vortex*(.34+.055*k);
-   star.scale.setScalar(.081);star.position.set(focus.x+Math.sin(a)*r,focus.y+Math.cos(a)*r,focus.z);
-   ray(beam,focus,star.position,.013*r);
-   wave.position.copy(focus);wave.lookAt(worldPos);wave.rotateX(.36*Math.sin(a));wave.scale.setScalar(r*1.08);wave.material.opacity=.61
+   star.scale.setScalar(.081);star.position.set(focus.x+Math.sin(a)*r,focus.y+Math.cos(a)*r,focus.z-.025);
+   ray(beam,focus,star.position,.006*r);
+   wave.position.copy(focus);wave.lookAt(worldPos);wave.rotateX(.36*Math.sin(a));wave.scale.setScalar(r*1.08);wave.material.opacity=.31
   }
   once(.1,()=>ctx.burst(580,.41,3.8));once(4,()=>ctx.burst(1330,.65,4.4));
   fade=smooth((t-7)/.94)*(1-smooth((t-8)/1.06));
@@ -198,18 +227,23 @@ export function cinema(ctx,world){
  }
  function tick(now){
   if(!kind)return;
-  if(!document.hidden)t+=Math.max(0,Math.min(1.25,(now-last)/1000));
-  last=now;fade=0;
+  if(!document.hidden&&!ctx.paused())t+=Math.max(0,Math.min(1.25,(now-last)/1000));
+  last=now;fade=0;flash.distance=16;
   shot.aspect=renderer.xr.isPresenting?16/9:camera.aspect;shot.fov=shot.aspect<1?79:57;shot.updateProjectionMatrix();shot.layers.mask=camera.layers.mask;
-  if(kind==='free')freeing();else if(kind==='bell')toll();else if(kind==='bride')bride();else ending();
+  if(kind==='free'){flash.color.setHex(colors[index]);freeing()}else if(kind==='bell')toll();else if(kind==='bride')bride();else ending();
   veil.style.opacity=String(kind?fade:0)
  }
  function render(){
-  if(!kind)return false;
+  if(!kind||ctx.paused())return false;
   const fog=scene.fog;
   if(kind==='bell'||kind==='end'&&t>=8)scene.fog=null;
   try{
-   if(!renderer.xr.isPresenting){renderer.render(scene,shot);return true}
+   if(!renderer.xr.isPresenting){
+    const visible=ctx.caretaker.carriedLantern.visible;
+    ctx.caretaker.carriedLantern.visible=false;
+    try{renderer.render(scene,shot)}finally{ctx.caretaker.carriedLantern.visible=visible}
+    return true
+   }
    // Keep the viewer stationary. The moving shot plays on a virtual screen.
    if(!rt){
     rt=new T.WebGLRenderTarget(960,540);

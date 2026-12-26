@@ -42,7 +42,7 @@ export function tower({T,scene,box,ball,rod,group,mesh,batch,plate,stone,oak,bro
  plate(clock,0,0,.205,1.95,1.95,(a,c)=>{
   a.translate(256,256);const fill=a.createRadialGradient(0,0,5,0,0,250);
   fill.addColorStop(0,'#1d3c4a');fill.addColorStop(1,'#0e1117');
-  a.fillStyle=fill;a.fillRect(-256,-256,512,512);a.strokeStyle='#c69142';a.fillStyle='#ffdc91';a.lineWidth=3;
+  a.fillStyle=fill;a.beginPath();a.arc(0,0,255,0,7);a.fill();a.strokeStyle='#c69142';a.fillStyle='#ffdc91';a.lineWidth=3;
   for(let r of [12,86,154,229,240]){a.beginPath();a.arc(0,0,r,0,7);a.stroke()}
   a.textAlign='center';a.font='36px Georgia';
   for(let i=0;i<60;i++){
