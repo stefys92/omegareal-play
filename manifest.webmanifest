@@ -2,7 +2,7 @@
   "name": "La Villa di Sangue · Il cimitero perduto",
   "short_name": "OmegaReal",
   "id": "./",
-  "start_url": "./?mode=vr&quest=1&v=307",
+  "start_url": "./?mode=vr&quest=1&v=309",
   "scope": "./",
   "display": "standalone",
   "background_color": "#100b0b",

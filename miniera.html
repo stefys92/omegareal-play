@@ -1,11 +1,11 @@
-<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII V307 · La Villa di Sangue</title>
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII V309 · La Villa di Sangue</title>
 <script>(function transfer(){
  const url=new URL(location.href),target=url.searchParams.get('passaggio');
  let busy=false,cover,timer;
  function show(mine,fade){
   cover=document.createElement('div');
   cover.style.cssText='position:fixed;inset:0;z-index:2147483647;display:grid;place-content:center;text-align:center;background:black;color:#edcf98;font:20px Georgia;letter-spacing:.14em;transition:opacity .55s;opacity:'+(fade?0:1);
-  cover.innerHTML=(mine?'MINIERA XVII':'LA VILLA DI SANGUE')+'<small style="font:14px Georgia;letter-spacing:.04em;color:#baa88f;margin-top:18px">Caricamento… · V307</small>';
+  cover.innerHTML=(mine?'MINIERA XVII':'LA VILLA DI SANGUE')+'<small style="font:14px Georgia;letter-spacing:.04em;color:#baa88f;margin-top:18px">Caricamento… · V309</small>';
   cover.insertAdjacentHTML('beforeend','<progress aria-label="Caricamento" max="100" value="2" style="width:min(72vw,330px);height:9px;margin:20px auto;accent-color:#ce9b52"></progress>');
   document.documentElement.append(cover);
   if(fade){cover.getBoundingClientRect();cover.style.opacity=1}
@@ -26,7 +26,7 @@
    busy=true;show(mine,true);
    const q=new URLSearchParams(location.search);
    for(const k of ['prova','refresh','retry'])q.delete(k);
-   q.set('passaggio',kind);q.set('v','307');
+   q.set('passaggio',kind);q.set('v','309');
    setTimeout(()=>{
     renderer.setAnimationLoop(null);
     location.replace((mine?'./miniera.html?':'./?')+q);
@@ -40,7 +40,7 @@ body:has(#use[hidden]) #msg{top:auto;bottom:max(22px,env(safe-area-inset-bottom)
  body:has(#use[hidden]) #msg{left:142px;right:9px;max-width:none;width:auto;transform:none;bottom:max(28px,env(safe-area-inset-bottom));font-size:14px;padding:9px}
 }
 </style>
-<header>MINIERA XVII · V307<small id="zone">La Villa di Sangue · Capitolo I</small></header><aside id="msg">Caricamento della miniera…</aside><div id="stats"></div><div id="joy"><i id="dot"></i></div><button id="use" hidden>Entra</button>
+<header>MINIERA XVII · V309<small id="zone">La Villa di Sangue · Capitolo I</small></header><aside id="msg">Caricamento della miniera…</aside><div id="stats"></div><div id="joy"><i id="dot"></i></div><button id="use" hidden>Entra</button>
 <script>
 const threeRoot=location.protocol==='omegareal:'?'./node_modules/three/':location.hostname==='appassets.androidplatform.net'?'./vendor/three/':'https://cdn.jsdelivr.net/npm/three@0.170.0/';
 const importMap=document.createElement('script');
@@ -50,14 +50,14 @@ document.head.appendChild(importMap);
 </script>
 <script type="module">
 import * as T from 'three';
-import {installMine303} from './miniera303.mjs?v=307';
-import {layMasonry,trackTimber,clearBenchLamp,seepage} from './devlan-miniera-officina.mjs?v=307';
-import {closePortal,equipment} from './pompe293.mjs?v=307';
+import {installMine303} from './miniera303.mjs?v=309';
+import {layMasonry,trackTimber,clearBenchLamp,seepage} from './devlan-miniera-officina.mjs?v=309';
+import {closePortal,equipment} from './pompe293.mjs?v=309';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {attachDevLan} from './devlan-runtime.mjs';
-import {workshop} from './devlan-miniera-reperti.mjs?v=307';
-import {mineMaterials,mineTexture,mineUV,mountPlates,propSurface,matchFinish,joinRigid} from './miniera-nightlow.mjs?v=307';
+import {workshop} from './devlan-miniera-reperti.mjs?v=309';
+import {mineMaterials,mineTexture,mineUV,mountPlates,propSurface,matchFinish,joinRigid} from './miniera-nightlow.mjs?v=309';
 import {configureRelief,applyMaterialRelief} from './devlan-relief.mjs';
 const $=id=>document.getElementById(id),stats=$('stats'),msg=$('msg'),use=$('use'),zone=$('zone'),joy=$('joy'),dot=$('dot');
 
@@ -1714,7 +1714,7 @@ function back(){window.level294.go(renderer,false,window.level294.target==='solo
 let paused=false,menuHeld=false,xHeld=false;
 const pauseBox=document.createElement('div');
 pauseBox.style='position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#070504bb;color:#ffe7bd;z-index:110;font:22px Georgia';
-pauseBox.innerHTML='<small>MINIERA XVII · V307</small><strong>Partita in pausa</strong>';
+pauseBox.innerHTML='<small>MINIERA XVII · V309</small><strong>Partita in pausa</strong>';
 document.body.append(pauseBox);pauseBox.append(soundLabel287,scoreLabel291);
 function togglePause(value){
  paused=value;pause287();keys.clear();sx=sy=0;finger=null;previous='';
@@ -1725,7 +1725,7 @@ function leaveMine(destination){
  if(leaving)return;
  leaving=true;
  const go=()=>{if(destination==='home'){back();return}
- const u=new URL(location.href);u.searchParams.set('v','307');u.searchParams.set('refresh',Date.now());location.replace(u.href)};
+ const u=new URL(location.href);u.searchParams.set('v','309');u.searchParams.set('refresh',Date.now());location.replace(u.href)};
  const session=renderer.xr.getSession();
  if(session)session.end().then(go).catch(()=>leaving=false);else go()
 }
@@ -1743,7 +1743,7 @@ const panel=document.createElement('canvas');panel.width=1024;panel.height=112;
 const ink=panel.getContext('2d'),map=new T.CanvasTexture(panel);map.colorSpace=T.SRGBColorSpace;
 const hint=new T.Mesh(new T.PlaneGeometry(1.05,.115),new T.MeshBasicMaterial({map,transparent:true,depthTest:false,depthWrite:false}));hint.renderOrder=999;hint.position.set(0,-.32,-1);camera.add(hint);hint.visible=false;
 function drawHint(){
- const label=paused?'V307   ·   B/Y Riprendi   ·   A Menu principale   ·   X Zaino':reading>0?notice:showVR&&vrLabel?vrLabel:ride?.kind==='cart'?Math.round(metres)+' m    ·    '+Math.round(speed*3.6)+' km/h'+(showVR?'    ·    '+vrLabel:''):action?use.textContent.replace(/ · E$/,'')+'  ·  A':(!msg.hidden?msg.textContent:'X · Zaino     B/Y · Menu     A · Interagisci');
+ const label=paused?'V309   ·   B/Y Riprendi   ·   A Menu principale   ·   X Zaino':reading>0?notice:showVR&&vrLabel?vrLabel:ride?.kind==='cart'?Math.round(metres)+' m    ·    '+Math.round(speed*3.6)+' km/h'+(showVR?'    ·    '+vrLabel:''):action?use.textContent.replace(/ · E$/,'')+'  ·  A':(!msg.hidden?msg.textContent:'X · Zaino     B/Y · Menu     A · Interagisci');
  if(previous===label)return;previous=label;ink.clearRect(0,0,1024,112);ink.fillStyle='#100c09dd';ink.fillRect(0,0,1024,112);ink.fillStyle='#ffe2ad';ink.font='36px Georgia';ink.textAlign='center';ink.fillText(label,512,69,980);map.needsUpdate=true
 }
 renderer.xr.addEventListener('sessionstart',()=>{anchored=false;resetVR();hint.visible=true;bar.style.display='none';keys.clear()});
@@ -2351,7 +2351,7 @@ function pagePack302(){
  const {paper,tex}=pack302,c=paper.getContext('2d');
  items302=mineItems302().slice(page302*8,page302*8+8);
  c.fillStyle='#241710';c.fillRect(0,0,512,768);c.strokeStyle='#c39855';c.lineWidth=5;c.strokeRect(9,9,494,750);
- c.fillStyle='#f9d99d';c.font='bold 40px Georgia';c.fillText('Miniera XVII · V307',34,68,444);
+ c.fillStyle='#f9d99d';c.font='bold 40px Georgia';c.fillText('Miniera XVII · V309',34,68,444);
  c.font='32px Georgia';c.fillStyle='#fff4dc';
  if(!items302.length)c.fillText('Zaino vuoto',34,150);
  items302.forEach((s,i)=>c.fillText((i+1)+'   '+s,34,143+64*i,440));
