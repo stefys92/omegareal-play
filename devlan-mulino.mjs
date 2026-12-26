@@ -377,7 +377,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     if(inside&&!s.gearFixed&&y<1.45)add(gearB,s.gearFound?'Sostituisci l’ingranaggio rotto':'Ingranaggio rotto — cerca il ricambio accanto alle botti',s.gearFound?change(()=>{s.gearFixed=true;gearB.visible=false;repairedGear.visible=true;},'drop'):null,2.7,.15);
     if(!inside&&!s.cleared&&y<1)add(driftwood,hasShovel()?'Libera il canale con la pala':'Fango e rami — serve la pala del capanno',hasShovel()?change(()=>{s.cleared=true;driftwood.visible=false;},'drop'):null,2.8,.20);
     if(!inside&&y<1)add(lever,s.sluiceOpen?'Mulino in funzione':!s.cleared?'Libera prima il canale':!s.paddleFixed||!s.gearFixed?'Ripara la ruota e gli ingranaggi prima di avviare il mulino':'Avvia il mulino',!s.sluiceOpen&&s.cleared&&s.paddleFixed&&s.gearFixed?change(()=>{s.sluiceOpen=true;},'drop'):null,2.6,.20);
-    if(inside&&y>2.1)add(regulator,s.activated?'Macchina del tempo abilitata':!millPowered(s)?'Macchina del tempo bloccata — riattiva il mulino':!millCanActivate(s)?'Regolatore in carica…':'Abilita la macchina del tempo',!s.activated&&millCanActivate(s)?change(()=>{s.activated=true;},'light'):null,2.75,.10);
+    if(inside&&y>2.1)add(regulator,s.activated?'Macchina del tempo abilitata':!millPowered(s)?'Macchina del tempo bloccata — riattiva il mulino':!millCanActivate(s)?'Regolatore in carica…':'Porta il cristallo al centro del regolatore',null,2.75,.10);
     candidates.sort((a,b)=>a.d-b.d);return candidates[0]||null;
   }
   let phase=0, speed=0;
@@ -431,7 +431,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     const powered=millPowered(s);millAdvance(s,dt);const before=phase;
     waterMotion.velocity+=((s.cleared?1.32:.68)-waterMotion.velocity)*(1-Math.exp(-dt*1.6));
     waterMotion.travel+=dt*waterMotion.velocity;
-    speed=T.MathUtils.lerp(speed,powered?waterMotion.velocity*.87/1.98:0,1-Math.exp(-dt*1.3));phase+=dt*speed;waterMotion.phase=phase;waterMotion.speed=speed;
+    speed=T.MathUtils.lerp(speed,powered?(s.activated?3.29:waterMotion.velocity*.87/1.98):0,1-Math.exp(-dt*1.3));phase+=dt*speed;waterMotion.phase=phase;waterMotion.speed=speed;
     wheel.rotation.z=phase;gearA.rotation.z=phase;repairedGear.rotation.z=-phase*26/18+Math.PI/18;gearC.rotation.z=phase*26/12+Math.PI/12;
     handle.rotation.z=T.MathUtils.lerp(handle.rotation.z,s.sluiceOpen?.48:-.42,1-Math.exp(-dt*2));
     needle.rotation.z=2.33-4.66*s.charge;glow.emissiveIntensity=s.activated?1.85:millCanActivate(s)?.9:.12+.45*s.charge;

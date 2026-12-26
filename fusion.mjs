@@ -16,7 +16,10 @@ export function purification(T,annex,ward,tell,fx){
   const palette=new T.BufferAttribute(new Float32Array(n*3),3);
   for(let i=0;i<n;i++){const c=new T.Color(colors[i%7]);palette.setXYZ(i,c.r,c.g,c.b)}
   geo.setAttribute('position',particles);geo.setAttribute('color',palette);
-  cloud=new T.Points(geo,new T.PointsMaterial({vertexColors:true,size:.027,transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false}));cloud.frustumCulled=false;root.add(cloud);
+  const c=document.createElement('canvas');c.width=c.height=64;
+  const a=c.getContext('2d'),g=a.createRadialGradient(32,32,1,32,32,32);g.addColorStop(0,'white');g.addColorStop(.45,'#ffffff8c');g.addColorStop(1,'#ffffff00');
+  a.fillStyle=g;a.fillRect(0,0,64,64);const map=new T.CanvasTexture(c);
+  cloud=new T.Points(geo,new T.PointsMaterial({map,vertexColors:true,size:.035,transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false}));cloud.frustumCulled=false;root.add(cloud);
   beam=colors.map(color=>add(new T.TorusGeometry(.24,.004,4,48),new T.MeshBasicMaterial({color,transparent:true,depthWrite:false,blending:T.AdditiveBlending})));
   fx(0);tell('Il sangue dei minatori…',2.7)
  }
@@ -49,7 +52,7 @@ export function purification(T,annex,ward,tell,fx){
  }
  function take(){
   if(age<14.5)return false;
-  root.removeFromParent();root.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});root=null;return true
+  cloud.material.map.dispose();root.removeFromParent();root.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});root=null;return true
  }
  return {get pending(){return !!root},get locked(){return !!root&&age<14.5},get vanish(){return ease((age-12.65)/1.7)},start,update,take}
 }

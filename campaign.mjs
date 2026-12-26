@@ -18,7 +18,8 @@ export function campaign(ctx){
  const world=buildWorld(ctx,sites),cin=cinema(ctx,world);
  let room=false,arrived=0,last='',lastNotice=0;
  const puzzle=puzzles(ctx,i=>{
-  if(advance(state(),i,'solved')){fx('click');save();notify('Sigillo spezzato · Raccogli '+gifts[i])}
+  if(advance(state(),i,'solved')){
+   if(i===3)ctx.candles();fx('click');save();notify('Sigillo spezzato · Raccogli '+gifts[i])}
  });
  const goal=document.createElement('div');
  goal.id='mission317';goal.style.cssText='position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:16;pointer-events:none;max-width:76vw;width:max-content;text-align:center;padding:5px 15px;background:linear-gradient(90deg,transparent,#100f18d9 12%,#100f18d9 88%,transparent);color:#ffe0a2;text-shadow:0 1px 3px black;font:clamp(12px,1.5vw,16px) Georgia;letter-spacing:.03em';
@@ -73,7 +74,7 @@ export function campaign(ctx){
   return null
  }
  return {
-  get room(){return room},get busy(){return puzzle.active||cin.active},
+  get cinematic(){return cin.active},get room(){return room},get busy(){return puzzle.active||cin.active},
   target,press(e){if(puzzle.active)puzzle.press(e)},
   block(x,z){if(room)return x<75.2||x>80.8||z< -2.91||z>2.98;
    if(rig.position.y>=0&&Math.abs(x-32.66)<2.05&&Math.abs(z+9.15)<2.06)return true;return null},

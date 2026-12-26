@@ -8,7 +8,7 @@ export function cinema(ctx,world){
  veil.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:90;background:black;opacity:0';
  words.style.cssText='position:fixed;bottom:8%;width:92%;left:4%;text-align:center;pointer-events:none;font:italic clamp(18px,2.1vw,32px) Georgia;letter-spacing:.04em;color:#ffefcf;text-shadow:0 2px 6px black,0 1px 3px black;z-index:91';
  document.body.append(veil,words);
- let kind='',index=-1,t=0,last=0,flash,echoes,rubble,crystal,opening,voice,screen,rt,oldAudio,fade=0,view,worldPos;
+ let dust=[],kind='',index=-1,t=0,last=0,flash,echoes,rubble,crystal,opening,voice,screen,rt,oldAudio,fade=0,view,worldPos;
  const events=new Set(),textures=new Set();
  const once=(at,fn)=>{if(t>=at&&!events.has(at)){events.add(at);fn()}};
  const add=(o,p=layer)=>{p.add(o);return o};
@@ -28,7 +28,7 @@ export function cinema(ctx,world){
   if(oldAudio){oldAudio[0].volume=oldAudio[1];oldAudio=null}
   if(screen){screen.removeFromParent();screen.geometry.dispose();screen.material.dispose();rt.dispose();screen=rt=null}
   layer.traverse(m=>{if(m.isMesh||m.isPoints)m.geometry.dispose();m.material?.dispose()});
-  textures.forEach(a=>a.dispose());textures.clear();layer.clear();events.clear();
+  textures.forEach(a=>a.dispose());textures.clear();layer.clear();events.clear();dust=[];
   document.body.classList.remove('spirit308');caption('');veil.style.opacity=0;
   if(kind==='end'&&!ctx.state().complete)ctx.mill.state.activated=false;
   world.arm.rotation.z=0;ctx.view(view.yaw,view.pitch);ctx.reset();kind='';index=-1;t=0
@@ -51,18 +51,24 @@ export function cinema(ctx,world){
     const beam=mesh(new T.CylinderGeometry(1,1,1,7),color,layer,{transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false});
     if(kind==='bell'){
      const map=ctx.portraitMap(21+k);textures.add(map);
-     const face=add(new T.Sprite(new T.SpriteMaterial({map,color:0xfff0cc,transparent:true,depthWrite:false,opacity:.88,fog:false})),star);
-     face.scale.set(1.48,1.96,1);face.renderOrder=3;star.userData.face=face
+     const alpha=document.createElement('canvas');alpha.width=alpha.height=96;
+     const c=alpha.getContext('2d'),g=c.createRadialGradient(48,48,8,48,48,48);
+     g.addColorStop(0,'white');g.addColorStop(.47,'#dcdcdc');g.addColorStop(1,'black');
+     c.fillStyle=g;c.fillRect(0,0,96,96);
+     const alphaMap=new T.CanvasTexture(alpha);textures.add(alphaMap);
+     const face=add(new T.Sprite(new T.SpriteMaterial({map,alphaMap,color:0xffeddf,transparent:true,depthWrite:false,opacity:.88,fog:false})),star);
+     face.scale.set(2.36,3.04,1);face.renderOrder=3;star.userData.face=face
     }
     echoes.push({star,wave,beam,halo})
    }
    opening=light(0xffefcb,6);
    rubble=add(new T.InstancedMesh(new T.IcosahedronGeometry(1),new T.MeshStandardMaterial({color:0x856453}),56));rubble.frustumCulled=false;rubble.visible=false;
+   if(kind==='bell')dust=Array.from({length:18},()=>light(0xdfb082,1));
    if(kind==='end'){
     focus.set(42.92,4.14,.42);
     crystal=mesh(new T.OctahedronGeometry(.15),0xffeca7);crystal.position.copy(focus)
    }else{
-    const audio=ctx.audio().soundtrack;if(audio?.tagName==='AUDIO'){oldAudio=[audio,audio.volume];audio.volume=0}
+    const audio=ctx.audio().soundtrack;if(audio&&typeof audio.volume==='number'){oldAudio=[audio,audio.volume];audio.volume=0}
    }
   }
  }
@@ -78,7 +84,7 @@ export function cinema(ctx,world){
    let a=t*3+j*2.4,f=clamp((t-.05*(j%10)-(j<12?0:.46))/(j<12?1.52:3.46)),sp=echoes[j];
    let r=j<12?.045:.14+.23*Math.sin(Math.PI*f);
    sp.position.set(focus.x+Math.sin(a)*r+(j<12?(j%2?.505:-.505):0),.81+f*(j<12?.96:.92+f*f*3.1),focus.z+Math.cos(a)*r+(j<12?.32:0));
-   sp.material.opacity=Math.sin(Math.PI*f)*(j<12?.29:.56);sp.scale.setScalar((j<12?.14:.43)*(1+f))
+   sp.material.opacity=Math.sin(Math.PI*f)*(j<12?.17:.185);sp.scale.setScalar((j<12?.14:.43)*(1+f))
   }
   flash.position.copy(focus);flash.intensity=2.7*Math.sin(Math.PI*clamp(t/4));
   once(.45,()=>ctx.burst(690,.12,1.1));
@@ -119,11 +125,16 @@ export function cinema(ctx,world){
   }
   flash.position.copy(t<26?bell:gate);flash.position.z+=1;
   flash.color.setHex(colors[Math.max(0,Math.min(6,Math.floor((t-12)/2)))]);
-  flash.intensity=t<26?68*travel*(1-(Math.max(0,t-12)%2)/2):burst*126*(1-smooth(t-27.5));
+  flash.intensity=t<26?36*smooth((travel-.8)*5)*(1-(Math.max(0,t-12)%2)/2):burst*126*(1-smooth(t-27.5));
   opening.position.copy(t<12?convergence:t<26?bell:gate);
   opening.scale.setScalar(t<12?7*merge:t<26?3.7:2+17*burst);opening.material.opacity=1-smooth((t-27.4)/1.24);
   once(27.24,()=>{ctx.burst(172,.95,2.1);ctx.burst(1864,.49,1.27)});
   rubble.visible=t>=27.24;
+  for(let i=0;i<dust.length;i++){
+    const a=clamp((t-27.24)/2.42),p=dust[i];
+    p.position.set(40+4*a*Math.sin(i*12),.34+a*(.2+i%5*.53),-10.43+a*(1+i%3));
+    p.scale.setScalar(1+3.3*a);p.material.opacity=.27*Math.sin(a*Math.PI)
+  }
   if(rubble.visible){
    for(let j=0;j<rubble.count;j++){
     const u=t-27.24,q=j*2.4;
@@ -138,7 +149,7 @@ export function cinema(ctx,world){
  }
  function bride(){
   const f=smooth(t/8);
-  shot.position.set(1.47-.26*f,-1.02,-30.33-.96*f);shot.lookAt(.15,-1.97,-32.12);
+  shot.position.set(1.81-.19*f,-.84,-29.68-.71*f);shot.lookAt(.15,-1.46+.47*f,-32.42);
   flash.position.set(.82,-1.14,-32);flash.color.setHex(0x9fe5ff);flash.intensity=.94+.15*Math.sin(t*2);
   once(0,()=>speak('Un cristallo piega il tempo. I suoi frammenti sono i tre minerali. Solo il sangue dei minatori può purificarli.',1.28));
   caption(t<2.34?'«Esiste un cristallo capace di piegare il tempo.':t<5.05?'I suoi frammenti somigliano ai minerali custoditi nelle profondità della miniera.':'Ma soltanto il sangue dei minatori potrà purificarli e restituire loro il potere perduto.»');

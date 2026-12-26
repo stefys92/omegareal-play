@@ -113,16 +113,14 @@ export function puzzles({T,head,renderer,fx,reset},win){
  for(const type of ['keydown','pointerdown','pointermove','mousedown','mousemove','touchstart','touchmove','click','wheel']){
   window.addEventListener(type,e=>{
    if(index<0)return;
-   e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();
+   e.stopImmediatePropagation();if(e.cancelable&&type!=='pointerdown'&&type!=='touchstart'&&type!=='mousedown')e.preventDefault();
    if(e.code==='Escape')close();
    if(type==='click'){
-    if(type==='click'&&performance.now()-lastTap<540)return;
-    const r=c.getBoundingClientRect();if(type==='pointerdown')lastTap=performance.now();
+    const r=c.getBoundingClientRect();
     click((e.clientX-r.left)*1080/r.width,(e.clientY-r.top)*720/r.height)
    }
   },{capture:true,passive:false})
  }
- let lastTap=-1000;
  function cast(controller){
   if(!controller)return;
   controller.updateWorldMatrix(true,false);plane.updateWorldMatrix(true,false);ray.setFromXRController(controller);
