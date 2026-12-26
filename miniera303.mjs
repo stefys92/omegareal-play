@@ -164,7 +164,8 @@ export function installMine303({groups,mats,cliffColor,haze,tick,sites,lampCentr
     const m=mesh.material;
     if(!m?.isMeshStandardMaterial||m.transparent||seen.has(m))return;
     seen.add(m);
-    if(m.map===cliffColor){m.map=mats.Rock.map;m.roughness=.54}
+    // The triplanar cliff normal belongs to rock_face_03, not the gallery shale.
+    if(m.map===cliffColor)m.roughness=.54;
     const wet=m.map===mats.Rock.map&&m.bumpMap!=null;
     if(wet){m.roughness=.26;m.bumpScale=.14}
     const previous=m.onBeforeCompile,key=m.customProgramCacheKey();

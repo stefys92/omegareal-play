@@ -1,4 +1,5 @@
 import {loadCaretakerTexture} from './devlan-caretaker-quality.mjs?v=259';
+import {bindNightlow} from './devlan-nightlow.mjs?v=307';
 import {applyMaterialRelief} from './devlan-relief.mjs?v=259';
 // V237 · Mulino del custode. All measurements are in world metres.
 // The existing stream at (36.85, 3.8) flows towards +X. No water is duplicated.
@@ -54,19 +55,28 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   function bind(source,m){
     const profile=profiles.get(source);if(!profile)return;
     const {src,depth}=profile;
+    if(src.startsWith('nightlow/')){
+      bindNightlow(T,loadCaretakerTexture,m,src.slice(9),low?2:6,depth,true);
+      return;
+    }
     const read=suffix=>new Promise(resolve=>loadCaretakerTexture(T,'assets/devlan-materials/'+src.replace('.',suffix+'.'),resolve,low?2:6,{data:!!suffix}));
-    const brassMap=src.endsWith('.png');
-    Promise.all([read(''),brassMap?null:read('-normal'),read('-rough')]).then(([color,normal,rough])=>{
+    Promise.all([read(''),read('-normal'),read('-rough')]).then(([color,normal,rough])=>{
       if(!color)return;
       m.map=color;m.normalMap=normal;m.roughnessMap=rough;
       m.normalScale.setScalar(Math.min(.86,depth*16));
-      m.emissiveMap=color;
+      if(m.emissive.getHex()!==0)m.emissiveMap=color;
       if(!low&&normal&&!metalSurface(m))applyMaterialRelief(m,{strength:depth*.26,chunks:T.ShaderChunk});
       m.needsUpdate=true;
     });
   }
   function metalSurface(m){return m.metalness>.3;}
-  const stone=surface(0xe0dace,'pietra_muschio.webp',0,.055), mortar=surface(0xb1aaa0,'muro_scrostato.webp'), rotten=surface(0xb59a78,'legno_vecchio.webp',0,.045), beam=surface(0xa58d73,'legno_porta_verticale.webp'), plank=surface(0xc9ac83,'pavimento_usurato.webp'), iron=surface(0x847267,'metallo_arrugginito.webp',.6,.03), brass=surface(0xffdfae,'ottone-brunito.png',.68), dark=mat(0x243829,.94), slate=surface(0x88868a,'tegole_v8.webp',0,.044), moss=mat(0x414d32,.99), debrisMat=mat(0x635540), cleanWood=surface(0xa18b61,'legno_vecchio.webp'), glass=mat(0x52686a,.3,.2,{transparent:true,opacity:.32,side:T.DoubleSide}), glow=mat(0x33564b,.37,.45,{emissive:0x16352d,emissiveIntensity:.1});
+  const stone=surface(0xe0dace,'pietra_muschio.webp',0,.055), mortar=surface(0xb1aaa0,'muro_scrostato.webp');
+  const rotten=surface(0xb59a78,'legno_vecchio.webp',0,.045), beam=surface(0xe5cba7,'nightlow/exp-oak',0,.027);
+  const plank=surface(0xc9ac83,'pavimento_usurato.webp'), iron=surface(0xb7b2aa,'nightlow/maze-aged-iron',.49,.018);
+  const brass=surface(0xffdfae,'nightlow/ch2-antique-brass',.59), dark=mat(0x243829,.94);
+  const slate=surface(0x88868a,'tegole_v8.webp',0,.044), moss=mat(0x414d32,.99), debrisMat=rotten;
+  const cleanWood=surface(0xffe6c6,'nightlow/exp-oak',0,.019);
+  const glass=mat(0x52686a,.3,.2,{transparent:true,opacity:.32,side:T.DoubleSide}), glow=mat(0x33564b,.37,.45,{emissive:0x16352d,emissiveIntensity:.1});
   const unit=new T.BoxGeometry(1,1,1), tmp=new T.Object3D();
   // Batch non-interactive blocks into InstancedMeshes, preserving single draw calls per material.
   const batches=new Map();
@@ -79,7 +89,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   const slope=.64,facade=new T.Group();root.add(facade);
   const lime=surface(0xd0cec1,'intonaco_umido.webp'),amber=mat(0xe4aa67,.4,0,{emissive:0xffae57,emissiveIntensity:1.55});
   const ashlar=surface(0xb7bbb4,'conci-220.webp'),calcare=surface(0xb8b7ab,'calcare-220.webp'),walnut=surface(0xc9a983,'noce-220.webp');
-  const cloth=surface(0x706650,'lino_trama_v8.webp',0,.012);
+  const cloth=surface(0xb9ae98,'nightlow/bed-linen',0,.006);
   for(const m of [stone,beam,rotten,plank,iron,lime,ashlar,calcare,walnut,brass,slate]){
     m.emissive.setHex(0x777573);m.emissiveIntensity=.33;
   }
@@ -271,30 +281,35 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     for(const f of [regulatorFallback,dialFallback,needleFallback,switchFallback])f.visible=false;
     level=-1;return true;
   }).catch(e=>{console.warn('Cronometro V254 · modello di riserva',e);return false;});
-  const baked=boundary291.then(()=>import('./devlan-mulino-bake249.mjs?v=249')).then(async({default:packed})=>{
+  const baked=boundary291.then(()=>import('./devlan-mulino-bake249.mjs?v=307')).then(async({default:packed})=>{
     const stream=new Blob([Uint8Array.from(atob(packed),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'));
     const data=await new Response(stream).json();
+    const bakedMaterials=new Map();
     for(const [id,arr] of Object.entries(data)){
       const pos=[],uv=[],color=[],idx=[];let first=0;
       for(let j=0;j<arr.length;){
         if(arr[j]===null){for(let k=first+2;k<pos.length/3;k++)idx.push(first,k-1,k);first=pos.length/3;j++;continue;}
-        pos.push(arr[j]/1000,arr[j+1]/1000,arr[j+2]/1000);const tile=[1.36,2.4,1.4,1.8,1.52,.68,1.75,1,1,2.95,1,1,.62,2.65,1.41,1.32][id]||1;
+        pos.push(arr[j]/1000,arr[j+1]/1000,arr[j+2]/1000);const tile=[1.36,2.4,1.4,1.8,1.52,.68,1.75,1,1,2.95,1,1,.62,2.65,1.41,1.32,.68,.68,.62,.68,1.41,1.5,.68][id]||1;
         uv.push(arr[j+3]/(1000*tile),arr[j+4]/(1000*tile));
         color.push(arr[j+5]/100,arr[j+6]/100,arr[j+7]/100);j+=8;
       }
       const geo=new T.BufferGeometry();geo.setIndex(idx);
       for(const [key,values,size] of [['position',pos,3],['uv',uv,2],['color',color,3]])geo.setAttribute(key,new T.Float32BufferAttribute(values,size));
       geo.computeVertexNormals();geo.computeBoundingSphere();
-      const source=surfaces[id],m=source.clone();m.vertexColors=true;
+      const source=surfaces[id];
       // Preserve baked lamp spill in the unlit portions of the DevLAN grid.
       const light=new T.Float32BufferAttribute(color.map((v,i)=>Math.max(0,v-.58)*[.055,.046,.039][i%3]),3);
       geo.setAttribute('millLight',light);
-      m.onBeforeCompile=shader=>{
-        shader.vertexShader='attribute vec3 millLight; varying vec3 vMillLight;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvMillLight=millLight;');
-        shader.fragmentShader='varying vec3 vMillLight;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vMillLight;');
-      };m.needsUpdate=true;
-      m.customProgramCacheKey=()=> 'mill-baked-249-'+id;
-      bind(source,m);
+      let m=bakedMaterials.get(source);
+      if(!m){
+        m=source.clone();m.vertexColors=true;
+        m.onBeforeCompile=shader=>{
+          shader.vertexShader='attribute vec3 millLight; varying vec3 vMillLight;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvMillLight=millLight;');
+          shader.fragmentShader='varying vec3 vMillLight;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vMillLight;');
+        };
+        m.customProgramCacheKey=()=> 'mill-baked-305';
+        bind(source,m);bakedMaterials.set(source,m);
+      }
       const obj=new T.Mesh(geo,m);obj.name='DevLAN · Blender '+id;obj.receiveShadow=!low;const parent=({16:gearA,17:gearB,18:repairedGear,19:gearC,21:sparePaddles,22:sparePaddles})[id]||detailed;
       parent.add(obj);if(id==='18')spareGear.add(obj.clone());
     }

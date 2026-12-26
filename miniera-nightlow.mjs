@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {finishMaps} from './devlan-nightlow.mjs?v=307';
 
 // Same albedo and packed height (R) / roughness (G) as the six Nightlow modules.
 const surfaces = {
@@ -11,8 +12,10 @@ const surfaces = {
   Iron:   ['wrought-iron', .85, .53, .42, .022],
   Steel:  ['wrought-iron', .85, .45, .42, .022],
   Oxide:  ['maze-aged-iron', .66, .72, .27, .027],
-  Patina: ['mine-ossido', .58, .63, .24, 0],
+  Patina: ['ch2-antique-brass', .58, .83, .63, 0],
   Brass:  ['ch2-antique-brass', .65, .34, .55, 0],
+  Leather:['library-desk-leather', .42, .78, 0, .009],
+  Cloth:  ['bed-linen', .57, .96, 0, .006],
 };
 const cache=new Map(), loader=new T.TextureLoader();
 export function mineTexture(file,color=true){
@@ -29,23 +32,40 @@ export function mineTexture(file,color=true){
 export function mineMaterials(){
   const mats={};
   for(const [id,[name,,roughness,metalness,strength]] of Object.entries(surfaces)){
-    const m=mats[id]=new T.MeshStandardMaterial({
-      map:mineTexture(name+'.jpg'),vertexColors:true,side:T.DoubleSide,roughness,metalness
-    });
-    const separate=name==='castle-wall'||name==='wrought-iron';
-    const hr=separate || id==='Patina' ? null : mineTexture(name+'-hr.png',false);
-    if(strength){
-      m.bumpMap=separate?mineTexture(name+'-height.jpg',false):hr;
-      m.bumpScale=strength;
-    }
-    m.roughnessMap=separate?mineTexture(name+'-roughness.jpg',false):hr;
-    if(id==='Brass'){
-      m.normalMap=mineTexture(name+'-normal.jpg',false);
-      m.normalScale.setScalar(.48);
-    }
+    const m=mats[id]=new T.MeshStandardMaterial({name:id,vertexColors:true,side:T.DoubleSide,roughness,metalness});
+    for(const [slot,file] of Object.entries(finishMaps(name)))m[slot]=mineTexture(file,slot==='map');
+    m.bumpScale=strength;
+    if(m.normalMap)m.normalScale.setScalar(id==='Patina'?.54:.48);
   }
   return mats;
 }
+
+// Keep authored colours, inscriptions and animation. Never stack two relief methods.
+export function matchFinish(material,source){
+  for(const slot of ['map','normalMap','bumpMap','roughnessMap','bumpScale'])material[slot]=source[slot];
+  material.normalScale.copy(source.normalScale);
+  return material;
+}
+
+// Fuse only rigid siblings inside the same assembly, before attaching its moving parts.
+export function joinRigid(group){
+  const batches=new Map();
+  for(const mesh of group.children){
+    if(!mesh.isMesh||!mesh.visible||Array.isArray(mesh.material))continue;
+    mesh.updateMatrix();
+    if(!mesh.matrix.equals(identity))continue;
+    const batch=batches.get(mesh.material)??[];
+    batch.push(mesh);batches.set(mesh.material,batch);
+  }
+  for(const batch of batches.values()){
+    if(batch.length<2)continue;
+    const geometry=mergeGeometries(batch.map(o=>o.geometry));
+    if(!geometry)continue;
+    batch[0].geometry=geometry;
+    group.remove(...batch.slice(1));
+  }
+}
+const identity=new T.Matrix4();
 
 // Project in metres before the gallery is cloned and bent. The source GLB
 // has a separate unit UV square on every rail segment and every cliff face.
@@ -55,7 +75,21 @@ export function mineUV(geometry,id){
   const {position:p,normal:n,uv}=geometry.attributes;
   if(!p||!n||!uv)return;
   const scale=1/spec[1];
+  if(id==='Grip')geometry.computeBoundingBox();
+  const box=geometry.boundingBox;
   for(let i=0;i<p.count;i++){
+    if(id==='Grip'&&Math.abs(n.getY(i))<.8){
+      // Both controls have vertical turned handles. Run the grain along the
+      // shaft, closing the cylindrical seam against the rear of the handle.
+      const x=p.getX(i)-(box.min.x+box.max.x)*.5,z=p.getZ(i)-(box.min.z+box.max.z)*.5;
+      const r=Math.hypot(x,z);
+      if(r>.001){
+        const angle=Math.atan2(Math.abs(x)<.00001?Math.sign(n.getX(i))*.00001:x,z);
+        uv.setXY(i,.753+.024*angle,.33+(p.getY(i)-box.min.y)*1.94);
+        if(Math.abs(n.getY(i))<.12)n.setXYZ(i,x/r,0,z/r);
+        continue;
+      }
+    }
     const ax=Math.abs(n.getX(i)),ay=Math.abs(n.getY(i)),az=Math.abs(n.getZ(i));
     const side=ax>ay&&ax>az,top=ay>=ax&&ay>az;
     uv.setXY(i,(side?p.getZ(i):p.getX(i))*scale,(top?p.getZ(i):p.getY(i))*scale);
@@ -99,9 +133,21 @@ export function mountPlates(lift,mats){
   faces.push(print(.36,.069,.674,.997).translate(.93,.584,-.342));
   const frame=mergeGeometries(iron);
   mineUV(frame,'Patina');
-  const plate=new T.MeshStandardMaterial({map:mineTexture('mine-patina.jpg'),
-    color:0xddd2bb,roughness:.83,metalness:.07,emissive:0x898989});
-  plate.emissiveMap=plate.map;
+  const plate=propSurface(mats.Patina);
+  plate.normalScale.setScalar(.24);
+  plate.emissiveMap=mineTexture('mine-patina.jpg');
+  // Keep the 1897 lettering in the original atlas, on the same relief as the frame.
+  plate.customProgramCacheKey=()=>'engraved-1897';
+  plate.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+      vec3 stamp=texture2D(emissiveMap,vEmissiveMapUv).rgb;
+      float lettering=smoothstep(.058,.21,min(stamp.r*.68,stamp.g));
+      vec3 patina=diffuseColor.rgb*vec3(.31,.52,.65);
+      diffuseColor.rgb=mix(patina,vec3(.79,.52,.21),lettering);
+      roughnessFactor=mix(max(.50,roughnessFactor),.38,lettering);
+      totalEmissiveRadiance=patina*.10+vec3(.25,.135,.05)*lettering;
+    `);
+  };
   const signs=new T.Group();
   signs.name='Montacarichi 07 · 1897';
   signs.add(new T.Mesh(frame,propSurface(mats.Patina)),new T.Mesh(mergeGeometries(faces),plate));

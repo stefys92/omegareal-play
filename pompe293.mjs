@@ -1,6 +1,5 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {loadCemeteryMaterial} from './devlan-cemetery.mjs';
 
 const PI=Math.PI, turn=PI*2;
 function place(parent,geometry,material,x,y,z){
@@ -101,46 +100,39 @@ export function closePortal(parent,stone,timber,steel){
   place(parent,mergeGeometries(beams),timber,0,0,0)
 }
 
-function palette(renderer,brass){
-  const gate=loadCemeteryMaterial(T,renderer,'iron',1,1);
-  const load=new T.TextureLoader();
-  function tex(s,color=false){
-    const t=load.load('./assets/devlan-materials/'+s);
-    t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-    if(color)t.colorSpace=T.SRGBColorSpace;return t
+// The same steel, aged iron and brass as the cart. Keep the colour of the
+// enamel and distinguish the pipes by finish without a second texture layer.
+function palette(mats){
+  function metal(source,color,roughness,metalness,depth){
+    const m=source.clone();
+    m.vertexColors=false;m.color.setHex(color);
+    m.roughness=roughness;m.metalness=metalness;m.bumpScale=depth;
+    return m;
   }
-  const corrosion={map:tex('metallo_arrugginito.webp',true),normalMap:tex('metallo_arrugginito-normal.webp'),roughnessMap:tex('metallo_arrugginito-rough.webp')};
-  function metal(set,color,roughness,metalness,amount){
-    return new T.MeshStandardMaterial({...set,color,roughness,metalness,side:T.DoubleSide,normalScale:new T.Vector2(amount,amount)})
-  }
-  const iron=metal(gate,0x6a7074,1,.42,.5);
-  const conduit=metal(gate,0x887b74,1,.34,.92);
-  const rust=metal(corrosion,0xffd8ad,.89,.28,.7);
-  const black=metal(gate,0x373f40,.98,.28,.36);
-  const brassTrim=brass.clone();brassTrim.vertexColors=false;brassTrim.color.setHex(0xffda92);brassTrim.metalness=.32;
-  // Oxide peeks through the rolled iron. Both texture sets use metric UVs.
-  conduit.onBeforeCompile=shader=>{
-    shader.uniforms.pitting={value:corrosion.map};
-    shader.fragmentShader='uniform sampler2D pitting;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
-      #include <map_fragment>
-      vec3 ox=texture2D(pitting,vMapUv*.57).rgb;
-      float pits=smoothstep(.03,.25,ox.r-ox.b);
-      diffuseColor.rgb=mix(diffuseColor.rgb,ox*vec3(1.68,.94,.62),.38+.55*pits);
-    `)
-  };
-  const enamel=metal(corrosion,0xffffff,.82,.22,.33);
+  const iron=metal(mats.Iron,0xb7bdc2,.88,.42,.014);
+  const conduit=metal(mats.Oxide,0xe5d5c1,.87,.34,.021);
+  const rust=metal(mats.Oxide,0xffbb81,.94,.25,.026);
+  const black=metal(mats.Iron,0x646e76,.96,.28,.009);
+  const brassTrim=metal(mats.Brass,0xffda92,.53,.42,0);
+  const enamel=metal(mats.Oxide,0xffffff,.82,.22,.006);
   enamel.onBeforeCompile=shader=>{
-    shader.uniforms.wear={value:gate.map};
-    shader.fragmentShader='uniform sampler2D wear;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+    // Rust collects along seams and under the fan rim. Reuse the oxide sample.
+    shader.vertexShader='varying vec2 casing;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      casing=position.zy+vec2(5.52,-.939);
+    `);
+    shader.fragmentShader='varying vec2 casing;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
       #include <map_fragment>
       vec3 base=diffuseColor.rgb;
-      vec3 age=texture2D(wear,vMapUv*.74).rgb;
-      float bare=smoothstep(.074,.159,base.r-base.b+.23*(age.r-age.b));
-      vec3 paint=vec3(.033,.133,.119)*(.53+base.g*3.4+age.g*.74);
-      diffuseColor.rgb=mix(paint,base*vec3(1.32,.97,.64),bare);
-    `)
+      float rim=abs(length(casing+vec2(.32,0.))-.392);
+      vec2 edge=abs(abs(casing)-vec2(.76,.508));
+      float seam=1.-smoothstep(.0,.062,min(rim,min(edge.x,edge.y)));
+      float bare=smoothstep(.047,.132,base.r-base.b+.080*seam);
+      vec3 paint=vec3(.033,.133,.119)*(.45+base.g*4.3);
+      diffuseColor.rgb=mix(paint,base*vec3(1.5,.87,.49),bare);
+    `);
   };
-  return {iron,conduit,rust,black,brassTrim,enamel}
+  return {iron,conduit,rust,black,brassTrim,enamel};
 }
 
 function pipework(room,{iron,conduit,rust,black,brassTrim}){
@@ -159,7 +151,10 @@ function pipework(room,{iron,conduit,rust,black,brassTrim}){
       const x=3.19+2*j;
       const R=r*1.39;
       pipe(black,x,y,z,R*.95,.025,24);
-      for(const s of [-1,1])pipe(rust,x+s*.034,y,z,R,.055,28);
+      for(const s of [-1,1]){
+        pipe(rust,x+s*.034,y,z,R,.055,20);
+        pipe(brassTrim,x+s*.063,y,z,r*1.14,.011,14);
+      }
       for(let k=0;k<6;k++){
         const a=k*PI/3;
         pipe(iron,x,y+1.18*r*Math.sin(a),z+1.18*r*Math.cos(a),Math.min(.018,r*.109),.16,6)
@@ -225,8 +220,8 @@ function plate(text){
     g.strokeRect(16,14,1504,150);g.textAlign='center';g.font='bold 105px Georgia';g.fillText(text,768,126,1260)
   })
 }
-export function equipment(rooms,renderer,brass){
-  const set=palette(renderer,brass);
+export function equipment(rooms,mats){
+  const set=palette(mats);
   pipework(rooms.Dinamo,set);
   const unit=rooms.Alternatore;
   const {rust,iron,black,brassTrim,enamel}=set;
@@ -248,8 +243,14 @@ export function equipment(rooms,renderer,brass){
   box(enamel,15.791,.939,-5.52,.038,1.128,1.59);
   box(black,15.753,.949,-5.098,.041,.904,.595);
   box(enamel,15.728,.958,-5.098,.016,.868,.565);
-  for(const z of [-5.36,-4.837])for(const y of [.56,1.354])pipe(brassTrim,15.712,y,z,.015,.022,6);
-  for(const y of [.479,1.444])for(const z of [-6.25,-5.69,-5.38,-4.79])pipe(iron,15.761,y,z,.021,.033,6);
+  for(const z of [-5.36,-4.837])for(const y of [.56,1.354]){
+    pipe(rust,15.719,y,z,.022,.005,12);
+    pipe(brassTrim,15.712,y,z,.015,.022,6);
+  }
+  for(const y of [.479,1.444])for(const z of [-6.25,-5.69,-5.38,-4.79]){
+    pipe(rust,15.769,y,z,.033,.009,14);
+    pipe(iron,15.761,y,z,.021,.033,6);
+  }
   // Folded edges, shallow cooling slots and brass fasteners.
   box(iron,15.756,1.494,-5.52,.045,.045,1.59);
   for(let i=0;i<8;i++){

@@ -1,4 +1,5 @@
 import {loadCaretakerTexture} from './devlan-caretaker-quality.mjs?v=259';
+import {bindNightlow} from './devlan-nightlow.mjs?v=307';
 
 // Packed, metre-scale geometry. Only materials vary between the two bedrooms.
 export function furnishings(T,asset,mode,sponge){
@@ -16,7 +17,8 @@ export function furnishings(T,asset,mode,sponge){
       },lite?2:6,{data:!!suffix});
     }
   }
-  finish('Brass','ottone-brunito.png',.35,.61,0,0xffebc4);
+  finish('Brass',null,.51,.58,0,0xffebc4);
+  bindNightlow(T,loadCaretakerTexture,surfaces.get('Brass'),'ch2-antique-brass',lite?2:6);
   finish('Iron','metallo_arrugginito.webp',.65,.42);
   finish('Oak','noce-220.webp',.84);
   finish('Wool','lino_trama_v8.webp',.94,0,.36,0x99c3a6);

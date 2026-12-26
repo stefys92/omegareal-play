@@ -1,5 +1,4 @@
 import * as T from 'three';
-import {configureCaretakerMaterial} from './devlan-caretaker-quality.mjs';
 
 // A single barrel vault. U follows the track and V measures arc length from
 // the floor, through both spring lines, to the opposite floor.
@@ -37,13 +36,11 @@ export function layMasonry(room,block){
 
 // The original GLB batches ties and posts together. Partition just the tie
 // triangles before the repeated track sections are bent into the final route.
-export function trackTimber(groups,renderer,oldX,oldY){
-  const wood=new T.MeshStandardMaterial({name:'Legno vecchio · traverse',roughness:.98,color:0x9c8062,side:T.DoubleSide});
-  configureCaretakerMaterial(T,wood,'assets/devlan-materials/legno_vecchio.webp',Math.min(8,renderer.capabilities.getMaxAnisotropy()));
+export function trackTimber(groups,oldX,oldY){
   for(const name of ['Workshop','S0','S1','S2','S3']){
     const mesh=groups[name].getObjectByName(name+'_Oak');
     const g=mesh.geometry,{position:p,normal,uv}=g.attributes,idx=g.index;
-    const keep=[],ties=[],vtx=new Map();
+    const ties=[],vtx=new Map();
     for(let i=0;i<p.count;i++){
       const s=-p.getZ(i),u=name==='Workshop'?0:T.MathUtils.clamp((s-13)/53,0,1);
       const n=Math.round((s-3.8)/.57),z=s-3.8-n*.57,x=p.getX(i)-oldX(u),y=p.getY(i)-oldY(u);
@@ -61,30 +58,34 @@ export function trackTimber(groups,renderer,oldX,oldY){
     }
     for(let i=0;i<idx.count;i+=3){
       const a=idx.getX(i),b=idx.getX(i+1),c=idx.getX(i+2);
-      const target=vtx.has(a)&&vtx.has(b)&&vtx.has(c)?ties:keep;
-      target.push(a,b,c)
+      if(vtx.has(a)&&vtx.has(b)&&vtx.has(c))ties.push(a,b,c);
     }
     if(!ties.length)continue;
     for(const i of new Set(ties)){
       const {x,y,z,n}=vtx.get(i);
       // One strip of end-to-end grain per beam, including the narrow side.
       const end=Math.abs(normal.getX(i))>.8,top=Math.abs(normal.getY(i))>.75;
-      const U=(end?z:x)/2.12+n*.38197;
-      const V=((n*7)%10+.5)/10+(top?z*.29:(y-.055)*.62);
+      const U=((n*5)%6+.5)/6+(top?z*.45:(y-.055)*.9);
+      const V=(end?z:x)/2.12+n*.38197;
       uv.setXY(i,U,V)
     }
-    g.clearGroups();g.setIndex(keep.concat(ties));
-    g.addGroup(0,keep.length,0);g.addGroup(keep.length,ties.length,1);
-    mesh.material=[mesh.material,wood]
+    // Same six-strip oak map and vertex lighting as the deck. One batch per sector.
+    uv.needsUpdate=true;
   }
 }
 
-// Remove only the low-detail bench lamp. Keep the other workshop fixtures.
+// Drop superseded bench pieces and the old timber across the new metal rims.
 export function clearBenchLamp(workshop){
   for(const mesh of workshop.children){
-    if(!/Workshop_(Glow|Iron|Brass)$/.test(mesh.name))continue;
+    if(!/Workshop_(Glow|Iron|Brass|Oak)$/.test(mesh.name))continue;
     const g=mesh.geometry,p=g.attributes.position,idx=g.index,keep=[];
-    const bench=i=>Math.abs(p.getX(i)+2.2)<.205&&Math.abs(p.getZ(i)+5)<.205&&p.getY(i)>-11&&p.getY(i)<-10.29;
+    const bench=i=>{
+      const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+      if(mesh.name==='Workshop_Oak'&&Math.abs(Math.abs(x)-2.95)<.62&&Math.abs(z+2.65)<.79&&Math.abs(y+10.81)<.071)return true;
+      if(mesh.name==='Workshop_Oak')return Math.abs(x+1.96)<.15&&Math.abs(z+5.99)<.55&&Math.abs(y+10.92)<.038;
+      if(mesh.name==='Workshop_Iron'&&Math.abs(x+1.935)<.334&&Math.abs(z+6.185)<.105&&Math.abs(y+10.92)<.041)return true;
+      return Math.abs(x+2.2)<.205&&Math.abs(z+5)<.205&&y>-11&&y<-10.29;
+    };
     for(let i=0;i<idx.count;i+=3){
       const a=idx.getX(i),b=idx.getX(i+1),c=idx.getX(i+2);
       if(!bench(a)||!bench(b)||!bench(c))keep.push(a,b,c)

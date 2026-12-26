@@ -1,11 +1,12 @@
-import {bowlWater,fireVolume,bridgeBlocked,bridgeFloor} from './devlan-ambienti.mjs?v=264';
+import {bowlWater,fireVolume,bridgeBlocked,bridgeFloor} from './devlan-ambienti.mjs?v=307';
+import {bindNightlow} from './devlan-nightlow.mjs?v=307';
 import salaBake from './devlan-sala.mjs?v=220';
 import {buildSparks,moveSparks} from './devlan-actions.mjs?v=212';
-import {makeGardenShed,bakedWorkshopLight} from './devlan-shed.mjs?v=259';
+import {makeGardenShed,bakedWorkshopLight} from './devlan-shed.mjs?v=307';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {boltCutters,matchbox} from './devlan-pickups.mjs?v=102';
+import {boltCutters,matchbox} from './devlan-pickups.mjs?v=307';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {projectGroundMaterial} from './devlan-cemetery.mjs?v=259';
+import {projectGroundMaterial} from './devlan-cemetery.mjs?v=307';
 import {makeFlameMaterial} from './devlan-flame.mjs?v=195';
 import {applyMaterialRelief} from './devlan-relief.mjs?v=259';
 import {loadCaretakerTexture,configureCaretakerMaterial,createCaretakerFacadeMaterial,createCaretakerIvyTexture} from './devlan-caretaker-quality.mjs?v=259';
@@ -121,13 +122,12 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
  const fallbackRug=new T.CanvasTexture(rugCanvas);fallbackRug.colorSpace=T.SRGBColorSpace;fallbackRug.anisotropy=anisotropy;
  rugMat.map=fallbackRug;rugMat.color.setHex(0xffffff);rugMat.needsUpdate=true;
  function restoreRug(path,backup){
-  const url=new URL(path,import.meta.url);url.searchParams.set('v','185');
-  new T.TextureLoader().load(url.href,t=>{
-   t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.ClampToEdgeWrapping;t.anisotropy=anisotropy;
-   rugMat.map=t;rugMat.needsUpdate=true;fallbackRug.dispose();
-  },undefined,()=>{if(backup)restoreRug(backup,null);else console.warn('DevLAN: original rug unavailable; using patterned fallback');});
+  loadCaretakerTexture(T,path,t=>{
+   if(t){rugMat.map=t;rugMat.needsUpdate=true;fallbackRug.dispose();}
+   else if(backup)restoreRug(backup,null);
+  },anisotropy,{clamp:true});
  }
- restoreRug('textures/casa_custode/tappeto_damasco_v10.webp','assets/devlan-materials/tappeto_damasco_v10.webp');
+ restoreRug('assets/devlan-materials/tappeto_damasco_v10.webp','textures/casa_custode/tappeto_damasco_v10.webp');
  rugMat.roughness=1;finish(entranceMat,'legno_porta_verticale',1.0,{bump:.006,strength:.009});mats.roof.color.setHex(0xe4d0c4);finish(mats.roof,'tegole-rosse-vr',2.1,{bump:0,variation:0,relief:false});
  const linen=fabric(0xc9c0aa),pillow=fabric(0xe0d6bf),blankets=[fabric(0x68776c),fabric(0x79504b)];
  const bedIron=new T.MeshStandardMaterial({color:0x302d29,metalness:.65,roughness:.65});
@@ -320,8 +320,9 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
  const bronze220=new T.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.68});
  const opal220=new T.MeshStandardMaterial({color:0xffe6bc,emissive:0xffb664,emissiveIntensity:2.1});
  const joinMaterials={Oak:walnut220,Brass:bronze220,Glow:opal220};
+ bindNightlow(T,loadCaretakerTexture,bronze220,'ch2-antique-brass',anisotropy);
  for(const [key,file,roughness,metalness] of [
-  ['Brass','ottone-brunito.png',.43,.68],['Enamel','smalto_anticato.png',.31,.04],
+  ['Enamel','smalto_anticato.png',.31,.04],
   ['Iron','metallo_arrugginito.webp',.6,.48],['Felt','tessuto_polveroso.webp',.94,0]]){
   const m=joinMaterials[key]??new T.MeshStandardMaterial({roughness,metalness,vertexColors:true});
   if(key==='Felt'){m.side=T.DoubleSide;m.color.setRGB(1.7,1.6,1.5);}
@@ -456,7 +457,9 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
   local(house,workStone,-5.45+side*.7375,.97,-2.9,.675,.12,.8);
   local(house,workStone,-5.45,.97,-2.9+side*.335,.8,.12,.13);
  }
- const brass=agedFixture('ottone-brunito',.63);darkenUpperMaterial(brass);
+ const brass=new T.MeshStandardMaterial({roughness:.72,metalness:.63});
+ bindNightlow(T,loadCaretakerTexture,brass,'ch2-antique-brass',anisotropy);
+ darkenUpperMaterial(brass);
  function applyFixtureBrass(piece){
   if(!/ottone/i.test(piece.material.name))return;
   if(!piece.geometry.attributes.uv)projectSurfaceUV(piece.geometry,.20);

@@ -1,8 +1,14 @@
+import {loadCaretakerTexture} from './devlan-caretaker-quality.mjs?v=259';
+
 export function loadCemeteryMaterial(T, renderer, name, repeatX, repeatY) {
   const loader = new T.TextureLoader();
   const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const load = (channel) => {
-    const url = new URL(`./assets/devlan-materials/${name}-${channel}.${name === 'grass' ? 'webp' : 'jpg'}`, import.meta.url);
+    const file = `./assets/devlan-materials/${name}-${channel}.${name === 'grass' ? 'webp' : 'jpg'}`;
+    // Only unit UV transforms are shared with the cellar and garden shed.
+    if(repeatX===1 && repeatY===1)
+      return loadCaretakerTexture(T,file,()=>{},anisotropy,{data:channel!=='color'});
+    const url = new URL(file, import.meta.url);
     const texture = loader.load(url.href);
     texture.colorSpace = channel === 'color' ? T.SRGBColorSpace : T.NoColorSpace;
     texture.wrapS = texture.wrapT = T.RepeatWrapping;

@@ -1,11 +1,11 @@
-<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII V304 · La Villa di Sangue</title>
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII V307 · La Villa di Sangue</title>
 <script>(function transfer(){
  const url=new URL(location.href),target=url.searchParams.get('passaggio');
  let busy=false,cover,timer;
  function show(mine,fade){
   cover=document.createElement('div');
   cover.style.cssText='position:fixed;inset:0;z-index:2147483647;display:grid;place-content:center;text-align:center;background:black;color:#edcf98;font:20px Georgia;letter-spacing:.14em;transition:opacity .55s;opacity:'+(fade?0:1);
-  cover.innerHTML=(mine?'MINIERA XVII':'LA VILLA DI SANGUE')+'<small style="font:14px Georgia;letter-spacing:.04em;color:#baa88f;margin-top:18px">Caricamento…</small>';
+  cover.innerHTML=(mine?'MINIERA XVII':'LA VILLA DI SANGUE')+'<small style="font:14px Georgia;letter-spacing:.04em;color:#baa88f;margin-top:18px">Caricamento… · V307</small>';
   cover.insertAdjacentHTML('beforeend','<progress aria-label="Caricamento" max="100" value="2" style="width:min(72vw,330px);height:9px;margin:20px auto;accent-color:#ce9b52"></progress>');
   document.documentElement.append(cover);
   if(fade){cover.getBoundingClientRect();cover.style.opacity=1}
@@ -26,7 +26,7 @@
    busy=true;show(mine,true);
    const q=new URLSearchParams(location.search);
    for(const k of ['prova','refresh','retry'])q.delete(k);
-   q.set('passaggio',kind);q.set('v','304');
+   q.set('passaggio',kind);q.set('v','307');
    setTimeout(()=>{
     renderer.setAnimationLoop(null);
     location.replace((mine?'./miniera.html?':'./?')+q);
@@ -40,17 +40,24 @@ body:has(#use[hidden]) #msg{top:auto;bottom:max(22px,env(safe-area-inset-bottom)
  body:has(#use[hidden]) #msg{left:142px;right:9px;max-width:none;width:auto;transform:none;bottom:max(28px,env(safe-area-inset-bottom));font-size:14px;padding:9px}
 }
 </style>
-<header>MINIERA XVII<small id="zone">La Villa di Sangue · Capitolo I</small></header><aside id="msg">Caricamento della miniera…</aside><div id="stats"></div><div id="joy"><i id="dot"></i></div><button id="use" hidden>Entra</button>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<header>MINIERA XVII · V307<small id="zone">La Villa di Sangue · Capitolo I</small></header><aside id="msg">Caricamento della miniera…</aside><div id="stats"></div><div id="joy"><i id="dot"></i></div><button id="use" hidden>Entra</button>
+<script>
+const threeRoot=location.protocol==='omegareal:'?'./node_modules/three/':location.hostname==='appassets.androidplatform.net'?'./vendor/three/':'https://cdn.jsdelivr.net/npm/three@0.170.0/';
+const importMap=document.createElement('script');
+importMap.type='importmap';
+importMap.textContent=JSON.stringify({imports:{three:threeRoot+'build/three.module.js','three/addons/':threeRoot+'examples/jsm/'}});
+document.head.appendChild(importMap);
+</script>
 <script type="module">
 import * as T from 'three';
-import {installMine303} from './miniera303.mjs';
-import {layMasonry,trackTimber,clearBenchLamp,seepage} from './devlan-miniera-officina.mjs?v=275uv2';
-import {closePortal,equipment} from './pompe293.mjs';
+import {installMine303} from './miniera303.mjs?v=307';
+import {layMasonry,trackTimber,clearBenchLamp,seepage} from './devlan-miniera-officina.mjs?v=307';
+import {closePortal,equipment} from './pompe293.mjs?v=307';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {attachDevLan} from './devlan-runtime.mjs';
-import {mineMaterials,mineTexture,mineUV,mountPlates,propSurface} from './miniera-nightlow.mjs?v=275';
+import {workshop} from './devlan-miniera-reperti.mjs?v=307';
+import {mineMaterials,mineTexture,mineUV,mountPlates,propSurface,matchFinish,joinRigid} from './miniera-nightlow.mjs?v=307';
 import {configureRelief,applyMaterialRelief} from './devlan-relief.mjs';
 const $=id=>document.getElementById(id),stats=$('stats'),msg=$('msg'),use=$('use'),zone=$('zone'),joy=$('joy'),dot=$('dot');
 
@@ -65,12 +72,13 @@ const order298=(a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||
 const mobile=matchMedia('(pointer:coarse)').matches,renderer=new T.WebGLRenderer({antialias:!mobile&&new URLSearchParams(location.search).get('pcQuality')==='quality',powerPreference:'high-performance'});
 document.body.prepend(renderer.domElement);
 const dl=attachDevLan(renderer,{maxPixelRatio:mobile?1.25:1.6,minScale:.5});
-configureRelief(mobile||new URLSearchParams(location.search).get('mode')==='vr'?'cel':'pc');
+const lightProfile=mobile||new URLSearchParams(location.search).get('mode')==='vr';
+configureRelief(lightProfile?'cel':'pc');
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(70,1,.045,83);
 scene.background=new T.Color(0x162839);scene.fog=new T.FogExp2(0x233d55,.034);
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}resize();addEventListener('resize',resize);
 const mats=mineMaterials();
-for(const id of ['Block','Pave'])applyMaterialRelief(mats[id]);
+if(!lightProfile)for(const id of ['Block','Pave'])applyMaterialRelief(mats[id]);
 for(const id of ['Matrix','Azur','Honey','Garnet'])mats[id]=mats.Pave.clone();
 mats.Rock.roughness=.81;
 mats.Steel.color.setHex(0x9ca9ba);mats.Steel.metalness=.42;mats.Steel.roughness=.45;
@@ -79,7 +87,10 @@ const sun=new T.DirectionalLight(0xfff0db,1.88);sun.position.set(6,13,-4);scene.
 for(const k of ['Azur','Honey','Garnet','Matrix']){
  const m=mats[k];m.roughness=k==='Matrix'?.92:.5;m.bumpScale=k==='Matrix'?.05:.018;m.metalness=k==='Garnet'?.32:.09;m.color.setScalar(k==='Matrix'?1.65:1.55)
 }
-mats.Grip.roughness=.69;mats.Patina.metalness=.38;mats.Patina.roughness=.62;
+// The export carries the previous finish in COLOR_0 as well as baked light.
+// Compensate its tint before multiplying by the textured brass and oak.
+mats.Patina.color.setRGB(1.34,1.8,2.38);
+mats.Grip.color.setRGB(1.62,2.36,3.2);
 for(const k of ['Azur','Honey','Garnet']){
  const m=mats[k];m.bumpScale=.012;m.color.setScalar(2.6);
  m.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
@@ -93,16 +104,33 @@ for(const k of ['Azur','Honey','Garnet']){
   #include <opaque_fragment>
  `)};
 }
-const aged=mats.Oxide.clone();aged.metalness=.22;aged.roughness=.88;aged.color.setScalar(1.42);
+const aged=mats.Oxide.clone();aged.metalness=.32;aged.roughness=.86;aged.color.setRGB(1.56,1.82,2.05);
 const wood=mats.Oak.clone();wood.roughness=.88;wood.color.setScalar(1.28);
 window.level294.stage(12);
-const model=(await new GLTFLoader().loadAsync('./miniera276.glb')).scene;
+const decoder=import('three/addons/libs/meshopt_decoder.module.js').then(m=>m.MeshoptDecoder,()=>null);
+async function loadMine(packed,original){
+ const dec=await decoder;
+ if(dec?.supported){
+  try{return (await new GLTFLoader().setMeshoptDecoder(dec).loadAsync(packed)).scene}
+  catch(e){console.warn('DevLAN: modello originale',original,e)}
+ }
+ return (await new GLTFLoader().loadAsync(original)).scene;
+}
+const props307=workshop(mats);
+const [model,tools307]=await Promise.all([
+ loadMine('./miniera305.glb','./miniera276.glb'),
+ loadMine('./attrezzi307.glb','./attrezzi307-plain.glb')
+]);
+props307.install(tools307);
 const groups={};for(const o of [...model.children]){
- const [part,id]=o.name.split('_');const group=groups[part]??=new T.Group();group.add(o);
- mineUV(o.geometry,id);
+ const [part,id]=o.name.split('_');if(part==='Brake')continue;const group=groups[part]??=new T.Group();group.add(o);
+ // The ravine uses triplanar projections. Keep its UVs independent of the smoothed normals.
+ if(o.name!=='Ravine_Rock')mineUV(o.geometry,id);
+ if(['Cart','Brake','Control','Lift'].includes(part)&&id==='Brass'){o.material=mats.Patina;continue}
  if(['Cart','Door','Brake','Control','Lift'].includes(part)&&['Oak','Iron','Oxide'].includes(id)){o.material=id==='Oak'?wood:aged;continue}
  o.material=mats[id]??=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
 }
+for(const name of ['Lift','Cart'])joinRigid(groups[name]);
 scene.add(...Object.values(groups));const {Lift,Cart,Bridge,Workshop}=groups;
 
 // Rock Face 03, Poly Haven, CC0. https://polyhaven.com/a/rock_face_03
@@ -128,8 +156,8 @@ function stone(m){
   ].join('\n'))
  };m.customProgramCacheKey=()=>'rockFace03';return m
 }
-const ceiling=stone(new T.MeshStandardMaterial({side:T.DoubleSide,color:0x52667d,flatShading:true}));
-for(const o of groups.Ravine.children)if(o.material===mats.Rock){o.material=stone(new T.MeshStandardMaterial({side:T.DoubleSide,color:0x5d748b,flatShading:true}))}
+const ceiling=stone(new T.MeshStandardMaterial({side:T.DoubleSide,color:0x52667d}));
+for(const o of groups.Ravine.children)if(o.material===mats.Rock){o.material=stone(new T.MeshStandardMaterial({side:T.DoubleSide,color:0x6081a2}))}
 const vaultGeo=new T.PlaneGeometry(61,80,76,100),vp=vaultGeo.attributes.position;
 vaultGeo.rotateX(Math.PI/2);
 for(let i=0;i<vp.count;i++){
@@ -138,13 +166,6 @@ for(let i=0;i<vp.count;i++){
 }
 vaultGeo.computeVertexNormals();groups.Ravine.add(new T.Mesh(vaultGeo,ceiling));
 const signs=mountPlates(Lift,mats);
-const tarnished=mats.Patina.clone();tarnished.onBeforeCompile=shader=>{
- shader.uniforms.corrosion={value:mats.Oxide.map};
- shader.fragmentShader='uniform sampler2D corrosion;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
- vec3 oxidized=texture2D(corrosion,vMapUv*1.85).rgb;
- diffuseColor.rgb=mix(diffuseColor.rgb,oxidized*vec3(.69,.45,.28),.24+.64*smoothstep(.04,.25,oxidized.r-oxidized.b));`)
-};
-for(const name of ['Lift','Cart','Door','Brake','Control'])for(const o of groups[name].children)if(o.material===mats.Patina||o.material===mats.Brass)o.material=tarnished;
 const control=new T.Group();Lift.add(control);control.position.set(.93,1.06,-.31);control.add(groups.Control);groups.Control.position.copy(control.position).negate();
 const glass=mats.Glow;glass.map=mineTexture('mine-ossido.jpg');glass.color.setRGB(6.7,5.1,3.8);glass.needsUpdate=true;
 // Shared additive halos with a single batched points draw per level
@@ -184,17 +205,18 @@ function batchLamp(root){
  const bounds=new T.Box3().setFromObject(root),size=.59/bounds.getSize(new T.Vector3()).y,center=bounds.getCenter(new T.Vector3());center.y=bounds.min.y;
  const batches=[];
  for(const glass of [false,true]){
-  const xyz=[],norm=[],colors=[],p=new T.Vector3();
+  const xyz=[],norm=[],colors=[],indices=[],p=new T.Vector3();
   root.traverse(o=>{
    if(!o.isMesh||/Vetro/.test(o.name)!==glass)return;
    const geo=o.geometry,idx=geo.index,col=new T.Color(/Ottone/.test(o.name)?0xd69241:/Cera/.test(o.name)?0xffdf9a:glass?0xffba57:0x684431);
-   for(let i=0;i<(idx?idx.count:geo.attributes.position.count);i++){
-    const j=idx?idx.getX(i):i;
+   const base=xyz.length/3;
+   for(let i=0;i<(idx?idx.count:geo.attributes.position.count);i++)indices.push(base+(idx?idx.getX(i):i));
+   for(let j=0;j<geo.attributes.position.count;j++){
     p.fromBufferAttribute(geo.attributes.position,j).applyMatrix4(o.matrixWorld).sub(center).multiplyScalar(size);xyz.push(p.x,p.y,p.z);
     p.fromBufferAttribute(geo.attributes.normal,j).transformDirection(o.matrixWorld);norm.push(p.x,p.y,p.z);colors.push(col.r,col.g,col.b);
    }
   });
-  const geo=new T.BufferGeometry();
+  const geo=new T.BufferGeometry();geo.setIndex(indices);
   for(const [k,v] of [['position',xyz],['normal',norm],['color',colors]])geo.setAttribute(k,new T.Float32BufferAttribute(v,3));
   const mat=glass?new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.14,depthWrite:false,blending:T.NormalBlending}):new T.MeshStandardMaterial({vertexColors:true,roughness:.48,metalness:.28});
   const m=new T.InstancedMesh(geo,mat,sites.length+4);m.frustumCulled=false;scene.add(m);batches.push(m)
@@ -336,11 +358,13 @@ function fitTrack(dt){
  if(fitting>=1.36)fitting=-1
 }
 
-const {Door,Brake,Fall}=groups;
+const {Door,Fall}=groups;
 const car=new T.Group();scene.add(car);
 car.add(Cart);Cart.position.set(0,11.735,6);
 function hinge(o,X,Y,Z){const pivot=new T.Group();car.add(pivot);pivot.position.set(X,Y,Z);pivot.add(o);o.position.copy(Cart.position).sub(pivot.position);return pivot}
-const door=hinge(Door,-.39,1,1.19),lever=hinge(Brake,.595,.989,1.242);
+const door=hinge(Door,-.39,1,1.19),lever=new T.Group();
+car.add(lever);lever.position.set(.595,.989,1.242);
+const Brake=props307.place(lever,'Brake');
 const bay=new T.Group();scene.add(bay);bay.position.y=-21;
 let loaded=false,seated=false,open=false,pick=false,charge=false,ore=0,strikes=0,swing=0,collapse=-1,blast=-1,cleared=false,delivered=false,doorT=0;
 const smooth=T.MathUtils.smoothstep,lerp=T.MathUtils.lerp;
@@ -381,6 +405,7 @@ for(let i=0;i<4;i++){
   for(let j=0;j<(idx?.count??p.count);j+=3){
    const a=idx?idx.getX(j):j,b=idx?idx.getX(j+1):j+1,c=idx?idx.getX(j+2):j+2;
    const t=-p.getZ(a),u=clamp((t-13)/53,0,1),y=p.getY(a)-oldY(u);
+   if(i===3&&Math.abs(t-70)<.15&&Math.abs(p.getX(a)+2.42)<.15&&y>1.044&&y<1.46)continue;
    if(y>2.055&&y<2.65&&Math.abs(t/4-Math.round(t/4))<.045&&Math.abs(Math.abs(p.getX(a)-oldX(u))-2.06)<.16)continue;
    keep.push(a,b,c)
   }
@@ -388,7 +413,7 @@ for(let i=0;i<4;i++){
  }
 }
 
-trackTimber(groups,renderer,oldX,oldY);
+trackTimber(groups,oldX,oldY);
 const sections=[];
 function morph(src,shift,start,end){
  const block=src.clone();
@@ -495,17 +520,14 @@ function seatView(){
 }
 
 function part(parent,geo,mat,x,y,z){const o=new T.Mesh(geo,mat);parent.add(o);o.position.set(x,y,z);return o}
-const steel=propSurface(mats.Iron),timber=propSurface(mats.Oak),red=new T.MeshStandardMaterial({color:0xb02c1d}),gold=propSurface(mats.Brass);
+const steel=propSurface(mats.Iron),timber=propSurface(mats.Oak),gold=propSurface(mats.Brass);
 timber.color.setHex(0xc69a77);steel.color.setHex(0x9b9891);
-const tool=new T.Group();bay.add(tool);tool.position.set(-1.88,.75,-70.1);
-part(tool,new T.CylinderGeometry(.036,.054,1.36,10),timber,0,0,0);
-part(tool,new T.BoxGeometry(.24,.17,.13),steel,0,.57,0);
-for(const d of [-1,1])part(tool,new T.ConeGeometry(.083,.52,7),steel,d*.34,.514,0).rotation.z=-d*1.83;
-part(tool,new T.CylinderGeometry(.062,.062,.1,10),gold,0,.433,0);
-const stick=new T.Group();bay.add(stick);stick.position.set(-2.16,1.1,-70.05);
-part(stick,new T.CylinderGeometry(.061,.061,.41,12),red,0,0,0);
-for(const i of [-1,1])part(stick,new T.CylinderGeometry(.064,.064,.035,12),gold,0,i*.125,0);
-part(stick,new T.CylinderGeometry(.009,.009,.147,6),timber,.02,.26,0).rotation.z=-.42;
+const tool=new T.Group();bay.add(tool);tool.position.set(-1.88,.682,-70.15);
+tool.rotation.y=.27;
+props307.place(bay,'Crate',-2.42,0,-70);
+const handle307=props307.place(tool,'Shaft');
+props307.place(tool,'Pick');
+const stick=props307.place(bay,'Charge',-2.18,1.264,-69.75,.97);
 const names=['Azzurrite','Ambra','Ferro cremisi'],veins=[],loads=[];
 
 const bedMat=mats.Rock.clone();bedMat.vertexColors=false;bedMat.color.setHex(0x696460);
@@ -524,7 +546,7 @@ for(let i=0;i<3;i++){
 }
 // Original house lantern, rendered once on the cart. Keep distant gallery lights baked.
 const lightMount=new T.Vector3(-.564,1.56,-.89);
-const houseLamp=(await new GLTFLoader().loadAsync('./assets/models/lanterna-218.glb')).scene;
+const houseLamp=millModels[0].clone(true);
 houseLamp.scale.setScalar(.75);houseLamp.position.copy(lightMount);car.add(houseLamp);
 const brassLamp=propSurface(mats.Brass);brassLamp.emissive.setHex(0x241403);
 const lampParts={Ferro:propSurface(mats.Oxide),Ottone:brassLamp,Sportello:brassLamp,Cera:new T.MeshStandardMaterial({color:0xe4cfa1,roughness:.83}),VetroFisso:new T.MeshBasicMaterial({color:0xffbb67,transparent:true,opacity:.12,depthWrite:false})};
@@ -873,7 +895,7 @@ function knock(f=80,d=.22){
 }
 // V304 | La seconda corrente. Blender coordinates use the workshop floor as datum.
 window.level294.stage(48);
-const extension=(await new GLTFLoader().loadAsync('./gallerie-275.glb')).scene;
+const extension=await loadMine('./gallerie305.glb','./gallerie-275.glb');
 const rooms={}, finishes=new Map();
 for(const obj of [...extension.children]){
  const [name,id]=obj.name.split('_'),key=name+'_'+id;
@@ -881,14 +903,14 @@ for(const obj of [...extension.children]){
  if(!obj.isMesh)continue;
  if(!finishes.has(key)){
   const mat=obj.material.clone();
-  const surface={Rock:'Rock',Shale:'Matrix',Timber:'Oak',Brick:'Block',Mortar:'Pave',Steel:'Steel',Rust:'Iron',Paint:'Iron',Brass:'Brass',Leather:'Oak',Cloth:'Matrix'}[id];
+  const surface={Timber:'Oak',Brick:'Block',Mortar:'Pave',Steel:'Steel',Rust:'Oxide',Paint:'Iron',Brass:'Brass',Leather:'Leather',Cloth:'Cloth'}[id];
   mat.side=T.DoubleSide;
   if(surface&&obj.geometry.attributes.uv){
-   const ref=mats[surface];mat.map=ref.map;mat.normalMap=ref.normalMap;mat.normalScale.setScalar(.54);
+   matchFinish(mat,mats[surface]);
    mat.color.multiplyScalar(id==='Paint'?3.3:2.1);
    if(id==='Paint'){mat.color.setHex(0x74aaa5);mat.roughness=.85}
    if(id==='Rust')mat.color.setHex(0xffad74);
-   if(id==='Brass'&&name!=='Alternatore'){mat.map=new T.TextureLoader().load('./assets/devlan-materials/ottone-brunito.png');mat.map.colorSpace=T.SRGBColorSpace;mat.map.wrapS=mat.map.wrapT=T.RepeatWrapping;mat.map.anisotropy=4;mat.color.setHex(0xffda90)}
+   if(id==='Brass'&&name!=='Alternatore')mat.color.setHex(0xffda90);
   }
   if(name==='Mano'&&id==='Leather')mat.emissive.setHex(0x371c0d);
   if(id==='Rock'||id==='Shale'){stone(mat);mat.color.setHex(id==='Rock'?0xb8a999:0x928779)}
@@ -928,7 +950,8 @@ for(let i=0;i<fi.count;i+=3){
  kept.push(a,b,c)
 }
 fence.setIndex(kept);
-// Rebuild the two stationary ore tubs in the workshop. Keep the original load.
+// Keep the original ore load and replace both stationary tubs.
+let updateTubs307;
 {
  const old=fence.index,keep=[];
  for(let i=0;i<old.count;i+=3){
@@ -937,57 +960,7 @@ fence.setIndex(kept);
   keep.push(...tri)
  }
  fence.setIndex(keep);
- const bins=new Map();
- function add(m,g,X,Y,Z){
-  if(g.index)g=g.toNonIndexed();
-  g.translate(X,Y,Z);
-  if(!bins.has(m))bins.set(m,[]);
-  bins.get(m).push(g)
- }
- const box=(m,a,b,c,...p)=>add(m,new T.BoxGeometry(a,b,c),...p);
- const disc=(m,r,d,...p)=>add(m,new T.CylinderGeometry(r,r,d,r<.03?8:40).rotateZ(Math.PI/2),...p);
- const iron=propSurface(mats.Iron),rim=propSurface(mats.Steel),paint=propSurface(mats.Oxide),nut=propSurface(mats.Brass);
- iron.color.setHex(0xb9c4c6);iron.metalness=.34;rim.color.setHex(0xe4d7ba);rim.metalness=.48;
- paint.color.setHex(0xea8852);paint.metalness=.18;nut.metalness=.4;
- for(const X of [-2.95,2.95]){
-  const Z=-2.65;
-  box(iron,1.08,.12,1.5,X,.427,Z);
-  for(const s of [-1,1]){
-   const A=Z+s*.47;
-   disc(iron,.064,1.32,X,.25,A);
-   box(paint,1.1,.69,.048,X,.785,Z+s*.704);
-   box(iron,1.19,.062,.08,X,1.143,Z+s*.72);
-   box(iron,.084,.085,.18,X,.4,Z+s*.805);
-   add(rim,new T.TorusGeometry(.079,.018,8,24),X,.38,Z+s*.926);
-   const side=X+s*.545;
-   box(paint,.046,.68,1.44,side,.79,Z);
-   box(iron,.082,.064,1.53,side,1.145,Z);
-   box(iron,.084,.095,1.53,side,.518,Z);
-   for(const v of [-.665,0,.665]){
-    box(iron,.038,.615,.066,side+s*.034,.821,Z+v);
-    for(const y of [.6,.83,1.056])disc(nut,.018,.02,side+s*.059,y,Z+v)
-   }
-   for(const v of [-.47,.47]){
-    const W=X+s*.619,D=Z+v;
-    disc(iron,.244,.092,W,.25,D);
-    disc(rim,.25,.034,W-s*.052,.25,D);
-    disc(paint,.193,.018,W+s*.047,.25,D);
-    add(rim,new T.TorusGeometry(.213,.017,8,40).rotateY(Math.PI/2),W+s*.05,.25,D);
-    for(let k=0;k<8;k++){
-     const a=k*Math.PI/4;
-     add(iron,new T.BoxGeometry(.032,.024,.139).rotateX(a),W+s*.063,.25-.127*Math.sin(a),D+.127*Math.cos(a));
-     disc(nut,.012,.02,W+s*.083,.25-.104*Math.sin(a),D+.104*Math.cos(a))
-    }
-    disc(iron,.091,.083,W+s*.073,.25,D);
-    disc(rim,.058,.043,W+s*.119,.25,D);
-    add(nut,new T.CylinderGeometry(.036,.036,.027,6).rotateZ(Math.PI/2),W+s*.15,.25,D)
-   }
-  }
- }
- for(const [m,gs] of bins){
-  const g=mergeGeometries(gs);mineUV(g,m===paint?'Oxide':'Steel');
-  rooms.Officina.add(new T.Mesh(g,m))
- }
+ updateTubs307=props307.repeat(rooms.Officina,'Tub',[[-2.95,0,-2.65],[2.95,0,-2.65]],6);
  // A continuous rock lining around the landing, independent of the ravine culling.
  const lining=[];
  function wall(w,h,X,Y,Z,angle){
@@ -1035,7 +1008,7 @@ function sign(parent,px,py,pz,angle,w,top,bottom){
 sign(Scavo,-2.83,2.4,-8.67,Math.PI/2,1.94,'SCAVO III','Fronte abbandonato');
 sign(Dinamo,2.91,2.32,-5.52,-Math.PI/2,1.94,'SALA POMPE','Condotta orientale');
 layMasonry(Dinamo,mats.Block);
-const instruments=equipment(rooms,renderer,mats.Brass);
+const instruments=equipment(rooms,mats);
 const serial=instruments.serial;
 const dial=sign(Alternatore,15.675,1.19,-5.11,-Math.PI/2,.461,'—','');
 const dialCtx=dial.material.map.image.getContext('2d');
@@ -1237,18 +1210,11 @@ for(const box of galleries281){
 }
 const iron281=mergeGeometries(brackets281);mineUV(iron281,'Steel');Scavo.add(new T.Mesh(iron281,steel));
 const glow281=new T.Points(new T.BufferGeometry().setFromPoints(glows281),halo.clone());glow281.material.size=1.07;Scavo.add(glow281);
-// The same metre-long rail profile and fishplates as the actual repair.
-const parts281=spare.clone(true);Workshop.add(parts281);
-parts281.position.set(-1.81,-10.8615,-5.58);
-parts281.rotation.z=0;
-for(const mesh of parts281.children){
- mesh.geometry=mesh.geometry.clone().translate(0,-.205,0);
- mesh.material=mesh.material.clone();
- mesh.material.color.setHex(mesh===parts281.children[1]?0xd4c4a4:0xac7551);
- mesh.material.emissive.setHex(mesh===parts281.children[1]?0x443d32:0x24160c);
- mesh.material.metalness=.35;mesh.material.roughness=.51
-}
-const blocks281=mergeGeometries([-.34,.34].map(d=>new T.BoxGeometry(.225,.055,.076).translate(-1.81,-10.953,-5.58+d)));mineUV(blocks281,'Oak');Workshop.add(new T.Mesh(blocks281,timber));
+// The rail, removable plates and loose brake are one pickup.
+const parts281=props307.place(Workshop,'Repair',-1.81,-10.984,-5.58);
+const loose281=spare.clone(true);parts281.add(loose281);
+loose281.position.set(0,-.082,0);
+const blocks281=mergeGeometries([-.34,.34].map(d=>new T.BoxGeometry(.18,.055,.076).translate(-1.81,-10.953,-5.58+d)));mineUV(blocks281,'Oak');Workshop.add(new T.Mesh(blocks281,timber));
 
 const pilot=houseLamp.clone(true);pilot.position.set(0,.1875,0);pilot.rotation.y=.56;first.add(pilot);
 const lampReach=()=>Math.hypot(x-first.position.x,z-first.position.z);
@@ -1591,7 +1557,7 @@ function strike288(dt){
   m289.scale.set(size,size*1.52,size*.7);m289.updateMatrix();chips289.setMatrixAt(i,m289.matrix);
   if(i===17)chips289.instanceMatrix.needsUpdate=true
  }
- tool.children[0].scale.y=1.38;tool.children[0].position.y=-.258;tool.visible=(ore<3||swing>0)&&!seated;
+ handle307.scale.y=1.38;handle307.position.y=-.258;tool.visible=(ore<3||swing>0)&&!seated;
  if(!tool.visible)return;
  end289.set(contact289.x-x,contact289.y-1.64,contact289.z-z);
  if(old>0&&!renderer.xr.isPresenting){
@@ -1620,6 +1586,7 @@ function station(dt,t){
  groups.Ravine.visible=!far;Bridge.visible=Lift.visible=!far;// Preserve the view down the sides of the bridge and through the cage.
  const upper=h===0&&z>2.65&&Math.abs(yaw% (2*Math.PI))<.32&&pitch>-.19&&Math.abs(x)<.68;
  Workshop.visible=s<=22&&!upper&&!(h===-12&&x< -9);car.visible=!upper&&!(h===-12&&x< -9);spare.visible=Workshop.visible&&step>=3;fitTrack(dt);
+ if(Workshop.visible)updateTubs307(x,z);
  showLamps(s,!upper);mineralPass(s,t);mineralAir(s,dt);
  const reach=s>34&&s<END-20?19:27;
  let boundary=0;
@@ -1747,7 +1714,7 @@ function back(){window.level294.go(renderer,false,window.level294.target==='solo
 let paused=false,menuHeld=false,xHeld=false;
 const pauseBox=document.createElement('div');
 pauseBox.style='position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#070504bb;color:#ffe7bd;z-index:110;font:22px Georgia';
-pauseBox.innerHTML='<small>MINIERA XVII · V304</small><strong>Partita in pausa</strong>';
+pauseBox.innerHTML='<small>MINIERA XVII · V307</small><strong>Partita in pausa</strong>';
 document.body.append(pauseBox);pauseBox.append(soundLabel287,scoreLabel291);
 function togglePause(value){
  paused=value;pause287();keys.clear();sx=sy=0;finger=null;previous='';
@@ -1758,7 +1725,7 @@ function leaveMine(destination){
  if(leaving)return;
  leaving=true;
  const go=()=>{if(destination==='home'){back();return}
- const u=new URL(location.href);u.searchParams.set('v','304');u.searchParams.set('refresh',Date.now());location.replace(u.href)};
+ const u=new URL(location.href);u.searchParams.set('v','307');u.searchParams.set('refresh',Date.now());location.replace(u.href)};
  const session=renderer.xr.getSession();
  if(session)session.end().then(go).catch(()=>leaving=false);else go()
 }
@@ -1776,7 +1743,7 @@ const panel=document.createElement('canvas');panel.width=1024;panel.height=112;
 const ink=panel.getContext('2d'),map=new T.CanvasTexture(panel);map.colorSpace=T.SRGBColorSpace;
 const hint=new T.Mesh(new T.PlaneGeometry(1.05,.115),new T.MeshBasicMaterial({map,transparent:true,depthTest:false,depthWrite:false}));hint.renderOrder=999;hint.position.set(0,-.32,-1);camera.add(hint);hint.visible=false;
 function drawHint(){
- const label=paused?'B/Y · Riprendi     A · Menu principale     X · Zaino':reading>0?notice:showVR&&vrLabel?vrLabel:ride?.kind==='cart'?Math.round(metres)+' m    ·    '+Math.round(speed*3.6)+' km/h'+(showVR?'    ·    '+vrLabel:''):action?use.textContent.replace(/ · E$/,'')+'  ·  A':(!msg.hidden?msg.textContent:'X · Zaino     B/Y · Menu     A · Interagisci');
+ const label=paused?'V307   ·   B/Y Riprendi   ·   A Menu principale   ·   X Zaino':reading>0?notice:showVR&&vrLabel?vrLabel:ride?.kind==='cart'?Math.round(metres)+' m    ·    '+Math.round(speed*3.6)+' km/h'+(showVR?'    ·    '+vrLabel:''):action?use.textContent.replace(/ · E$/,'')+'  ·  A':(!msg.hidden?msg.textContent:'X · Zaino     B/Y · Menu     A · Interagisci');
  if(previous===label)return;previous=label;ink.clearRect(0,0,1024,112);ink.fillStyle='#100c09dd';ink.fillRect(0,0,1024,112);ink.fillStyle='#ffe2ad';ink.font='36px Georgia';ink.textAlign='center';ink.fillText(label,512,69,980);map.needsUpdate=true
 }
 renderer.xr.addEventListener('sessionstart',()=>{anchored=false;resetVR();hint.visible=true;bar.style.display='none';keys.clear()});
@@ -1889,9 +1856,9 @@ function voice285(line,seconds=6){
 }
 function wardBuild285(box,stoneWall){const first288=annex.children.length;
  const wall=ward.wall=new T.Group();annex.add(wall);wall.position.set(6,1.72,-16.13);
- const mat=mats.Rock.clone();mat.vertexColors=false;mat.color.setHex(0xcbbdb1);mat.emissive.setHex(0x171311);
+ const mat=propSurface(mats.Rock);mat.color.setHex(0xcbbdb1);mat.emissive.setHex(0x171311);
  const shadow=new T.MeshBasicMaterial({color:0x070b10});
- part(annex,new T.PlaneGeometry(2.84,2.77),shadow,6,1.56,-16.43);
+ part(annex,new T.CircleGeometry(1,14),shadow,6,1.72,-16.43).scale.set(1.37,1.15,1);
  // Rough wedge-shaped blocks leave a true opening at the core.
  const ring=(j,r)=>{
   const a=j*Math.PI/7,d=r===0?.134+.031*Math.sin(j*25):r===1?.54+.08*Math.sin(j*13.4):1;
@@ -1909,7 +1876,7 @@ function wardBuild285(box,stoneWall){const first288=annex.children.length;
  const aura=ward.aura=new T.Sprite(new T.SpriteMaterial({map:halo.map,color:0x3affca,blending:T.AdditiveBlending,transparent:true,depthWrite:false}));aura.position.set(0,0,.32);wall.add(aura);
  sign(annex,6,2.57,-15.86,0,2.39,'LA VENA DI ECO','Dai l’allarme · accorda · colpisci');
  sign(annex,4.59,1.65,-14.97,Math.PI/2,1.96,'SOCCORSO  ·  XVII','Campana  →  diapason  →  martello');
- const brass=mats.Brass.clone();brass.emissive.setHex(0x482808);
+ const brass=propSurface(mats.Brass);brass.emissive.setHex(0x482808);
  const bright=steel.clone();bright.emissive.setHex(0x313a3e);
  for(const [i,[a,b,yaw]] of locations285.entries()){
   const shelf=new T.Group();annex.add(shelf);shelf.position.set(a,1.08,b);shelf.rotation.y=yaw;
@@ -1917,27 +1884,15 @@ function wardBuild285(box,stoneWall){const first288=annex.children.length;
   for(const k of [-1,1])part(shelf,new T.BoxGeometry(.07,.5,.085),steel,k*.29,-.26,-.14);
   sign(shelf,0,.66,-.16,0,1.15,tools285[i].toUpperCase(),'Squadra di soccorso');
   const item=new T.Group();shelf.add(item);ward.items.push(item);
-  if(i===0){
-   part(item,new T.CylinderGeometry(.026,.034,.36,10),timber,0,.18,0);
-   part(item,new T.CylinderGeometry(.074,.074,.29,12),bright,0,.353,0).rotation.z=Math.PI/2;
-   part(item,new T.CylinderGeometry(.069,.069,.07,12),brass,0,.045,0)
-  }else if(i===1){
-   part(item,new T.LatheGeometry([[.16,.01],[.16,.033],[.13,.052],[.094,.13],[.087,.208],[.063,.25],[0,.263]].map(v=>new T.Vector2(...v)),24),brass,0,0,0);
-   part(item,new T.TorusGeometry(.051,.013,6,18),brass,0,.3,0);
-   part(item,new T.TorusGeometry(.11,.006,6,24),bright,0,.1,0).rotation.x=Math.PI/2
-  }else{
-   part(item,new T.CylinderGeometry(.027,.038,.18,10),brass,0,.09,0);
-   part(item,new T.BoxGeometry(.16,.038,.046),bright,0,.19,0);
-   for(const k of [-1,1])part(item,new T.BoxGeometry(.034,.32,.045),bright,k*.065,.34,0)
-  }
+  props307.place(item,['Hammer','Bell','Fork'][i]);
   const plate=part(wall,new T.CylinderGeometry(.177,.19,.053,24),bright.clone(),(i-1)*.77,i===1?-.39:0,.215);
   plate.rotation.x=Math.PI/2;plate.userData.note=i;
   const rim=part(wall,new T.TorusGeometry(.181,.017,6,24),brass,plate.position.x,plate.position.y,.248);
   const boss=part(wall,new T.SphereGeometry(.052,10,6),brass,plate.position.x,plate.position.y,.248);
   plate.userData.trim=[rim,boss];
   (ward.plates??=[]).push(plate);
-  const stand=new T.Group();annex.add(stand);stand.position.set(5.23+.77*i,.755,-15.84);
-  part(stand,new T.CylinderGeometry(.185,.2,.04,16),brass,0,.02,0);
+  const stand=new T.Group();annex.add(stand);stand.position.set(5.23+.77*i,.754,-15.84);
+
   sign(stand,0,-.2,.244,0,.71,tools285[i],['III','I','II'][i]);
   item.userData.stand=stand;
  }
@@ -2194,10 +2149,9 @@ function kit289(){
 
 function buildAnnex(){
  if(annexReady)return;annexReady=true;kit289();
- const bins=new Map(),stoneWall=mats.Block.clone(),floorMat=mats.Pave.clone();
+ const bins=new Map(),stoneWall=propSurface(mats.Block),floorMat=propSurface(mats.Pave);
  stoneWall.color.setHex(0x958477);floorMat.color.setHex(0x998e7c);
- const cloth=new T.MeshStandardMaterial({color:0xb6ab8e,roughness:.95});
- const teal=new T.MeshStandardMaterial({color:0x15453f}),redInk=new T.MeshBasicMaterial({color:0xa4442c});
+
  function box(m,x,y,z,w,h,d){
   if(!bins.has(m))bins.set(m,[]);
   bins.get(m).push(new T.BoxGeometry(w,h,d).translate(x,y,z))
@@ -2249,15 +2203,7 @@ function buildAnnex(){
  box(timber,-6,1.76,-16.43,2.1,1.59,.115);
  part(annex,new T.PlaneGeometry(1.95,1.46),new T.MeshBasicMaterial({map:plateTexture}),-6,1.76,-16.36);
  box(timber,-1.13,.37,-3,.58,.74,1.06);box(steel,-1.13,.75,-3,.62,.06,1.1);box(gold,-.83,.56,-3,.05,.1,.18);
- for(let i=0;i<3;i++)for(let j=0;j<3;j++){
-  box(timber,-6.76+i*.76,.16+.29*j,-16.07,.74,.276,.71);
-  box(gold,-6.76+i*.76,.16+.29*j,-15.705,.18,.05,.04)
- }
- for(let i=0;i<5;i++)box(timber,-6.62+.23*i,1.06,-16.05,.17,.36,.4);
- box(steel,6,.49,-16.05,2.24,.15,.78);box(cloth,6,.65,-16.05,2.18,.19,.72);
- for(const d of [-1,1])box(steel,6+d*1.06,.5,-16,.09,1,.75);
  wardBuild285(box,stoneWall);
- box(timber,0,.91,-9,2.1,.15,.8);for(const d of [-1,1])box(steel,d*.91,.42,-9,.14,.84,.64);
  furnish282();
  
  for(const [m,parts] of bins){
@@ -2266,40 +2212,12 @@ function buildAnnex(){
  ghosts.push(witness284(annex,0,-5,1.37,-15.42),witness284(annex,1,6,1.63,-15.36),witness284(annex,2,.81,1.42,-9.6))
 }
 window.level294.stage(86);
-const props282=(await new GLTFLoader().loadAsync('./turni282.glb')).scene;
+props307.install(await loadMine('./turni307.glb','./turni307-plain.glb'));
 const lightSites282=[];
+let updateAnnex307;
 function furnish282(){
- const lamp=props282.getObjectByName('Lampada');
- lamp.updateMatrixWorld(true);
- lamp.traverse(m=>{
-  if(!m.isMesh)return;
-  const mat=m.material.clone();
-  if(mat.name==='Vetro'){mat.transparent=true;mat.opacity=.145;mat.depthWrite=false;mat.side=T.FrontSide}
-  if(mat.name==='Fiamma'){mat.emissive.setHex(0xff9a32);mat.emissiveIntensity=2}
-  if(['Rame','Ottone','Ferro'].includes(mat.name)){mat.emissive.setHex(mat.name==='Ferro'?0x221710:0x613817);mat.metalness=.35}
-  const batch=new T.InstancedMesh(m.geometry,mat,lightSites282.length);
-  lightSites282.forEach(([a,b],i)=>batch.setMatrixAt(i,new T.Matrix4().makeTranslation(a,2.073,b).multiply(m.matrixWorld)));
-  annex.add(batch)
- });
- const book=props282.getObjectByName('Registro'),rack=props282.getObjectByName('Caschiera');
- book.position.set(0,.985,-9);rack.position.set(-1.22,0,-12);rack.rotation.y=Math.PI/2;
- book.traverse(m=>{
-  if(!m.isMesh||!['Ottone','Rame','Nero'].includes(m.material.name))return;
-  const g=m.geometry.clone(),p=g.attributes.position,keep=[];
-  for(let i=0;i<(g.index?.count??p.count);i+=3){
-   const j=g.index?g.index.getX(i):i;
-   if(p.getX(j)>.59&&p.getZ(j)>.15)continue;
-   keep.push(j,g.index?g.index.getX(i+1):i+1,g.index?g.index.getX(i+2):i+2)
-  }
-  g.setIndex(keep);m.geometry=g
- });
- annex.add(book,rack);
- for(const obj of [book,rack])obj.traverse(m=>{
-  if(!m.isMesh)return;
-  m.material=m.material.clone();
-  if(m.material.name==='Ottone'){m.material.color.setHex(0xad8146);m.material.emissive.setHex(0x2d1a09);m.material.metalness=.48;mineUV(m.geometry,'Steel');m.material.roughnessMap=steel.map}
-  if(m.material.name==='Legno'){mineUV(m.geometry,'Oak');m.material.map=timber.map;m.material.color.setScalar(1.3)}
- });
+ const {book,update}=props307.archive(annex,lightSites282);
+ updateAnnex307=update;
  sign(annex,-1.35,2.1,-12,Math.PI/2,1.96,'DEPOSITO CASCHI','Turno XVII · 1897');
  const c=document.createElement('canvas');c.width=1280;c.height=640;
  const g=c.getContext('2d');g.fillStyle='#dbc495';g.fillRect(0,0,1280,640);
@@ -2311,9 +2229,15 @@ function furnish282(){
   g.fillText(i===7?'Nessuna firma':'Ingresso   05.30     —',733,y);
   g.fillRect(47,y+12,525,2);g.fillRect(705,y+12,522,2)
  }
- g.fillStyle='#523118';g.fillRect(616,0,48,640);
+ const gutter=g.createLinearGradient(558,0,722,0);
+ for(const [k,v] of [[0,'#42220400'],[.47,'#46260d6b'],[.5,'#301407ce'],[.53,'#46260d6b'],[1,'#42220400']])gutter.addColorStop(k,v);
+ g.fillStyle=gutter;g.fillRect(558,0,164,640);
  const page=new T.CanvasTexture(c);page.colorSpace=T.SRGBColorSpace;page.anisotropy=8;
- part(book,new T.PlaneGeometry(.781,.391),new T.MeshBasicMaterial({map:page}),0,.081,-.112).rotation.x=-Math.PI/2;
+ const leaves=new T.PlaneGeometry(.781,.391,28,1);
+ const pos=leaves.attributes.position;
+ for(let i=0;i<pos.count;i++)pos.setZ(i,.019*Math.sin(Math.abs(pos.getX(i))*Math.PI/.391));
+ leaves.computeVertexNormals();
+ part(book,leaves,new T.MeshBasicMaterial({map:page}),0,.098,-.112).rotation.x=-Math.PI/2;
 }
 
 
@@ -2346,6 +2270,7 @@ function annexAction(){
  else if(D(0,-3)<1.4&&clues===7)prompt('Apri il doppio fondo',()=>{clues=15;tell('Lastra VIII · Sul vetro, dietro la sposa, qualcuno ha raschiato via un volto.',10)})
 }
 function annexFrame(dt,t){
+ updateAnnex307(x,z+30);
  reading=Math.max(0,reading-dt);
  wardFrame285(dt,t);const n=(clues&1)+((clues>>1)&1)+((clues>>2)&1);
  setLabel(zone,ward.asked&&!ward.free?'Vena di Eco · '+ward.items.filter((o,i)=>ward.mask&(1<<i)).length+'/3 oggetti':'Gallerie di servizio · '+n+'/3 voci');
@@ -2426,7 +2351,7 @@ function pagePack302(){
  const {paper,tex}=pack302,c=paper.getContext('2d');
  items302=mineItems302().slice(page302*8,page302*8+8);
  c.fillStyle='#241710';c.fillRect(0,0,512,768);c.strokeStyle='#c39855';c.lineWidth=5;c.strokeRect(9,9,494,750);
- c.fillStyle='#f9d99d';c.font='bold 40px Georgia';c.fillText('Miniera XVII',34,68);
+ c.fillStyle='#f9d99d';c.font='bold 40px Georgia';c.fillText('Miniera XVII · V307',34,68,444);
  c.font='32px Georgia';c.fillStyle='#fff4dc';
  if(!items302.length)c.fillText('Zaino vuoto',34,150);
  items302.forEach((s,i)=>c.fillText((i+1)+'   '+s,34,143+64*i,440));

@@ -1,5 +1,6 @@
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {loadCaretakerTexture} from './devlan-caretaker-quality.mjs?v=259';
+import {bindNightlow} from './devlan-nightlow.mjs?v=307';
 
 // The first UV set follows each timber. UV1 stores offline lamp irradiance and visibility.
 // Keep the original Three lighting chunks for the moving lantern and the DevLAN environment.
@@ -31,7 +32,7 @@ function workshopMaterials(T,mode,aniso){
     channel('normalMap',file.replace(/(-color)?\./,'-normal.'));
     m.normalScale.setScalar(normal);
    }
-   if(tag==='Brass'||(normal&&mode!=='cel')){
+   if(normal&&mode!=='cel'){
     channel('roughnessMap',file.replace(/(-color)?\./,'-rough.'));
    }
   }
@@ -53,7 +54,8 @@ function workshopMaterials(T,mode,aniso){
  surface('Plaster','intonaco_umido.webp',1.31,.91,0,.48);
  surface('Roof','tegole_v8.webp',1.16,.85,0,.71);
  surface('Iron','metallo_arrugginito.webp',2.23,.8,.56,.47);
- surface('Brass','ottone-brunito.png',1.5,.87,.68);
+ surface('Brass',null,1.5,.74,.58);
+ bindNightlow(T,loadCaretakerTexture,mats.Brass,'ch2-antique-brass',aniso);
  surface('Mixed',null,1,.676);
  surface('Glass','vetro_sporco.webp',1,.15,.08);
  surface('Lamp',null,1,.21);
