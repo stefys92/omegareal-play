@@ -104,6 +104,7 @@ export async function seated(parent,miner=false){
   g.setAttribute('position',a);g.deleteAttribute('skinIndex');g.deleteAttribute('skinWeight');g.deleteAttribute('normal');g.computeVertexNormals();g.computeBoundingSphere();g.computeBoundingBox();
   mesh(parent,g,o.material)
  });
+ return cap;
 }
 export function miner(parent,tool){
  parent.clear();

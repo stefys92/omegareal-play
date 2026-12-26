@@ -1,7 +1,8 @@
-import {gameChess} from './chess.mjs';
+import {X,TOP,stairHeight,stairBlock} from './bellroom.mjs';
+import {votives} from './rules319.mjs';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {advance,gifts,objective} from './vows.mjs';
-import {puzzles} from './riddles.mjs';
+import {inspection} from './focus.mjs';
 import {buildWorld} from './relics.mjs';
 import {cinema} from './ceremony.mjs';
 
@@ -10,19 +11,20 @@ export const sites=[
  [26.65,1.14,10.8,2.32,'Registro delle paghe'],
  [34,1.43,25.64,2.3,'Cuscino della carrozza'],
  [11,1.26,-25.15,2.4,'Le sei candele'],
- [34.35,1.12,16.94,2.05,'Il banchetto'],
+ [44.35,1.052,-3.84,1.58,'Forno · i quattro piatti'],
  [78,1.4,0,1.97,'Gli occhi dello specchio'],
- [34.85,1.56,-18.68,2.82,'Meccanismo dell’orologio · portone del campanile']
+ [X+.91,TOP+1.53,2.34,2.04,'L’orologio di Lucien']
 ];
 export function campaign(ctx){
  const {T,scene,rig,state,save,notify,caretaker,mill,renderer,fx,tokens}=ctx;
  const world=buildWorld(ctx,sites),cin=cinema(ctx,world);
+ let climbing=false,elapsed=0,reward=-1;
  let room=false,arrived=0,last='',lastNotice=0;
  const solved=i=>{
   if(advance(state(),i,'solved')){
-   if(i===3)ctx.candles();fx('click');save();notify('Sigillo spezzato · Raccogli '+gifts[i])}
+   if(i===4)state().bread=2;fx('click');elapsed=0;reward=i;save();notify(i===6?'Il tempo si ferma…':i===0?'Il prigioniero ti porge la corona.':'Hai trovato '+gifts[i])}
  };
- const puzzle=puzzles(ctx,solved),chess=gameChess(ctx,world.board,()=>solved(0));
+ const puzzle=inspection(ctx,solved);
  const goal=document.createElement('div');
  goal.id='mission317';goal.style.cssText='position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:16;pointer-events:none;max-width:76vw;width:max-content;text-align:center;padding:5px 15px;background:linear-gradient(90deg,transparent,#100f18d9 12%,#100f18d9 88%,transparent);color:#ffe0a2;text-shadow:0 1px 3px black;font:clamp(12px,1.5vw,16px) Georgia;letter-spacing:.03em';
  document.body.append(goal);
@@ -51,62 +53,114 @@ export function campaign(ctx){
   ctx.view(on?-Math.PI/2:1.55,0);ctx.reset();arrived=performance.now()+800;
   notify(on?'Isolde · Cerca l’occhio al centro del mosaico. Lo specchio ovale è l’uscita.':'Sei di nuovo nella camera del custode.')
  }
+ function tower(on){
+  if(on)world.inside.build();world.inside.room.visible=climbing=on;ctx.reset();
+  rig.position.set(...(on?[X-1.42,0,2.63]:[34.85,0,-16.64]));ctx.view(on?0:Math.PI,0);arrived=performance.now()+700;
+  notify(on?'Sali le tre rampe fino all’orologio.':'Sei ai piedi del campanile.')
+ }
  function target(){
   const s=state(),{x,y,z}=rig.position,near=(u,v,r)=>Math.hypot(x-u,z-v)<r;
   if(s.complete||performance.now()<arrived)return null;
+  if(reward>=0||cin.active||puzzle.active)return null;
+  if(climbing&&y<.85&&z>2.29)return {label:'Esci dal campanile · E',action:()=>tower(false)};
+  if(!climbing&&y>=0&&y<.7&&near(34.85,-18.68,2.76)&&z> -19.02)
+   return {label:'Entra nel campanile · E',action:()=>tower(true)};
+  if(s.asked&16&&!(s.taken&16)&&!s.bread&&y>=0&&y<.95&&near(34.57,16.9,1.56)){
+   return {label:'Prendi il pane · E',action:()=>{s.bread=1;save();notify('Pane del custode · Offrilo a Balthazar.')}}
+  }
   if(y>2.65&&near(43,.24,2.15)){
    if(mill.canActivateTimeMachine())return s.crystal?{label:'Inserisci il cristallo · E',action(){mill.state.activated=true;cin.start('end')}}:{label:'Regolatore carico · Manca il cristallo purificato',action:()=>notify(objective(s))}
   }
   if(room&&near(78,15.845,1.38))return {label:'Torna nella camera · E',action:()=>enter(false)};
   if(s.asked&32&&!(s.taken&32)&&y>2.6&&near(44.6,20.44,2.18))
    return {label:'Attraversa lo specchio · E',action:()=>enter(true)};
+  if(s.asked&8&&!(s.solved&8)&&y>=0&&y<1&&near(11,-25.15,3.8)&&z< -22.66){
+   if(s.candles<6){
+    let best=1.28,j=-1;
+    ctx.ceri.forEach(({g},k)=>{const d=Math.hypot(g.position.x-x,g.position.z-z);if(d<best){j=k;best=d}});
+    if(j<0)return {label:'Accendi i sei ceri dal più corto al più alto. Avvicinati a un cero.'};
+    const c=ctx.ceri[j];
+    if(c.lit)return {label:'Cero acceso · '+s.candles+'/6'};
+    return {object:c.g,label:'Accendi il cero · '+s.candles+'/6 · dal più corto al più alto',action:()=>{
+     if(votives[s.candles]!==j){s.candles=0;ctx.candles(0);fx('drop');notify('Una folata spegne i ceri. Ricomincia dal più corto.')}
+     else{ctx.candles(++s.candles);fx('click');if(s.candles===6)notify('La pietra scivola. Avvicinati al sarcofago.')}
+     save()
+    }}
+   }
+   if(!ctx.slid())return {label:'Il sarcofago si apre…'};
+  }
   for(let i=0;i<7;i++){
    let [u,h,v,r,title]=sites[i],b=1<<i;
    if(!(s.asked&b)||s.taken&b||Math.abs(y+1.1-h)>1.65||!near(u,v,r))continue;
-   if(i===5&&!room)continue;
+   if(i===5&&!room||i===6&&!climbing)continue;
+   if(i===3){if(z< -27.13||Math.abs(x-11)>2.01||!ctx.slid()||!near(11,-26.05,2.38))continue;title='Esamina i frammenti nel sarcofago'}
    if(i===2&&!caretaker.state.coachOpen||i===0&&!caretaker.underground()||i===3&&z> -22.74)continue;
    if(i===0&&x<41.23)return null;
-   if(i===6&&z< -19.02)continue;
-   if(i===4&&!caretaker.state.lit)continue;
+   if(i===4&&(!mill.inside(x,z)||z< -3.58))continue;
    if(s.solved&b)return {label:'Raccogli '+gifts[i]+' · E',action:()=>{
     if(!advance(s,i,'taken'))return;
     if(room)enter(false);
     save();fx('touch');notify(gifts[i]+' nello zaino · Torna alla lapide.')
    }};
-   return {label:title+' · E',action:()=>i===0?chess.open():puzzle.open(i)}
+   return {label:title+' · E',action:()=>puzzle.open(i,world.devices[i])}
   }
   return null
  }
  return {
-  get cinematic(){return cin.active},get room(){return room},get busy(){return chess.active||puzzle.active||cin.active},
-  target,press(e){if(chess.active)chess.press(e);else if(puzzle.active)puzzle.press(e)},
+  get frozen(){return world.inside.frozen},get cinematic(){return cin.active},get room(){return room||climbing},get busy(){return reward>=0||puzzle.active||cin.active},
+  target,press(e){if(puzzle.active)puzzle.press(e)},
+  floor(x,z,h,f){return climbing?stairHeight(x-X,z,h):f},
   block(x,z){
+   if(climbing)return stairBlock(x-X,z,rig.position.y);
+   if(rig.position.y<1.6&&Math.abs(x-44.35)<.99&&z< -2.94&&z> -4.18)return true;
+   if(rig.position.y>=0&&rig.position.y<1.6&&Math.abs(x-26.65)<.36&&Math.abs(z-10.8)<.5)return true;
    if(caretaker.underground()&&Math.abs(z+5.51)<.64&&x>42.13&&x<43.97)return true;
    if(room)return world.maze.block(x-78,z);
    if(rig.position.y>=0&&Math.abs(z+22.29)<.67&&[24.59,28.38,32.17].some(v=>Math.abs(x-v)<.71))return true;
    if(rig.position.y>=0&&Math.abs(x-34.85)<2.88&&Math.abs(z+21.75)<2.95)return true;return null},
   release(i){cin.start('free',i)},
-  snapshotPosition(pos){return room?[44.35,3,18.3]:pos.toArray()},
-  restore(){room=false;world.room.visible=false;cin.reset();puzzle.close();chess.close();last='';arrived=0},
-  render(){return chess.render()||cin.render()},
+  offer(i,then){cin.start('offer',i,then)},
+  reject(){cin.start('bread',4)},
+  snapshotPosition(pos){return climbing?[34.85,0,-16.64]:room?[44.35,3,18.3]:pos.toArray()},
+  restore(){climbing=false;world.inside.room.visible=false;reward=-1;room=false;world.room.visible=false;cin.reset();puzzle.close();world.devices.forEach(d=>{d.reset?.();d.progress=-1});last='';arrived=0},
+  render(){return puzzle.render()||cin.render()},
   frame(t,dt){
    const s=state(),p=rig.position,active=ctx.active();
-   if(active&&!cin.active&&!puzzle.active&&!chess.active){
+   if(active&&!cin.active&&!puzzle.active&&reward<0){
     if(s.mask===127&&!s.open)cin.start('bell');
     else if(s.open&&!s.legend&&ctx.gate()&&!caretaker.underground()&&p.y< -2.42&&Math.hypot(Math.max(0,Math.abs(p.x-.15)-.855),Math.max(0,Math.abs(p.z+32.05)-1.425))<.66)cin.start('bride')
    }
    world.update(t,s,cin);puzzle.tick(t);cin.tick(t);
+   caretaker.bread.visible=!s.bread&&p.y>=0&&p.distanceToSquared(world.points[4].position)<1300;
+   world.inside.tick(dt,!!(s.solved&64));
+   if(climbing){world.lamp.position.set(p.x,p.y+2.32,p.z);world.lamp.color.setHex(0xffcc88);world.lamp.intensity=8.5;world.lamp.distance=6}
+   if(reward>=0&&active){elapsed+=dt;if(elapsed>=1.55){if(reward===0)advance(s,0,'taken');notify(reward===0?'Corona nello zaino · Torna da Valerian.':'Raccogli '+gifts[reward]);reward=-1;save()}}
+
    for(const {gift:i,root} of tokens){
-    const d=p.distanceToSquared(root.position);
-    root.visible=!!(s.solved&~s.taken&(1<<i))&&d<14*14;
+    const flag=1<<i,solved=!!(s.solved&flag),taken=!!(s.taken&flag),f=reward===i?T.MathUtils.smoothstep(elapsed,.04,1.41):solved?1:0;
+    const device=world.devices[i];if(f!==device.progress){device.reveal?.(f);device.progress=f}
+    root.visible=!taken&&(solved||i===0)&&!cin.active;
     if(!root.visible)continue;
-    root.rotation.y=t*.00078;root.position.y=sites[i][1]+.28+.045*Math.sin(t*.0027);
+    root.rotation.set(0,0,0);root.scale.setScalar([.615,.41,.53,.98,.44,.67,.91][i]);
+    if(i===0){
+     world.board.crownPoint.getWorldPosition(root.position);
+     root.position.y+=Math.sin(f*Math.PI)*.254;root.position.x-=f*.71;root.position.y-=f*.153;root.rotation.y=-Math.PI*.5+f*.23;
+     root.scale.multiplyScalar(1-.94*T.MathUtils.smoothstep(f,.84,1));
+     if(solved&&reward!==0){root.position.set(42.71,-2.46,-5.51);root.scale.setScalar(.615)}
+    }else if(i===1){root.position.set(26.56,1.133,10.8);root.visible=f>.47;root.rotation.y=-Math.PI/2}
+    else if(i===2){root.position.set(34,1.536,25.64);root.rotation.x=1.22;root.visible=f>.22}
+    else if(i===3){root.position.set(11.18,.898,-25.99);root.rotation.set(.16,-.28,0);root.scale.setScalar(1.33)}
+    else if(i===4){root.position.set(44.35,1.203,-3.772);root.visible=f>.28}
+    else if(i===5){root.position.set(78,1.57,0);root.rotation.y=t*.00078}
+    else{root.position.set(X+1.77,TOP+1.19,2.32);root.scale.multiplyScalar(f)}
+    const d=p.distanceToSquared(root.position);root.visible=root.visible&&d<125;
+    if(!root.visible)continue;
     const lod=d<16?0:d<64?1:2;
     const best=root.children.find(m=>m.userData.detail===lod)||root.children[0];
     for(const m of root.children)m.visible=m===best
    }
-   goal.hidden=chess.active||!active||cin.active||puzzle.active||renderer.xr.isPresenting||(!caretaker.state.gate&&!s.asked&&!s.open);
-   if(!goal.hidden&&t-lastNotice>300){lastNotice=t;const line=room?'Isolde  ·  Raggiungi il mosaico ottagonale':objective(s);if(line!==last){goal.textContent=last=line}}
+   goal.hidden=reward>=0||!active||cin.active||puzzle.active||renderer.xr.isPresenting||(!caretaker.state.gate&&!s.asked&&!s.open);
+   if(!goal.hidden&&t-lastNotice>300){lastNotice=t;const line=climbing?(s.taken&64?'Torna al portone in fondo alle scale':s.asked&64?'Lucien · il quadrante è in cima alle scale':'Il campanile · cerca Lucien nel cimitero'):room?'Isolde  ·  Raggiungi il mosaico ottagonale':objective(s);if(line!==last){goal.textContent=last=line}}
   }
  }
 }

@@ -671,8 +671,8 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
  const loaf=new T.SphereGeometry(1,32,20),lpv=loaf.attributes.position;
  for(let j=0;j<lpv.count;j++){let x=lpv.getX(j),y=lpv.getY(j),z=lpv.getZ(j);const k=1+.025*Math.sin(x*13+z*9)*Math.cos(y*11);lpv.setXYZ(j,x*.125*k,Math.max(-.030,y*.059*k),z*.079*k);}
  loaf.computeVertexNormals();
- const breadY=topY+.059;L(house,loaf,crust,-5.43,breadY,-.10,1,1,1);
- for(const dx of [-.060,0,.060]){const pts=[];for(let j=0;j<=12;j++){const t=j/12,z=(t-.5)*.090,x=dx+z*.35;const y=.059*Math.sqrt(Math.max(0,1-(x/.125)**2-(z/.079)**2))+.002;pts.push(new T.Vector3(x,y,z));}L(house,new T.TubeGeometry(new T.CatmullRomCurve3(pts),12,.0034,6,false),flour,-5.43,breadY,-.10,1,1,1);}
+ const bread=new T.Group();scene.add(bread);const breadY=topY+.059;L(bread,loaf,crust,-5.43,breadY,-.10,1,1,1);
+ for(const dx of [-.060,0,.060]){const pts=[];for(let j=0;j<=12;j++){const t=j/12,z=(t-.5)*.090,x=dx+z*.35;const y=.059*Math.sqrt(Math.max(0,1-(x/.125)**2-(z/.079)**2))+.002;pts.push(new T.Vector3(x,y,z));}L(bread,new T.TubeGeometry(new T.CatmullRomCurve3(pts),12,.0034,6,false),flour,-5.43,breadY,-.10,1,1,1);}
  // Rounded cast-iron stockpot with a distinct lid, knob, two open handles and raised rim.
  const px=-5.87,pz=-.51,py=topY+.004;
  const potBody=kitchenLathe([[0,0],[.098,0],[.126,.018],[.143,.047],[.147,.116],[.14,.167],[.153,.177],[.153,.187],[.141,.189],[.133,.171],[.132,.047],[.10,.015],[0,.015]]);
@@ -1864,5 +1864,5 @@ hearthFire.add(fireVolume(T,hearthClock,decor221.lite));
   });
   lastDetail=-Infinity;shed.update(rig.position,state.pala,!below);syncEntrance();dirty();
  }
- return {carriedLantern,seatView,seated:()=>seated,coachDrop:(x,z,height)=>state.coachOpen&&Math.abs(x-cx)<1.5&&Math.abs(z-cz)<2.1?T.MathUtils.clamp(height/1.10,0,1)*.60:0,entranceClosed:()=>Math.abs(front.g.rotation.y)<.001&&Math.abs(rightLeaf.rotation.y-Math.PI)<.001,trees,paths,state,shovel:shed.shovel,blocked,floor,target,setAim,update,inside,snapshot,restore,occlusionStats:()=>({hidden:occlusionHidden,total:occlusionStatic.length}),setLanternStowed,igniteLantern,isIgniting:()=>ignitionElapsed>=0,isWellPlaying:()=>wellPlaying,setMatchVRHand:hand=>{matchVRHand=hand;},setLanternVRHand:hand=>{lanternVRHand=hand;},isLanternStowed:()=>lanternStowed,underground:()=>below};
+ return {bread,carriedLantern,seatView,seated:()=>seated,coachDrop:(x,z,height)=>state.coachOpen&&Math.abs(x-cx)<1.5&&Math.abs(z-cz)<2.1?T.MathUtils.clamp(height/1.10,0,1)*.60:0,entranceClosed:()=>Math.abs(front.g.rotation.y)<.001&&Math.abs(rightLeaf.rotation.y-Math.PI)<.001,trees,paths,state,shovel:shed.shovel,blocked,floor,target,setAim,update,inside,snapshot,restore,occlusionStats:()=>({hidden:occlusionHidden,total:occlusionStatic.length}),setLanternStowed,igniteLantern,isIgniting:()=>ignitionElapsed>=0,isWellPlaying:()=>wellPlaying,setMatchVRHand:hand=>{matchVRHand=hand;},setLanternVRHand:hand=>{lanternVRHand=hand;},isLanternStowed:()=>lanternStowed,underground:()=>below};
 }
