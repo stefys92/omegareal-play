@@ -2,7 +2,7 @@
 export const souls=[
  ['Superbia','Lord Valerian Drakov','La figura senza ombra · La corona è tornata a Valerian.'],
  ['Avarizia','Barone Edmund Vargan','Le paghe dei minatori · La borsa è tornata a Edmund.'],
- ['Lussuria','Lady Seraphina Morcant','I desideri della cena · Seraphina si immaginava al posto della sposa.'],
+ ['Lussuria','Lady Seraphina Morcant','I desideri della cena · Seraphina si immaginava al posto di Emily.'],
  ['Ira','Sir Viktor Radu','La campana dei minatori · Il pugnale è tornato a Viktor.'],
  ['Gola','Conte Balthazar Orlov','La promessa di libertà · Balthazar ha aiutato l’Innominato senza saperlo.'],
  ['Invidia','Lady Isolde Vesper','Il velo della sposa · L’occhio è tornato a Isolde.'],
@@ -10,7 +10,7 @@ export const souls=[
 ];
 export const gifts=['Corona d’oro','Borsa di monete','Rosa scarlatta','Pugnale insanguinato','Mela morsa','Occhio verde','Clessidra'];
 export const colors=[0xc776ff,0xffef55,0xff3554,0xff7926,0xe5a344,0x45ef98,0x448eff];
-export const places=['Botola sotto il tappeto del custode · prima cella a destra, dietro le sbarre','Capanno a est del viale · banco degli attrezzi','Sportello della carrozza davanti alla casa','Cappella laterale a est · davanti ai sei lumini','Tavola del banchetto nella cucina del custode','Specchio al piano superiore della casa · camera a est','Orologio sulla torre in rovina · oltre il ponticello, a sinistra della miniera'];
+export const places=['Botola sotto il tappeto del custode · prima cella a destra, dietro le sbarre','Capanno a est del viale · banco degli attrezzi','Sportello della carrozza davanti alla casa','Cappella laterale a est · davanti ai sei lumini','Tavola del banchetto nella cucina del custode','Specchio al piano superiore della casa · camera a est','Portone del campanile · aggira il Pozzo XVII da sinistra e cerca la chiesa in rovina'];
 export const count=s=>s.mask.toString(2).split('1').length-1;
 export function record(raw){
  const v=raw?.version===317?raw:{}, asked=(v.asked|0)&127, solved=(v.solved|0)&asked,taken=(v.taken|0)&solved,mask=(v.mask|0)&taken;
@@ -47,7 +47,7 @@ export function journal(state,items,close){
  for(const [i,[sin,name,line]] of souls.entries()){
  const b=1<<i,done=v.mask&b;
  sheet.insertAdjacentHTML('beforeend','<section style="border-top:1px solid #665547;padding:10px 0"><b style="color:#'+colors[i].toString(16).padStart(6,'0')+'">'+(done?'◆ ':'◇ ')+sin+'</b>　'+(v.asked&b?name:'Lapide da scoprire')+'<br><small>'+(done?line:v.taken&b?'Consegna · '+gifts[i]:v.asked&b?gifts[i]+' — '+places[i]:'Bagna e pulisci la lapide.')+'</small></section>')}
- if(v.letters)sheet.insertAdjacentHTML('beforeend','<article style="background:#d7bf96;color:#361d14;padding:16px"><b>Due fotografie · 1897</b><div><img width="42%" src="assets/photos/portrait-sposa.webp" alt="La sposa"><img width="42%" src="minatore283.png" alt="Angelo"></div><i>Angelo mio, ancora pochi giorni e siamo insieme. Ho cucito una campana nel velo, come quella che suonavi per dirmi che eri tornato. Ti aspetto alla cappella.</i><hr>Amore mio, non venire al pozzo. Stamattina il capoturno ha strappato una pagina dal registro. Sul banco è rimasto un solo chiodo vuoto. Ricordati del mio numero, il 17.</article>');
+ if(v.letters)sheet.insertAdjacentHTML('beforeend','<article style="background:#d7bf96;color:#361d14;padding:16px"><b>Due fotografie · 1897</b><div><img width="42%" src="assets/photos/portrait-sposa.webp" alt="La sposa"><img width="42%" src="minatore283.png" alt="Arthur"></div><i>Arthur mio, ancora pochi giorni e siamo insieme. Ho cucito una campana nel velo, come quella che suonavi per dirmi che eri tornato. Ti aspetto alla cappella. Emily</i><hr>Emily, amore mio, non venire al pozzo. Stamattina il capoturno ha strappato una pagina dal registro. Sul banco è rimasto un solo chiodo vuoto. Ricordati del mio numero, il 17. Arthur</article>');
  sheet.scrollTop=0;if(!sheet.open)sheet.showModal()
  }
  return {show,sheet}

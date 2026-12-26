@@ -1,3 +1,8 @@
+import {timegate} from './timegate.mjs';
+import {fire,flameMaterial,FLAME_GEO} from './night-wick.mjs';
+import {spirits,prepare} from './sky.mjs';
+import {belfry} from './tower.mjs';
+import {quartz} from './quartz.mjs';
 import {colors,advance,count} from './vows.mjs';
 const clamp=x=>Math.min(1,Math.max(0,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x)),tau=Math.PI*2;
 export function cinema(ctx,world){
@@ -8,7 +13,7 @@ export function cinema(ctx,world){
  veil.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:90;background:black;opacity:0';
  words.style.cssText='position:fixed;bottom:8%;width:92%;left:4%;text-align:center;pointer-events:none;font:italic clamp(18px,2.1vw,32px) Georgia;letter-spacing:.04em;color:#ffefcf;text-shadow:0 2px 6px black,0 1px 3px black;z-index:91';
  document.body.append(veil,words);
- let tunnel,dust=[],kind='',index=-1,t=0,last=0,flash,echoes,rubble,crystal,opening,voice,screen,rt,oldAudio,fade=0,view,worldPos;
+ let souls,tunnel,dust=[],kind='',index=-1,t=0,last=0,flash,echoes,rubble,crystal,opening,voice,screen,rt,oldAudio,fade=0,view,worldPos;
  const events=new Set(),textures=new Set();
  const once=(at,fn)=>{if(t>=at&&!events.has(at)){events.add(at);fn()}};
  const add=(o,p=layer)=>{p.add(o);return o};
@@ -24,10 +29,11 @@ export function cinema(ctx,world){
  }
  function reset(){
   if(!kind)return;
+  souls?.dispose();souls=null;
   if(voice&&window.speechSynthesis?.speaking)speechSynthesis.cancel();voice=null;
   if(oldAudio){oldAudio[0].volume=oldAudio[1];oldAudio=null}
   if(screen){screen.removeFromParent();screen.geometry.dispose();screen.material.dispose();rt.dispose();screen=rt=null}
-  layer.traverse(m=>{if(m.isMesh||m.isPoints)m.geometry.dispose();m.material?.dispose()});
+  layer.traverse(m=>{if((m.isMesh||m.isPoints)&&m.geometry!==FLAME_GEO)m.geometry.dispose();if(m.material!==flameMaterial)m.material?.dispose()});
   textures.forEach(a=>a.dispose());textures.clear();layer.clear();events.clear();dust=[];
   document.body.classList.remove('spirit308');caption('');veil.style.opacity=0;
   if(kind==='end'&&!ctx.state().complete)ctx.mill.state.activated=false;
@@ -40,24 +46,19 @@ export function cinema(ctx,world){
   flash=world.lamp;flash.color.setHex(0xffe6ca);flash.intensity=0;
   echoes=[];
   if(kind==='free'){
+   if(count(ctx.state())===6)prepare();
    const g=ctx.graves.find(o=>o.storyPortraitId===i+21);
    focus.set(g.x,1.03,g.z+1.55);
    for(let j=0;j<40;j++)echoes.push(light(j<12?0xccc6be:colors[i],.2));
    flash.color.setHex(colors[i])
   }
   if(kind==='bell'||kind==='end'){
+   if(kind==='bell')souls=spirits(layer,convergence,bell);
    for(let k=0;k<7;k++){
     const color=colors[k],star=add(new T.Group()),halo=light(color,6,star),wave=mesh(new T.RingGeometry(.978,1,112),color,layer,{transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,fog:false});
     const beam=mesh(new T.CylinderGeometry(1,1,1,7),color,layer,{transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false});
     if(kind==='bell'){
-     const map=ctx.portraitMap(21+k);
-     const alpha=document.createElement('canvas');alpha.width=alpha.height=96;
-     const c=alpha.getContext('2d'),g=c.createRadialGradient(48,48,8,48,48,48);
-     g.addColorStop(0,'white');g.addColorStop(.47,'#dcdcdc');g.addColorStop(1,'black');
-     c.fillStyle=g;c.fillRect(0,0,96,96);
-     const alphaMap=new T.CanvasTexture(alpha);textures.add(alphaMap);
-     const face=add(new T.Sprite(new T.SpriteMaterial({map,alphaMap,color:0xffeddf,transparent:true,depthWrite:false,opacity:.88,fog:false})),star);
-     face.scale.set(2.36,3.04,1);face.renderOrder=3;star.userData.face=face
+     const face=souls.portrait(star,k,color);star.userData.face=face;halo.scale.setScalar(7.5);halo.material.opacity=.84
     }
     echoes.push({star,wave,beam,halo})
    }
@@ -67,33 +68,8 @@ export function cinema(ctx,world){
    if(kind==='end'){
     focus.set(42.92,4.39,-.235);
     worldPos.set(42.92,4.52,-1.89);
-    tunnel=add(new T.Mesh(new T.PlaneGeometry(2.42,2.42),new T.ShaderMaterial({
-     uniforms:{clock:{value:0},ink:{value:colors.map(x=>new T.Color(x))}},
-     transparent:true,depthWrite:false,
-     vertexShader:`varying vec2 p;
-     void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-     fragmentShader:`varying vec2 p;
-     uniform float clock;uniform vec3 ink[7];
-     void main(){
-       float r=length(p),a=atan(p.y,p.x),t=clock;
-       float twist=log(r+.08)*2.65-t*(1.9+t*.17)+a;
-       float fog=.5+.5*sin(5.*twist+sin(11.*r-t*2.)+.4*sin(11.*a+5.*r));
-       float rim=exp(-19.*abs(r-.53-.03*sin(5.*a-3.*t)));
-       float bands=pow(.5+.5*sin(7.*twist),5.);
-       float dust=pow(.5+.5*sin(63.*twist+r*42.+sin(a*23.)),8.);
-       vec3 c=vec3(.009,.015,.039);
-       for(int i=0;i<7;i++){
-        float f=cos(twist-float(i)*.8975979);
-        c+=ink[i]*pow(max(0.,f),13.)*(.06+.34*fog+.82*bands+.37*dust+1.6*rim);
-       }
-       c+=vec3(.36,.6,.96)*(.87*rim+pow(max(0.,1.-r*2.),6.)*4.);
-       gl_FragColor=vec4(c,(1.-smoothstep(.59,.98,r))*smoothstep(1.7,3.8,t));
-       #include <colorspace_fragment>
-     }`
-    })));
-    tunnel.position.copy(focus);tunnel.position.z+=.039;tunnel.lookAt(worldPos);tunnel.renderOrder=2;
-    
-    crystal=mesh(new T.OctahedronGeometry(.15),0xffeca7);crystal.position.copy(focus)
+    tunnel=timegate(layer,focus,worldPos,colors,textures,renderer.xr.isPresenting||innerWidth<820);
+    crystal=quartz(layer,.103);crystal.position.copy(focus)
    }else{
     const audio=ctx.audio().soundtrack;if(audio&&typeof audio.volume==='number'){oldAudio=[audio,audio.volume];audio.volume=0}
    }
@@ -117,17 +93,17 @@ export function cinema(ctx,world){
   once(.45,()=>ctx.burst(690,.12,1.1));
   if(t>4.35){const s=ctx.state();advance(s,index,'mask');reset();ctx.save();notify('Anima liberata  ·  '+count(s)+' / 7')}
  }
- const convergence=new T.Vector3(1,15,-3),bell=new T.Vector3(32.66,9.01,-9.15),gate=new T.Vector3(40,1.6,-10.9);
+ const convergence=new T.Vector3(1,15,-3),bell=new T.Vector3(...belfry),gate=new T.Vector3(40,1.6,-10.9);
  function toll(){
-  ctx.portal.visible=true;ctx.seal.visible=t<27.24;
-  let lift=smooth(t/6),merge=smooth((t-6)/4),travel=smooth((t-10)/2),hit=clamp((t-12)/14),burst=smooth((t-27.24)/.28);
-  if(t<10){
-   shot.position.set(-5+lift*6,2.5+lift*9.7,16-lift*4);shot.lookAt(-5+lift*6,1.4+lift*13.6,-3)
-  }else if(t<12){
-   shot.position.set(1+travel*23,11.7+travel*.6,12-travel*7);shot.lookAt(1+31.66*travel,15-6*travel,-3-6.15*travel)
+  souls.update(t);ctx.portal.visible=true;ctx.seal.visible=t<27.24;
+  let lift=smooth(t/6),merge=smooth((t-6)/3.3),travel=smooth((t-9.15)/2.6),hit=clamp((t-12)/14),burst=smooth((t-27.24)/.28);
+  if(t<9.24){
+   shot.position.set(-5+lift*6,2.5+lift*9.7,16-lift*2);shot.lookAt(-5+lift*6,1.4+lift*13.6,-3)
+  }else if(t<12.5){
+   shot.position.set(17.91,12.7,16.9);shot.lookAt(17.6,18.42,-12)
   }else if(t<26){
    const shake=Math.pow(1-(t-12)%2/2,9)*(.05+.32*hit);
-   shot.position.set(26+hit*18,11+hit*6+shake*Math.sin(t*53),4+hit*9);shot.lookAt(32.66+shake*Math.cos(t*63),9-hit*3,-9.15)
+   shot.position.set(26+hit*21,16.4+hit*6+shake*Math.sin(t*53),-10.43+hit*13.7);shot.lookAt(bell.x+shake*Math.cos(t*63),16.7-hit*6,bell.z)
   }else{
    shot.position.set(40,2.21,-4.04-smooth((t-26)/4)*1.8);shot.lookAt(gate)
   }
@@ -136,12 +112,12 @@ export function cinema(ctx,world){
    const {star,wave,beam}=echoes[k],a=(k/7)*tau+merge*5.6,delay=12+2*k,f=clamp((t-delay)/3.35);
    once(delay,()=>{ctx.bellNote(131,.6,0,3.8);ctx.bellNote(67,.29,0,3.1);ctx.burst(144,.22+.04*k,.8)});
    star.visible=t<12||t>=26&&t<27.4;
-   star.userData.face.visible=t<9.56;
+   star.userData.face.visible=souls.ready&&t<9.31;star.userData.face.material.uniforms.clock.value=t;
    if(t<12){
     star.position.set(1+Math.cos(a)*9*(1-merge),1+lift*14+Math.sin(a)*3.95*(1-merge),-3+Math.sin(a*2)*1.8*(1-merge));
     star.scale.setScalar(smooth((t-1.6-k*.17)/2)*(1-.68*merge));
     v.copy(convergence).lerp(bell,travel);v.y+=(k-3)*.116;
-    ray(beam,convergence,v,travel*.069)
+    beam.visible=false
    }else{
     beam.visible=false;
     const r=2.6*(1-smooth((t-26)/1.31));
@@ -153,7 +129,7 @@ export function cinema(ctx,world){
   flash.position.copy(t<26?bell:gate);flash.position.z+=1;
   flash.color.setHex(colors[Math.max(0,Math.min(6,Math.floor((t-12)/2)))]);
   flash.intensity=t<26?36*smooth((travel-.8)*5)*(1-(Math.max(0,t-12)%2)/2):burst*126*(1-smooth(t-27.5));
-  opening.position.copy(t<12?convergence:t<26?bell:gate);
+  opening.position.copy(t<11.63?convergence:t<26?bell:gate);
   opening.scale.setScalar(t<12?7*merge:t<26?3.7:2+17*burst);opening.material.opacity=1-smooth((t-27.4)/1.24);
   once(27.24,()=>{ctx.burst(172,.95,2.1);ctx.burst(1864,.49,1.27)});
   rubble.visible=t>=27.24;
@@ -170,7 +146,7 @@ export function cinema(ctx,world){
    rubble.instanceMatrix.needsUpdate=true
   }
   for(const d of [28,28.42])once(d,()=>{ctx.burst(3187,.23,.09);ctx.bellNote(1064,.061,0,.39)});
-  once(28.81,()=>{ctx.breathWhisper();caption('«Angelo…»');speak('Angelo…')});
+  once(28.81,()=>{ctx.breathWhisper();caption('«Arthur…»');speak('Arthur…')});
   fade=smooth((t-29.18)/.78);
   if(t>=30){ctx.state().open=true;ctx.seal.visible=false;reset();ctx.save();notify('Raggiungi la miniera — Pozzo XVII')}
  }
@@ -194,28 +170,58 @@ export function cinema(ctx,world){
   a.fillText('Il concedente',237,801);a.fillText('Il contraente',531,801);for(const x of [115,415])a.fillRect(x,895,230,2);
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;textures.add(map);
   const desk=add(new T.Group());desk.position.set(0,60,0);
-  mesh(new T.BoxGeometry(8,5,.1),0x241413,desk).position.z=-.1;
+  const board=document.createElement('canvas');board.width=1280;board.height=768;
+  const wood=board.getContext('2d');
+  for(let i=0;i<768;i++){
+   const h=i+.3*Math.sin(i*.05),t=38+7*Math.sin(h*.084)+5*Math.sin(h*.205)+11*Math.random();
+   wood.fillStyle='rgb('+t+','+t*.53+','+t*.35+')';wood.fillRect(0,i,1280,1)
+  }
+  for(let j=0;j<3200;j++){
+   const x=Math.random()*1280,y=Math.random()*768;
+   wood.strokeStyle=j%3?'#1f0c072c':'#bc834325';wood.lineWidth=Math.random()*1.52;
+   wood.beginPath();wood.moveTo(x,y);wood.bezierCurveTo(x+65,y-4,x+97,y+5,x+122+Math.random()*101,y);wood.stroke()
+  }
+  const planks=new T.CanvasTexture(board);planks.colorSpace=T.SRGBColorSpace;textures.add(planks);
+  mesh(new T.PlaneGeometry(5,3),0xffffff,desk,{map:planks}).position.z=-.045;
+  const shadow=mesh(new T.PlaneGeometry(1.54,2.035),0x100908,desk,{transparent:true,opacity:.61});shadow.rotation.z=-.08;shadow.position.set(.007,-.021,-.021);
   mesh(new T.PlaneGeometry(1.5,2),0xffffff,desk,{map}).rotation.z=-.08;
   const pen=mesh(new T.CylinderGeometry(.013,.029,1.3,12),0xa17d4a,desk);pen.position.set(.98,-.1,.07);pen.rotation.z=-.3;
   const well=mesh(new T.CylinderGeometry(.139,.19,.3,8),0x080508,desk);well.position.set(.98,.75,.03);well.rotation.x=1.39;
-  for(const x of [-1.34,1.69]){
-   const candle=mesh(new T.CylinderGeometry(.087,.117,.53),0xffd989,desk);candle.position.set(x,.44,.22);candle.rotation.x=1.28;
-   light(0xff982f,2.1,desk).position.set(x,.55,.49);light(0xffefbf,.51,desk).position.set(x,.55,.5)
+  for(let q=0;q<7;q++){
+   const u=mesh(new T.CylinderGeometry(.017,.017,.024,12),q%2?0xa57431:0x432309,desk);
+   u.rotation.z=-.3;u.position.set(.98+Math.sin(.3)*(.37+q*.029),-.1+Math.cos(.3)*(.37+q*.029),.07);
+  }
+  const tip=mesh(new T.ConeGeometry(.035,.141,5),0xd6ac60,desk);tip.rotation.z=Math.PI-.3;tip.position.set(.767,-.782,.07);
+  for(let i=0;i<3;i++){
+   const q=mesh(new T.TorusGeometry(.098+.014*i,.009,6,36),[0x886538,0x2d1f15,0x735033][i],desk);
+   q.position.set(.98,.772,.21+i*.003)
+  }
+  for(const x of [-1.27,1.29]){
+   const saucer=mesh(new T.CircleGeometry(.252,44),0x704724,desk);saucer.position.set(x,.416,.017);
+   for(const [r,tint] of [[.244,0xc59a54],[.222,0x3e2912],[.163,0xa57435],[.133,0xd4a865]]){
+    const lip=mesh(new T.TorusGeometry(r,.012,6,44),tint,desk);lip.position.set(x,.416,.038)
+   }
+   const candle=mesh(new T.CylinderGeometry(.087,.117,.29,32),0xaf8352,desk);candle.position.set(x,.44,.185);candle.rotation.x=1.36;
+   const wax=mesh(new T.CircleGeometry(.088,32),0xffdc99,desk);wax.position.set(x,.474,.34);
+   const wick=mesh(new T.CylinderGeometry(.006,.009,.063),0x512d11,desk);wick.position.set(x,.496,.358);
+   fire(desk,x,.518,.375,1.44);light(0xff982f,1.47,desk).position.set(x,.55,.384)
   }
  }
  function ending(){
   const f=smooth(t/7.8),pull=smooth((t-4)/4),vortex=smooth((t-1.6)/2);
   shot.position.lerpVectors(worldPos,focus,.935*pull);shot.lookAt(focus);
   flash.position.copy(focus);flash.position.y+=.36;flash.intensity=f*2.7;
-  tunnel.material.uniforms.clock.value=t;tunnel.scale.setScalar(.3+.59*vortex+.6*pull);
-  tunnel.visible=t<8;
-  crystal.rotation.y=t*4;crystal.scale.set(.74,1.3,.74).multiplyScalar(1-.97*pull);
-  opening.position.copy(focus);opening.scale.setScalar(1+f*.42);opening.material.opacity=.6;
+  tunnel.update(t,vortex,pull);
+  const energy=1-smooth((t-2.8)/1.21);
+  crystal.visible=t<4.2;crystal.position.z=focus.z-.113-.09*vortex;
+  crystal.rotation.y=t*4;crystal.scale.setScalar(.123*energy);
+  opening.position.copy(focus);opening.scale.setScalar(1+f*.42);opening.material.opacity=.29*energy;
   for(let k=0;k<7;k++){
    let {star,wave,beam}=echoes[k],a=k*tau/7+t*(.8+f*1.6),r=vortex*(.34+.055*k);
-   star.scale.setScalar(.081);star.position.set(focus.x+Math.sin(a)*r,focus.y+Math.cos(a)*r,focus.z-.025);
-   ray(beam,focus,star.position,.006*r);
-   wave.position.copy(focus);wave.lookAt(worldPos);wave.rotateX(.36*Math.sin(a));wave.scale.setScalar(r*1.08);wave.material.opacity=.31
+   star.visible=wave.visible=t<3.96;wave.material.opacity=.19*energy;
+   star.scale.setScalar(.081*energy);star.position.set(focus.x+Math.sin(a)*r,focus.y+Math.cos(a)*r,focus.z-.025);
+   ray(beam,focus,star.position,.004*r*energy);
+   wave.position.copy(focus);wave.lookAt(worldPos);wave.rotateX(.36*Math.sin(a));wave.scale.setScalar(r*1.08)
   }
   once(.1,()=>ctx.burst(580,.41,3.8));once(4,()=>ctx.burst(1330,.65,4.4));
   fade=smooth((t-7)/.94)*(1-smooth((t-8)/1.06));
@@ -235,8 +241,9 @@ export function cinema(ctx,world){
  }
  function render(){
   if(!kind||ctx.paused())return false;
-  const fog=scene.fog;
-  if(kind==='bell'||kind==='end'&&t>=8)scene.fog=null;
+  const fog=scene.fog,density=fog?.density;
+  if(fog&&kind==='bell')fog.density=.019;
+  if(kind==='end'&&t>=8)scene.fog=null;
   try{
    if(!renderer.xr.isPresenting){
     const visible=ctx.caretaker.carriedLantern.visible;
@@ -254,7 +261,7 @@ export function cinema(ctx,world){
    try{renderer.setRenderTarget(rt);renderer.render(scene,shot)}
    finally{renderer.setRenderTarget(dst);renderer.xr.enabled=true;screen.visible=true}
    return false
-  }finally{scene.fog=fog}
+  }finally{scene.fog=fog;if(fog)fog.density=density}
  }
  return {get kind(){return kind},get active(){return !!kind},start,tick,render,reset,fading:i=>kind==='free'&&i===index?.001+.999*smooth((t-2.7)/1.5):0}
 }

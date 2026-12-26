@@ -65,10 +65,10 @@ class LocalGame(SimpleHTTPRequestHandler):
 
 if __name__ == '__main__':
     os.chdir(BASE)
-    url = f'http://127.0.0.1:{PORT}/?mode=pc&v=317'
+    url = f'http://127.0.0.1:{PORT}/?mode=pc&v=318'
     with ThreadingHTTPServer(('127.0.0.1', PORT), LocalGame) as server:
         server.request_queue_size = 64
-        print('OmegaReal Play V317   |  ', url, flush=True)
+        print('OmegaReal Play V318   |  ', url, flush=True)
         print('Tieni aperta questa finestra durante il gioco. Premi Ctrl+C per chiudere.')
         if '--no-browser' not in sys.argv:
             webbrowser.open(url)

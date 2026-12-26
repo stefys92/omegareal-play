@@ -42,7 +42,7 @@ export function journal(state,items,close){
    const known=v.mask&(1<<i);
    area.insertAdjacentHTML('beforeend',known?'<details><summary>'+sin+' · '+name+'</summary>'+line+'</details>':'<div>◇ '+name+' · '+gifts[i]+'</div>')
   }
-  if(v.letters)area.insertAdjacentHTML('beforeend','<article style="margin-top:16px;background:#d7bf96;color:#361d14;padding:18px"><b>Due fotografie · 1897</b><div><img src="assets/photos/portrait-sposa.webp" alt="La sposa"><img src="minatore283.png" alt="Angelo"></div><i>Angelo mio, ancora pochi giorni e siamo insieme. Ho cucito una campana nel velo, come quella che suonavi per dirmi che eri tornato. Ti aspetto alla cappella.</i><hr><i>Amore mio, non venire al pozzo. Stamattina il capoturno ha strappato una pagina dal registro. Sul banco è rimasto un solo chiodo vuoto. Ricordati del mio numero, il 17.</i></article>');
+  if(v.letters)area.insertAdjacentHTML('beforeend','<article style="margin-top:16px;background:#d7bf96;color:#361d14;padding:18px"><b>Due fotografie · 1897</b><div><img src="assets/photos/portrait-sposa.webp" alt="La sposa"><img src="minatore283.png" alt="Arthur"></div><i>Arthur mio, ancora pochi giorni e siamo insieme. Ho cucito una campana nel velo, come quella che suonavi per dirmi che eri tornato. Ti aspetto alla cappella. Emily</i><hr><i>Emily, amore mio, non venire al pozzo. Stamattina il capoturno ha strappato una pagina dal registro. Sul banco è rimasto un solo chiodo vuoto. Ricordati del mio numero, il 17.</i></article>');
   sheet.scrollTop=0;if(!sheet.open)sheet.showModal()
  }
  return {show,sheet}

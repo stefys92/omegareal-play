@@ -32,19 +32,7 @@ export function puzzles({T,head,renderer,fx,reset},win){
   txt('◆   '+souls[index][1].toUpperCase()+'     /     '+souls[index][0].toUpperCase()+'   ◆',540,64,22,'#'+colors[index].toString(16),'Georgia',790);
   txt(titles[index],540,125,48);btn(962,38,72,65,'×',close);
   const hint=s=>txt(s,540,181,28,ink);
-  if(index===0){
-   hint('«Due salti di cavallo. Raggiungi il re senza toccare le croci.»');
-   for(let j=0;j<16;j++){
-    const u=j%4,v=j>>2,dead=[1,6,9,14].includes(j),x=334+104*u,y=205+104*v;
-    rect(x,y,102,102,(u+v)%2?'#624637':'#ac8c68');
-    if(dead||j===3||j===knight)txt(dead?'✠':knight===j?'♞':'♚',x+51,y+75,67,j===knight?'#fcf3df':dead?'#531f1f':'#161115','Segoe UI Symbol');
-    buttons.push({x,y,w:102,h:102,cb:()=>{
-     if(dead||(u-knight%4)**2+(v-(knight>>2))**2!==5){notice='Il cavallo si muove a L, due caselle e una.';return}
-     knight=j;seq.push(j);notice='';if(j===3)solve();else if(seq.length===2){knight=12;fail('Il re è salvo. Riparti dal basso.')}
-    }})
-   }
-   txt('MOSSE',184,383,24,brass);txt(seq.length+' / 2',184,440,48)
-  }else if(index===1){
+  if(index===1){
    hint('Ricava il netto di ogni turno. Unisci le tre paghe, dall’alto al basso.');
    rect(66,232,482,302,'#d7c299','#886139');
    ['TURNO    PAGA    OLIO    NETTO','I            17         4           ?','II             9         2           ?','III            6         1           ?'].forEach((s,j)=>txt(s,307,292+j*65,26,'#322219','Georgia',454));

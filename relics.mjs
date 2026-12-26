@@ -1,6 +1,8 @@
+import {chessTable} from './chess.mjs';
+import {candles,flameMaterial,WAX} from './night-wick.mjs';
 import {loadCaretakerTexture} from './devlan-caretaker-quality.mjs?v=259';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {Reflector} from 'three/addons/objects/Reflector.js';
+import {hall} from './hall.mjs';
 import {colors} from './vows.mjs';
 import {tower} from './tower.mjs';
 export function buildWorld({T,scene,mode,rig,graves,renderer},sites){
@@ -43,78 +45,18 @@ export function buildWorld({T,scene,mode,rig,graves,renderer},sites){
   return mesh(p,new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,transparent:true,alphaTest:.3}),x,y,z)
  }
  const built=tower({T,scene,box,ball,rod,group,mesh,batch,plate,stone,oak,bronze,gilt,dark,mat,pi});
- const silverMap=loader.load('./assets/devlan-materials/specchio-argentato.png');
- silverMap.colorSpace=T.SRGBColorSpace;
- silverMap.wrapS=silverMap.wrapT=T.RepeatWrapping;glass.map=silverMap;glass.roughnessMap=loader.load('./assets/devlan-materials/specchio-argentato-rough.png');
- glass.roughnessMap.wrapS=glass.roughnessMap.wrapT=T.RepeatWrapping;glass.color.setHex(0xb8c9cd);glass.emissive.setHex(0x051215);
- const room=group(scene,78,0,0);room.visible=false;
- const roomShell=group(room);
- box(roomShell,stone,0,-.12,0,7,.24,7);box(roomShell,oak,0,4.2,0,7,.25,7);
- function mirror(p,w,h){
-  box(p,glass,0,0,0,w,h,.08);
-  for(const s of [-1,1]){
-   box(p,gilt,s*w/2,0,.03,.095,h+.14,.12);
-   box(p,bronze,0,s*h/2,.01,w+.14,.12,.17);
-   box(p,gilt,0,s*(h/2-.09),.052,w,.025,.02);
-   ball(p,gilt,s*w*.42,h*.5+.1,.02,.1,.18,.09)
-  }
-  ball(p,gilt,0,h*.5+.1,0,.15,.23,.09);
-  return batch(p)
- }
- for(let k=0;k<4;k++){
-  const w=group(room);w.rotation.y=k*pi/2;
-  box(w,stone,0,2,-3.45,7,4.3,.24);
-  for(let j=-1;j<=1;j++){
-   mirror(group(w,2.13*j,1.94,-3.25),1.53,2.58);
-   box(w,oak,2.13*j,.34,-3.19,1.77,.68,.26);
-   box(w,gilt,2.13*j,.69,-3.14,1.85,.06,.36)
-  }
-  batch(w)
- }
- // One real reflection inside the closed chamber, off on mobile and stereo.
- if(!low){
-  const silver=new Reflector(new T.PlaneGeometry(1.38,2.27),{textureWidth:384,textureHeight:512,multisample:0,color:0x85beb7,clipBias:.004});
-  silver.position.set(0,1.93,-3.183);room.add(silver)
- }
- for(let k=0;k<5;k++)rod(roomShell,k%2?gilt:dark,0,.012+k*.004,0,2.49-.12*k,.006,2.49-.12*k,48);
- for(let j=0;j<8;j++){const a=j*pi/4;box(roomShell,gilt,1.28*Math.sin(a),.04,1.28*Math.cos(a),.052,.012,1.56).rotation.y=a}
- batch(roomShell);
- const door=mirror(group(scene,44.6,4.34,20.44),1.18,2.15);door.rotation.y=pi;
+ const {room,door,maze,build}=hall(scene,low);
  const points=sites.map(([x,y,z])=>group(scene,x,y,z));
- const chess=points[0];chess.rotation.y=-pi/2;
- box(chess,oak,0,-.08,0,.87,.13,.87);rod(chess,oak,0,-.54,0,.14,.95,.27);
- for(let j=0;j<16;j++)box(chess,(j+Math.floor(j/4))%2?dark:linen,.184*(j%4-1.5),-.009,.184*((j>>2)-1.5),.185,.018,.185);
- for(let d of [-1,1]){rod(chess,d>0?gilt:bronze,d*.28,.076,-d*.28,.028,.16,.069);ball(chess,gilt,d*.28,.17,-d*.28,.049)}
- // The prisoner's silhouette is lit from the board.
- const cloak=pbr('lino_trama_v8',0x373439),skin=mat(0x79513d),shadow=mat(0x09090d);
- const robe=[[.28,-.85],[.31,-.48],[.27,-.28],[.235,-.04],[.295,.087],[.249,.137],[.19,.166],[.148,.225],[.124,.365],[.068,.43],[0,.46]].map(p=>new T.Vector2(...p));
- mesh(chess,new T.LatheGeometry(robe,28),cloak,0,0,-.8).scale.z=.81;
- ball(chess,shadow,0,.245,-.663,.134,.159,.079);
- const trim=mesh(chess,new T.TorusGeometry(.144,.024,8,28),cloak,0,.25,-.632);
- trim.scale.y=1.15;trim.rotation.x=-.26;
- for(const d of [-1,1]){
-  ball(chess,bronze,.047*d,.258,-.589,.013,.004,.006);
-  ball(chess,cloak,.24*d,.02,-.58,.086,.102,.3).rotation.y=-d*.24;
-  ball(chess,skin,.18*d,.042,-.334,.066,.037,.081);
-  for(let f=0;f<4;f++)ball(chess,skin,d*(.138+.026*f),.034,-.261,.014,.017,.068-.006*f);
-  const cuff=mesh(chess,new T.TorusGeometry(.078,.021,7,18),bronze,d*.201,.031,-.399);
-  cuff.rotation.y=-d*.24;
-  for(let j=0;j<7;j++){
-   const chain=mesh(chess,new T.TorusGeometry(.034,.009,5,12),bronze,d*(.19-j*.028),.045+.018*Math.sin(j*.93),-.34+.18*Math.sin(j*.222));
-   chain.rotation.y=-d*.22*j;chain.rotation.z=j%2*1.35;chain.scale.y=1.15
-  }
-  ball(chess,cloak,.16*d,-.61,-.58,.144,.35,.15)
- }
- batch(chess);
+ const board=chessTable(points[0]);
  let safe=points[1];safe.rotation.y=-pi/2;
  box(safe,bronze,0,.1,0,.68,.47,.45);box(safe,dark,0,.1,.231,.57,.38,.04);rod(safe,gilt,.09,.1,.278,.113,.055).rotation.x=pi/2;
  box(safe,oak,-.09,.37,0,.43,.075,.36);box(safe,linen,-.09,.412,0,.41,.014,.32);batch(safe);
  const velvet=mat(0x9f1737);for(let j=0;j<6;j++)ball(points[2],velvet,.12*Math.sin(j),0,.1*Math.cos(j),.068,.022,.037).rotation.y=j;batch(points[2]);
  for(let j=0;j<4;j++){rod(points[4],gilt,-.08+j*.107,-.186,-.38,.043,.012);rod(points[4],bronze,-.08+j*.107,-.117,-.38,.037,.13,.014)}
  batch(points[4]);
- const flameMat=new T.MeshBasicMaterial({color:0xffe6a3,toneMapped:false});
+
  const base=group(scene),garden=[];
- const wax=group(scene);
+
  for(const grave of graves){
   const {x,z,storyPortraitId:id}=grave,i=id-21;
   const petals=group(scene,x+.431,.535,z+1.566);
@@ -126,32 +68,30 @@ export function buildWorld({T,scene,mode,rig,graves,renderer},sites){
    ball(petals,gilt,X,Y+.016,Z,.022)
   }
   batch(petals);
-  const flame=group(scene,x,.76,z+1.87);
-  for(let d of [-1,1]){
-   rod(base,bronze,x+d*.505,.552,z+1.87,.099,.063,.104);
-   rod(wax,linen,x+d*.505,.655,z+1.87,.063,.167);
-   ball(flame,flameMat,d*.505,.041,0,.029,.081,.029)
-  }
-  batch(flame);garden[i]={petals,flame,leaf,petalMat,x,z}
+  const coords=[-1,1].map(d=>({x:x+d*.505,y:.582,z:z+1.87,h:.18,r:.054}));
+  for(const p of coords)rod(base,bronze,p.x,.552,p.z,.089,.059,.105,24);
+  const {bank,tips:flame,wax}=candles(scene,coords);
+  garden[i]={petals,flame,leaf,petalMat,x,z,bank,wax}
  }
- batch(base);batch(wax);
+ batch(base);
  const halo=document.createElement('canvas');halo.width=halo.height=96;
  const a=halo.getContext('2d'),grad=a.createRadialGradient(48,48,1,48,48,48);grad.addColorStop(0,'#fff');grad.addColorStop(.21,'#ffd7a186');grad.addColorStop(1,'#ff994400');a.fillStyle=grad;a.fillRect(0,0,96,96);
- const soft=new T.CanvasTexture(halo),lit=new T.SpriteMaterial({map:soft,color:0xff9a32,blending:T.AdditiveBlending,depthWrite:false,transparent:true});
- for(const {flame} of garden)for(const d of [-1,1]){let sp=new T.Sprite(lit);sp.scale.setScalar(.68);sp.position.set(d*.505,.05,0);flame.add(sp)}
+ const soft=new T.CanvasTexture(halo);
  const lamp=new T.PointLight(0xff943b,0,4.2,1.65);scene.add(lamp);
  const signal=new T.Sprite(new T.SpriteMaterial({map:soft,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));scene.add(signal);
  const tint=new T.Color(),dry=new T.Color(0x583625);
  function update(t,s,cin){
+  flameMaterial.uniforms.uTime.value=t*.001;
   const p=rig.position;
   built.root.visible=cin.kind==='bell'||p.y>=0&&p.x<60&&p.distanceToSquared(built.root.position)<2500;
+  built.details.visible=p.distanceToSquared(built.root.position)<625;
   door.visible=p.y>2&&p.distanceToSquared(door.position)<81;
   signal.visible=false;
   for(let i=0;i<points.length;i++){
    const o=points[i],b=1<<i,dist=p.distanceToSquared(o.position);
    o.visible=dist<100&&(i===0?p.y< -2:p.y>=0);
-   if(dist<85&&s.asked&b&&!(s.taken&b)&&o.visible){
-    signal.position.copy(o.position);signal.position.y+=.46;signal.scale.setScalar(.55+.16*Math.sin(.003*t));signal.material.color.setHex(colors[i]);signal.visible=true
+   if(i!==0&&dist<85&&s.asked&b&&!(s.taken&b)&&o.visible){
+    signal.position.copy(o.position);signal.position.y+=i===0?.146:.46;signal.scale.setScalar(.55+.16*Math.sin(.003*t));signal.material.color.setHex(colors[i]);signal.visible=true
    }
   }
   let best=72;lamp.intensity=0;
@@ -160,13 +100,14 @@ export function buildWorld({T,scene,mode,rig,graves,renderer},sites){
    const f=s.mask&(1<<i)?1:cin.fading(i);
    petals.visible=d<225&&p.y>=0;
    if(petals.visible){petals.scale.y=1-f*.68;petals.rotation.z=-f*.82;leaf.color.setHex(0x589850).lerp(dry,f);petalMat.color.setHex(0xff6981).lerp(dry,f);petalMat.emissiveIntensity=1-f}
+   garden[i].bank.visible=d<1024&&p.y>=0;garden[i].wax.material=f?linen:WAX.aged;
    flame.visible=!f&&p.y>=0&&(d<625||cin.kind==='bell');if(!flame.visible)continue;
-   flame.scale.y=.94+.15*Math.sin(.013*t+i*2);
+
    if(d<best){best=d;lamp.position.set(x,1.02,z+1.66);lamp.intensity=1.65*flame.scale.y*Math.min(1,(72-d)/36);lamp.color.setHex(0xff9842)}
   }
-  if(room.visible){lamp.position.set(78,2.5,0);lamp.color.setHex(0x72ffd6);lamp.intensity=12;lamp.distance=7}
+  if(room.visible){lamp.position.set(p.x,2.44,p.z);lamp.color.setHex(0xdcf8c5);lamp.intensity=4.2;lamp.distance=5.8}
   else lamp.distance=4.2;
   if(!cin.active)built.arm.rotation.z=0;
  }
- return {...built,room,update,soft,lamp}
+ return {...built,room,update,soft,lamp,board,maze,build}
 }

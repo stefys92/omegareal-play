@@ -44,3 +44,20 @@ visit(record(),indexes);
 assert.equal(paths,5040);
 console.log(paths+' ordini di liberazione verificati · 14 file presenti');
 
+
+import {plan} from './plan318.mjs';
+const {block,route,walls,links}=plan();
+assert.ok(walls.some(([x,z,a,b])=>x!==a&&z!==b));
+assert.ok(links.some(v=>v.length===1));
+assert.ok(existsSync(new URL('./assets/anime/ascensione318.mp4',import.meta.url)));
+assert.ok(existsSync(new URL('./assets/cell-skeleton-rigged.glb',import.meta.url)));
+assert.deepEqual(route[0],[0,15]);
+const target=route.findIndex(([x,z])=>Math.hypot(x,z)<1.9);
+assert.ok(target>1);
+for(let i=1;i<=target;i++){
+ const [a,b]=route[i-1],[x,z]=route[i];
+ for(let k=0;k<=50;k++)assert.ok(!block(a+(x-a)*k/50,b+(z-b)*k/50),'Passaggio ostruito al segmento '+i);
+}
+for(const [a,b,x,z] of walls)assert.ok(block((a+x)/2,(b+z)/2));
+assert.ok(block(0,0));
+console.log('Isolde · percorso libero per '+(2*target)+' m, '+walls.length+' pareti solide');
