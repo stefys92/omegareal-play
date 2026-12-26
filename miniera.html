@@ -1,5 +1,15 @@
 <!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII V309 · La Villa di Sangue</title>
-<script>(function transfer(){
+<script>
+(function(){
+ let slots;
+ try{slots=[sessionStorage.getItem('villa294'),localStorage.getItem('villa4-save')].map(v=>JSON.parse(v||'null'))}catch{slots=[]}
+ const save=slots[1]||slots[0],v=save?.case297;
+ if(save?.p&&v?.version===317&&v.open&&[v.mask,v.taken,v.asked,v.solved].every(m=>m===127)){
+  window.transfer317=save;
+  const u=new URL(location.href);u.searchParams.delete('prova');u.searchParams.set('passaggio','solo');history.replaceState(null,'',u)
+ }else location.replace('./index.html')
+})();
+</script><script>(function transfer(){
  const url=new URL(location.href),target=url.searchParams.get('passaggio');
  let busy=false,cover,timer;
  function show(mine,fade){
@@ -1171,8 +1181,7 @@ function sideAction(){if(Math.abs(x-7.6)<1.42){prompt('Apri la porta dell’Arch
   if(key303.visible)prompt('Prendi la chiave della cripta',()=>{
     if(!key303.visible)return;
     prior297.key=true;key303.visible=false;
-    try{if(prior297.p)sessionStorage.setItem('villa294',JSON.stringify(prior297));
-        else sessionStorage.setItem('minerKey303','1')}catch{}
+    saveDepth(true);
     tell('Chiave della cripta nello zaino',2)
   });
   else if(!found)prompt('Prendi la medaglietta 17',()=>{found=true;yellowTime=0;badge.visible=false;mix287?.steel(612,.08);mix287?.ghost();const line='Ci hanno imprigionato qua sotto… Era… era il Senza Volto. Cerca chi ci ha ucciso.';tell(line,9);if(window.speechSynthesis&&window.SpeechSynthesisUtterance){speechSynthesis.cancel();voice280=new SpeechSynthesisUtterance(line);voice280.lang='it-IT';voice280.pitch=.64;voice280.rate=.84;speechSynthesis.speak(voice280)}});
@@ -1599,7 +1608,7 @@ function station(dt,t){
  bay.visible=s>bayStart;Fall.visible=collapse>=0&&!cleared;
  if(collapse>=0){collapse+=dt;Fall.position.y=4*(1-smooth(collapse,0,.63))}
  strike288(dt);
- for(let i=0;i<3;i++){veins[i].visible=i>=ore;loads[i].visible=loaded;veins[i].scale.setScalar(i===ore?1-strikes*.19:1)}
+ for(let i=0;i<3;i++){veins[i].visible=i>=ore;loads[i].visible=loaded&&!vow.crystal;veins[i].scale.setScalar(i===ore?1-strikes*.19:1)}
 
  stick.visible=!cleared&&(!charge||blast>=0);if(blast>=0)stick.position.set(0,1.06,-68.58);
  const interior=deep||h===-21;
@@ -1641,6 +1650,10 @@ function walk(X,Z){if(inside)return annexWalk(X,Z);if(h===-12&&Math.abs(X-7.6)<1
 function update(dt){
  xrInput(dt);if(paused){if(renderer.xr.isPresenting)drawHint();return}
  action=null;
+ if(fusion.locked){
+  use.hidden=true;x=6.38;z=-43.33;yaw=0;pitch=-.46;
+  annexFrame(dt,tick.value);seatView();return
+ }
  if(passage289){move289(dt);use.hidden=true;msg.hidden=true;seatView();return}if(register284.visible){page284();return}
  if(ride){
   const r=ride;r.t+=dt;
@@ -1664,7 +1677,7 @@ function update(dt){
   if(insert283>=0||swing>0||blast>=0&&blast<3.4||ignition>=0&&ignition<3.42)v=0;
   const X=x+(s*Math.cos(directionXR())-f*Math.sin(directionXR()))*v,Z=z-(f*Math.cos(directionXR())+s*Math.sin(directionXR()))*v;
   if(walk(X,z))x=X;if(walk(x,Z))z=Z;
-  if(inside)annexAction();else if(cart===66)stationPrompt();
+  if(h===0&&z>14.72)prompt('Torna al cimitero',()=>leaveMine('home'));else if(inside)annexAction();else if(cart===66)stationPrompt();
   else if(liftReady304())prompt(h===0?'Scendi al piano −1':'Risali al ponte',()=>enter('lift',h===0?-12:0));
   else if(h===-12&&!lightReady){
    if(ignition<0&&lampReach()<2.34)prompt('Accendi la lanterna con il fiammifero',lightMatch)
@@ -1682,7 +1695,7 @@ function update(dt){
  setLabel(msg,ride?(aboard?'Galleria XVII':'Montacarichi in movimento'):h===0?(mobile?'Usa il joystick e trascina per guardarti intorno':'WASD o frecce · Trascina per guardarti intorno') :cart===66?(!pick?'Prendi il piccone alla banchina':blast>=0&&blast<3.4?'Al riparo!':cleared?'Passaggio libero · torna allo sportello':ore<3?'Vai alla parete · '+names[ore]:!loaded?'Deposita i minerali accanto al carrello':!charge?'Recupera il candelotto al banco':'Raggiungi il crollo dietro il carrello'):delivered?'Carico consegnato · torna al montacarichi':['Cerca i ricambi sul banco a sinistra','Porta la leva al carrello','Raggiungi il tratto di binario interrotto','Raggiungi lo sportello posteriore'][step]);
  if(inside)annexFrame(dt,tick.value);else{station(dt,tick.value);story(dt,tick.value);if(yellowTime>=0){yellowTime+=dt;fallen284(tick.value);if(yellowTime>10){yellowTime=-1;tell("Medaglietta 17 · Portala al generatore nella sala pompe.",5)}}}seatView();
 }
-dl.addAnimation('mine',(t,dt)=>{tick.value=t*.001;const X287=x,Z287=z;update(dt);mix287?.frame(dt,X287,Z287);if(inside)return;if(h===-12&&Math.abs(x)>5.6){FX.visible=false;return}if(!paused)drip(dt,x,h,z-offset());if(cart<17)effects(t*.001);else{FX.visible=false;groups.Gate.visible=backGate.visible=groups.Weight.visible=cable.visible=drive.visible=false;for(const line of ropes)line.visible=false}});
+dl.addAnimation('mine',(t,dt)=>{tick.value=t*.001;const X287=x,Z287=z;update(dt);if(!paused&&t>nextDepth){nextDepth=t+350;saveDepth()}mix287?.frame(dt,X287,Z287);if(inside)return;if(h===-12&&Math.abs(x)>5.6){FX.visible=false;return}if(!paused)drip(dt,x,h,z-offset());if(cart<17)effects(t*.001);else{FX.visible=false;groups.Gate.visible=backGate.visible=groups.Weight.visible=cable.visible=drive.visible=false;for(const line of ropes)line.visible=false}});
 document.addEventListener('visibilitychange',()=>{last=total=frames=0});
 // Mine-specific DevLAN frame budget. Ignore first-frame uploads and long pauses.
 let budgetTime=0,count=0,stable=0,scale=1,firstPaint=true;
@@ -1723,7 +1736,7 @@ function togglePause(value){
 }
 function leaveMine(destination){
  if(leaving)return;
- leaving=true;
+ saveDepth(true);leaving=true;
  const go=()=>{if(destination==='home'){back();return}
  const u=new URL(location.href);u.searchParams.set('v','309');u.searchParams.set('refresh',Date.now());location.replace(u.href)};
  const session=renderer.xr.getSession();
@@ -1966,7 +1979,17 @@ function wardAction285(D){ward.ready=false;
   }
  }
  if(D(6,-15)>2.35)return false;
- if(ward.free){prompt('Ascolta ancora l’infermiera',()=>voice285('Mi ordinavano di cancellare i nomi dei morti. Il diciassette era Angelo. Il Senza Volto ci ha uccisi tutti. Dov’è?',9));return true}
+ if(ward.free){
+  if(vow.crystal)prompt('Acqua limpida · torna al mulino',()=>tell('Il cristallo è nello zaino. Raggiungi il regolatore al piano superiore del mulino.',6));
+  else if(fusion.pending)prompt('Prendi il cristallo purificato',()=>{
+   if(!fusion.take())return;
+   vow.crystal=true;saveDepth(true);tell('Cristallo purificato · Torna al mulino.',6)
+  });
+  else if(!vow.legend)prompt('Chiedi del minatore 17',()=>voice285(vow.depth.key?'Angelo era il fidanzato della sposa. Torna nella cripta del cimitero.':'Cerca Angelo nella galleria a ovest. Ha ancora la chiave della cripta.',7));
+  else if(ore!==3||!delivered)prompt('Mancano i tre minerali',()=>tell('Ripara il carrello e porta i tre minerali dal fronte di scavo all’officina.',6));
+  else prompt('Immergi i minerali nel sangue',()=>{keys.clear();sx=sy=0;fusion.start()});
+  return true
+ }
  if(ward.age>=0)return true;
  if(!ward.asked){
   prompt('Ascolta la voce nel muro',()=>{ward.asked=true;voice285('Chi è là? Non so niente. Devo finire il turno. Liberami e ti dirò quello che so.',8)});
@@ -2002,7 +2025,7 @@ function wardFrame285(dt,t){
  w.wall.position.x=6+((c<0?.003*w.index:0)+.022*w.hit+(c>=0&&c<1.38?.046:0))*Math.sin(51*t);
  w.aura.scale.setScalar(.81+.17*Math.sin(3*t)+w.hit*.8);
  w.crystal.material.emissiveIntensity= .32+.14*Math.sin(t*3)+w.index*.19+w.hit;
- w.water.uniforms.blood.value=lerp(-.15,1.15,smooth(c,1.6,10.6));
+ w.water.uniforms.blood.value=vow.crystal?-.16:lerp(-.15,1.15,smooth(c,1.6,10.6));
  if(c<0)return;
  w.crystal.visible=w.aura.visible=c<1.31;
  if(c<3.6)for(const {o,i,r,center:p} of w.shards){
@@ -2054,7 +2077,7 @@ function witness284(parent,i,a,y,b){
  group.add(cloud,face);group.visible=false;
  return function(t){
   const dz=z-b-(corpse?0:annex.position.z),dx=x-a,d=Math.hypot(dx,dz);
-  const alpha=i===1?freedom285()*(1-smooth(d,4.,7.)):corpse?(yellowTime<0?0:smooth(yellowTime,0,1.4)*(1-smooth(yellowTime,7.5,10))):1-smooth(d,3.8,7.2);
+  const alpha=i===1?(vow.crystal?0:1-fusion.vanish)*freedom285()*(1-smooth(d,4.,7.)):corpse?(yellowTime<0?0:smooth(yellowTime,0,1.4)*(1-smooth(yellowTime,7.5,10))):1-smooth(d,3.8,7.2);
   if(i===1){group.position.z=-16.28+freedom285()*(.96+.64*smooth(ward.age,30,30.8)*(1-smooth(ward.age,37,40)));if(ward.age<1.25){group.visible=false;return}}group.visible=alpha>.005&&d>.45;if(!group.visible)return;
   group.rotation.y=Math.atan2(dx,dz);group.position.y=y+.038*Math.sin(t*1.6+i)-.32*(1-alpha);
   face.material.uniforms.veil.value=alpha*(.93+.055*Math.sin(t*2.2+i));
@@ -2243,7 +2266,7 @@ function furnish282(){
 
 
 function door280(on){
- if(on)buildAnnex();
+ if(on){buildAnnex();restoreWard()}
  inside=on;annex.visible=on;oldMine.visible=!on;
  x=on?0:7.6;z=on?-30:-5.52;yaw=on?0:Math.PI;pitch=-.06;
  h=-12;reading=0;keys.clear();sx=sy=0;
@@ -2272,7 +2295,7 @@ function annexAction(){
 function annexFrame(dt,t){
  updateAnnex307(x,z+30);
  reading=Math.max(0,reading-dt);
- wardFrame285(dt,t);const n=(clues&1)+((clues>>1)&1)+((clues>>2)&1);
+ wardFrame285(dt,t);fusion.update();const n=(clues&1)+((clues>>1)&1)+((clues>>2)&1);
  setLabel(zone,ward.asked&&!ward.free?'Vena di Eco · '+ward.items.filter((o,i)=>ward.mask&(1<<i)).length+'/3 oggetti':'Gallerie di servizio · '+n+'/3 voci');
  msg.hidden=!!action&&reading<=0&&z< -30.8&&!(ward.asked&&ward.mask===7&&!ward.free);
  setLabel(msg,reading>0?notice:ward.age>=0&&!ward.free?'Infermeria · La Vena di Eco':ward.asked&&!ward.free?wardHint285():clues===7?'Torna al bivio davanti all’uscita':clues===15?'Lastra VIII recuperata':z> -30.8?'Sala turni davanti · Mappa a destra':'Segui le voci dei tre testimoni');
@@ -2312,12 +2335,47 @@ function finishVR(){
  resetVR()
 }
 window.level294.stage(96);
-import {journal,record} from './journal299.mjs';
-let prior297={};try{
- if(window.level294.target==='solo')prior297=JSON.parse(sessionStorage.getItem('villa294')||'{}')||{};
- if(!prior297.p&&sessionStorage.getItem('minerKey303'))prior297.key=true
- }catch{}
+import {journal,record} from './vows.mjs';
+import {purification} from './fusion.mjs';
+const prior297=window.transfer317;
+if(!prior297)throw new Error('Percorso del cimitero incompleto.');
+const vow=prior297.case297=record(prior297.case297),depth=vow.depth;
+let nextDepth=0,stamp='',wardRestored=false;
+const fusion=purification(T,annex,ward,tell,k=>{
+ if(!k)mix287?.hiss(670,1700,1.3,.28);
+ else{knock(138,1.2);mix287?.steel(870,.23);mix287?.hiss(1400,240,1.2,.39)}
+});
+function saveDepth(force=false){
+ const next={found,spent:spent283,light:lightReady,step,pick,charge,ore,strikes,loaded,cleared,delivered,
+  key:!!(prior297.key||prior297.unlocked),clues,plate:clues===15,asked:ward.asked,mask:ward.mask,free:ward.free,index:ward.index};
+ const sig=JSON.stringify(next);
+ if(!force&&sig===stamp)return;
+ Object.assign(depth,next);
+ const data=JSON.stringify(prior297);
+ try{sessionStorage.setItem('villa294',data)}catch{}
+ try{localStorage.setItem('villa4-save',data);stamp=sig}catch{}
+}
+function restoreWard(){
+ if(wardRestored)return;wardRestored=true;
+ ward.items.forEach((obj,i)=>{if(ward.mask&(1<<i)){obj.userData.stand.add(obj);obj.position.set(0,.04,0)}});
+ if(ward.free){
+  ward.age=42;ward.spoken=7;ward.plates[1].visible=false;
+  for(const trim of ward.plates[1].userData.trim)trim.visible=false;
+  for(const shard of ward.shards)if(!shard.r)shard.o.visible=false
+ }
+}
+found=!!depth.found;badge.visible=!found;spent283=!!depth.spent;
+if(depth.light){ignition=30;activated=lightReady=true;litCount=lightMatrices.length}
+step=depth.step||0;if(step===3)fitting=1.36;
+ore=depth.ore||0;strikes=depth.strikes||0;pick=!!depth.pick;charge=!!depth.charge;
+loaded=!!depth.loaded;cleared=!!depth.cleared;delivered=!!depth.delivered;
+if(loaded)collapse=5;
+if(cleared)blast=9;
+if(pick){camera.add(tool);tool.visible=false}
+clues=depth.clues||0;ward.asked=!!depth.asked;ward.mask=depth.mask||0;ward.free=!!depth.free;
+ward.index=depth.index||0;if(ward.index===3&&!ward.free)ward.age=0;
 key303.visible=!prior297.key&&!prior297.unlocked;
+addEventListener('pagehide',()=>saveDepth(true));
 function mineItems302(){
  const items=['lanterna','tenaglie','fiammiferi','lente','pala','innaffiatoio','straccio'].filter(k=>prior297.caretaker?.[k]);
  if(prior297.key)items.push('Chiave della cripta');
@@ -2326,7 +2384,7 @@ function mineItems302(){
  if(step===1||step===2)items.push('Rotaia e staffe');
  if(pick)items.push('Piccone');
  if(charge&&!cleared)items.push('Candelotto e fiammiferi');
- items.push(...names.slice(0,ore));return items
+ if(vow.crystal&&!vow.complete)items.push('Cristallo purificato');else if(!vow.crystal)items.push(...names.slice(0,ore));return items
 }
 const bag297=journal(()=>record(prior297.case297),mineItems302,()=>togglePause(false));
 import {createBackpack} from './assets/menu/pack302.js';
