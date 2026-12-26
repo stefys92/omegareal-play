@@ -1543,7 +1543,7 @@ let nextToken298=0;
 const entry296={object:portal296,label:'Entra in Miniera XVII · E / tocca',action:()=>villaMenu.enterMine296()};
 
 const mill=createMill({T,lanternAsset,scene,rig,mode,getCamera:()=>renderer.xr.isPresenting?renderer.xr.getCamera():camera,getAim:()=>millAim,hasShovel:()=>caretaker.state.pala,onCue:actionSound});
-const story=campaign({T,scene,rig,camera,renderer,mode,graves:sevenSinGraves,tokens:tokens297,portal:portal296,seal:seal297,caretaker,mill,head:graveVR.head,
+const story=campaign({T,portraitMap,burst,bellNote,breathWhisper,scene,rig,camera,renderer,mode,graves:sevenSinGraves,tokens:tokens297,portal:portal296,seal:seal297,caretaker,mill,head:graveVR.head,
  state:()=>case297,save:save297,notify:say297,reset:resetSpiritInput,fx:actionSound,muted:()=>muted,
  active:()=>!villaMenu.open&&!spirit&&!invOpen&&!graveWork&&!mobileAction,
  view:(a,b)=>{yaw=a;pitch=b;rig.rotation.y=0;camera.rotation.set(pitch,yaw,0,'YXZ')},
