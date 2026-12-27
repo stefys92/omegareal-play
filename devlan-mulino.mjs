@@ -76,8 +76,27 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   const brass=surface(0xffdfae,'nightlow/ch2-antique-brass',.59), dark=mat(0x243829,.94);
   const slate=surface(0x88868a,'tegole_v8.webp',0,.044), moss=mat(0x414d32,.99), debrisMat=rotten;
   const cleanWood=surface(0xffe6c6,'nightlow/exp-oak',0,.019);
-  const glass=mat(0x52686a,.3,.2,{transparent:true,opacity:.32,side:T.DoubleSide}), glow=new T.MeshBasicMaterial({color:0x032610,toneMapped:false});
-  const ledGreen=new T.Color(0x07ff49);
+  const glass=mat(0x52686a,.3,.2,{transparent:true,opacity:.32,side:T.DoubleSide}), glow=new T.ShaderMaterial({
+    uniforms:{power:{value:0}},toneMapped:false,
+    vertexShader:`varying vec3 N,V;
+      void main(){
+        vec4 p=modelViewMatrix*vec4(position,1.);
+        N=normalMatrix*normal;V=-p.xyz;
+        gl_Position=projectionMatrix*p;
+      }`,
+    fragmentShader:`varying vec3 N,V;uniform float power;
+      void main(){
+        vec3 n=normalize(N);
+        float face=clamp(dot(n,normalize(V)),0.,1.);
+        float edge=smoothstep(.35,.91,face);
+        float gleam=pow(max(0.,dot(n,normalize(vec3(-.29,.35,.92)))),95.);
+        vec3 glass=vec3(.001,.022,.009)+vec3(.021,.11,.056)*gleam;
+        vec3 light=mix(vec3(.001,.052,.014),vec3(.008,.53,.105),edge);
+        light+=vec3(.095,.33,.13)*pow(face,17.)+vec3(.13,.21,.13)*gleam;
+        gl_FragColor=vec4(mix(glass,light,power),1.);
+        #include <colorspace_fragment>
+      }`
+  });
   const unit=new T.BoxGeometry(1,1,1), tmp=new T.Object3D();
   // Batch non-interactive blocks into InstancedMeshes, preserving single draw calls per material.
   const batches=new Map();
@@ -284,10 +303,10 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   function ledEffect(age,power){
     if(!power&&!bloom.visible)return;
     coilEffect(age);
-    ledLight.intensity=.13*power;
+    ledLight.intensity=.024*power;
     bloom.visible=ledBake.visible=power>0;
-    bloom.material.opacity=.52*power;
-    ledBake.opacity=.16*power;
+    bloom.material.opacity=.115*power;
+    ledBake.opacity=.055*power;
     for(let i=0;i<smoke.length;i++){
       const puff=smoke[i],u=(age-.44-i*.17)/1.82;
       puff.visible=u>0&&u<1;
@@ -305,7 +324,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     const shift=light+.065*Math.sin(Math.PI*light)*light;
     selector.rotation.x=.62*shift;
     selector.rotation.z=-.22*Math.sin(Math.PI*light);
-    glow.color.copy(ledGreen).multiplyScalar(.022+light*.83);
+    glow.uniforms.power.value=light;
     if(enamel){enamel.emissive.setHex(0x0ccd59);enamel.emissiveIntensity=.018+.14*light}
   }
   function windRegulator(seconds){
