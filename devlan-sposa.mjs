@@ -1,5 +1,5 @@
 // The coloured dress is reserved for a later chapter and is never loaded here.
-export function brideGuide(T,{scene,rig,view,flash,lite,translate,coffin,graves,paused,speaking=()=>false}){
+export function brideGuide(T,{scene,rig,view,flash,lite,translate,coffin,graves,paused,rise=()=>0,mouth=()=>0,speaking=()=>false}){
   const loader=new T.TextureLoader(),poses=new Map();
   function portrait(id){
     if(!poses.has(id)){
@@ -12,7 +12,7 @@ export function brideGuide(T,{scene,rig,view,flash,lite,translate,coffin,graves,
   const clock={value:0},geo=new T.PlaneGeometry(1.34,2.01,lite?20:38,lite?28:52);
   function figure(id){
     const g=new T.Group();scene.add(g);g.visible=false;
-    const uniforms={portrait:{value:portrait(id)},clock,fade:{value:0}};
+    const uniforms={portrait:{value:portrait(id)},clock,fade:{value:0},jaw:{value:0},standing:{value:id==='attesa'?1:0}};
     const m=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,side:T.DoubleSide,
       vertexShader:`
       uniform sampler2D portrait; varying vec2 coord;
@@ -24,9 +24,21 @@ export function brideGuide(T,{scene,rig,view,flash,lite,translate,coffin,graves,
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
       }`,
       fragmentShader:`
-      uniform sampler2D portrait;uniform float clock,fade; varying vec2 coord;
+      uniform sampler2D portrait;uniform float clock,fade,jaw,standing; varying vec2 coord;
       void main(){
-        vec4 picture=texture2D(portrait,coord);
+        vec2 st=coord;
+        if(jaw>.001){
+          // Each pose has a different lip centre. Keep the veil and fingers still.
+          vec2 q=vec2(coord.x,1.-coord.y)*vec2(512.,768.)-mix(vec2(302.8,229.3),vec2(262.,83.),standing);
+          q.y-=q.x*mix(.105,-.095,standing);
+          float width=1.-smoothstep(4.,14.,abs(q.x));
+          float lower=smoothstep(-.4,2.1+2.*jaw,q.y);
+          float chin=(1.-smoothstep(7.,19.,abs(q.x)))*(1.-smoothstep(14.,25.,q.y));
+          float lips=width*(1.-smoothstep(5.,14.,abs(q.y)));
+          st.y+=jaw*(lower*(1.55*lips+2.35*chin)-.22*lips)/768.;
+          st.x+=q.x*.072*jaw*lips/512.;
+        }
+        vec4 picture=texture2D(portrait,st);
         float mask=smoothstep(.04,.18,picture.a)*picture.a;
         float border=min(min(coord.x,1.-coord.x),min(coord.y,1.-coord.y));
         mask*=smoothstep(0.,.022,border)*smoothstep(0.,.084,coord.y);
@@ -39,6 +51,8 @@ export function brideGuide(T,{scene,rig,view,flash,lite,translate,coffin,graves,
     const veil=new T.Mesh(geo,m);veil.renderOrder=12;g.add(veil);g.userData.uniforms=uniforms;return g;
   }
   const cryptGhost=figure('pianto'),guide=figure('attesa');
+  const standingGhost=figure('attesa');
+  standingGhost.scale.setScalar(.87);
   cryptGhost.name='La sposa • pianto presso il sarcofago';guide.name='La sposa • viale';
   cryptGhost.scale.setScalar(.76);
   // A small in-world line remains legible in the headset and leaves the HUD alone.
@@ -96,6 +110,7 @@ export function brideGuide(T,{scene,rig,view,flash,lite,translate,coffin,graves,
     const under=p.y<-.3&&p.z< -29.18&&p.x> -1.1&&p.x<3.6;
     const d=Math.hypot(p.x-coffin.x,p.z-coffin.z);
     const near=under&&d<3.23;
+    cryptGhost.userData.uniforms.jaw.value=near?mouth():0;
     if(near&&nearAt<0)nearAt=time;
     if(!near){nearAt=-1;leaving=-1;}
     // She kneels on the rim, clear of the face of the bride and the secret portrait.
@@ -105,7 +120,16 @@ export function brideGuide(T,{scene,rig,view,flash,lite,translate,coffin,graves,
       cryptGhost.position.set(coffin.x+.68,coffin.y+.69+.009*Math.sin(time*.004),coffin.z-.12);
     }
     const dissolve=leaving<0?1:Math.max(0,1-(time-leaving)/1250);
-    show(cryptGhost,near?Math.min(1,(time-nearAt)/850,(3.23-d)/.49)*dissolve:0);
+    if(!near)standingGhost.userData.risen=false;
+    if(near&&rise()>=1)standingGhost.userData.risen=true;
+    const up=standingGhost.userData.risen?1:near?rise():0,blend=T.MathUtils.smoothstep(up,.65,1);
+    const alphaGhost=near?Math.min(1,(time-nearAt)/850,(3.23-d)/.49)*dissolve:0;
+    if(near)cryptGhost.position.y+=up*.17;
+    standingGhost.position.copy(cryptGhost.position);
+    standingGhost.position.y-=.32*(1-up)+up*.265;
+    standingGhost.userData.uniforms.jaw.value=cryptGhost.userData.uniforms.jaw.value;
+    show(cryptGhost,alphaGhost*(1-T.MathUtils.smoothstep(up,0,.32)));
+    show(standingGhost,alphaGhost*blend);
     const yard=p.y>-.15&&p.y<.34&&Math.abs(p.x)<27.7&&p.z<29.3&&p.z> -20.2&&!(p.x>21.5&&p.z>6&&p.z<15);
     if(!yard||paused()){
       since=began=-1;show(guide,0);return;
