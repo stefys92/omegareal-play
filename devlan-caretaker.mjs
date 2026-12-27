@@ -1,3 +1,5 @@
+import {projectBox} from './surfaces.mjs';
+import {dressKitchen} from './villa-details.mjs';
 import {fire as nightFire} from './night-wick.mjs';
 import {bowlWater,fireVolume,bridgeBlocked,bridgeFloor} from './devlan-ambienti.mjs?v=307';
 import {bindNightlow} from './devlan-nightlow.mjs?v=307';
@@ -25,20 +27,15 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
  const metricCache=new Map(),metricGeometries=new WeakSet(),treeLods=[],occlusionStatic=[];let treeSlice=3,lastTreeLod=-Infinity;const lodCenter=new T.Vector3();
  const tileSizes=new Map([[mats.wall,18],[mats.damp,18],[mats.floor,1.65],[mats.wood,.95],[mats.stone,1.25],[mats.roof,1.5],[mats.iron,.65],[mats.cloth,.85],[mats.carriage,1.4],[mats.velvet,.85]]);
  function metricBox(w,h,d,tile,x=0,y=0,z=0,layout=''){const key=[w,h,d,tile,x,y,z,layout].join('/');if(metricCache.has(key))return metricCache.get(key);const divisions=v=>layout==='lime'?Math.max(1,Math.round(v*5)):1;
- const g=new T.BoxGeometry(w,h,d,divisions(w),divisions(h),divisions(d)),uv=g.attributes.uv,n=g.attributes.normal;for(let i=0;i<uv.count;i++){const pos=g.attributes.position,px=pos.getX(i)+x,py=pos.getY(i)+y,pz=pos.getZ(i)+z;
+ const g=new T.BoxGeometry(w,h,d,divisions(w),divisions(h),divisions(d)),uv=g.attributes.uv,n=g.attributes.normal;if(layout!=='lime')projectBox(g,w,h,d,x,y,z,tile,layout==='rail'?'u':'');
+ else for(let i=0;i<uv.count;i++){const pos=g.attributes.position,px=pos.getX(i)+x,py=pos.getY(i)+y,pz=pos.getZ(i)+z;
  const nx=n.getX(i),ny=n.getY(i),nz=n.getZ(i);
  // Follow the BoxGeometry face axes while keeping neighbouring slabs in phase.
  const u=nx?-nx*pz:nz?nz*px:px;
  const v=ny?-ny*pz:py;
- if(layout==='lime'){
-  // One 18 x 6.75 m sheet. Phase follows the wall plane, including lintels.
+ // One 18 x 6.75 m sheet. Phase follows the wall plane, including lintels.
   const shift=nx ? (Math.abs(x)>5?3.9:1.28)*nx : nz*.94;
   uv.setXY(i,.5+(u+shift)/18,ny?.5+v/18:(py+.375)/6.75);
- }else if(layout==='rail'&&h>w&&h>d&&!ny){
-  uv.setXY(i,v/tile,-u/tile);
- }else if(layout==='rail'&&d>w&&d>h&&!nz){
-  uv.setXY(i,-v/tile,u/tile);
- }else uv.setXY(i,u/tile,v/tile);
  }metricCache.set(key,g);metricGeometries.add(g);return g;}
  const anisotropy=Math.min(8,maxAnisotropy);
  // Maps are shared by the exterior wall backing and the internal partitions.
@@ -129,7 +126,8 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
   },anisotropy,{clamp:true});
  }
  restoreRug('assets/devlan-materials/tappeto_damasco_v10.webp','textures/casa_custode/tappeto_damasco_v10.webp');
- rugMat.roughness=1;finish(entranceMat,'legno_porta_verticale',1.0,{bump:.006,strength:.009});mats.roof.color.setHex(0xe4d0c4);finish(mats.roof,'tegole-rosse-vr',2.1,{bump:0,variation:0,relief:false});
+ rugMat.roughness=1;finish(entranceMat,'legno_porta_verticale',1.0,{bump:.006,strength:.009});mats.roof.color.setHex(mode==='pc'?0xc5b6b0:0xc2b1ad);
+ finish(mats.roof,mode==='pc'?'tegole_v8':'tegole-rosse-vr',2.1,{bump:0,variation:0,relief:false});
  const linen=fabric(0xc9c0aa),pillow=fabric(0xe0d6bf),blankets=[fabric(0x68776c),fabric(0x79504b)];
  const bedIron=new T.MeshStandardMaterial({color:0x302d29,metalness:.65,roughness:.65});
  const ceramic=new T.MeshStandardMaterial({color:0xc2bdb0,roughness:.42});
@@ -148,7 +146,7 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
  const timber=heritage('noce',0xe8ded1),cabinetPaint=heritage('salvia'),paleEdge=heritage('salvia',0xcfc7b9);
  const limestone=heritage('calcare',0xcac1ab,.95,.8);
  const workStone=heritage('calcare',0xfff9f1,.72,.36);
- tileSizes.set(cabinetPaint,1.55);tileSizes.set(timber,1.41);tileSizes.set(workStone,1.22);
+ tileSizes.set(limestone,1.35);tileSizes.set(mats.cellarPaving,1.9);tileSizes.set(cabinetPaint,1.55);tileSizes.set(timber,1.41);tileSizes.set(workStone,1.22);
 
  const wornTrim=new T.MeshStandardMaterial({color:0xd9b995,roughness:.78});
  function projectSurfaceUV(g,scale){
@@ -209,7 +207,7 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
  }
  const canopyLeaf=leafGeo.clone().translate(0,.5,0);
  canopyLeaf.name='caretaker-canopy-leaf';
- function part(parent,geo,mat,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0){if(geo===box&&tileSizes.has(mat)){const rail=parent===house&&mat===mats.wood&&rx!==0&&sz>4;
+ function part(parent,geo,mat,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0){if(geo===box&&tileSizes.has(mat)){const rail=mat===mats.wood||mat===mats.carriage||mat===timber||mat===cabinetPaint;
  geo=rail?metricBox(sx,sy,sz,1.64,x-hx,y,z-hz,'rail'):metricBox(sx,sy,sz,tileSizes.get(mat));sx=sy=sz=1;}const forestDetail=geo===canopyLeaf||geo===leafGeo||treeGeos.includes(geo);const cell=parent===outside&&forestDetail?`${Math.floor(x/10)},${Math.floor(z/10)}`:parent.name==='DevLAN-cellar'?`${Math.floor(x/8)},${Math.floor(z/8)}`:(parent===house||parent===upper)&&mat!==facadeMaterial&&mat!==mats.wall&&mat!==mats.damp?`room:${x<hx-2.65?'L':x>hx+2.65?'R':'C'}:${z<hz-2?'back':'front'}`:'';const key=parent.uuid+geo.uuid+mat.uuid+cell;let b=batches.get(key);if(!b){b={parent,geo,mat,cell,matrices:[]};batches.set(key,b);}dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz);dummy.scale.set(sx,sy,sz);dummy.updateMatrix();b.matrices.push(dummy.matrix.clone());}
  // Index the actual architectural boxes before they are merged for rendering.
  const lampCells=new Map(),cellSize=2;
@@ -223,7 +221,7 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
  }
  function B(parent,mat,x,y,z,w,h,d,solid=false,floor=0){/* V200: keep lower masonry top faces below the upper walking surface. */if(parent===house&&(mat===mats.wall||mat===mats.damp)&&Math.abs(y+h/2-level)<1e-6){h-=.012;y-=.006;}registerLampBox(parent,x,y,z,w,h,d);if(tileSizes.has(mat)){
   const lime=mat===mats.wall||mat===mats.damp;
-  const lumber=(mat===mats.wood||mat===timber||mat===cabinetPaint)&&(parent===house||parent===upper);
+  const lumber=mat===mats.wood||mat===mats.carriage||mat===timber||mat===cabinetPaint;
   const tile=lumber?(w>7?2.16:1.64):tileSizes.get(mat);
   const geo=metricBox(w,h,d,tile,x-hx,y,z-hz,lime?'lime':lumber?'rail':'');
   part(parent,geo,mat,x,y,z,1,1,1);
@@ -405,10 +403,18 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
  pane.userData.dlWindow=true;pane.side=T.DoubleSide;pane.depthWrite=false;pane.forceSinglePass=true;
  // Pitched roof, eaves, chimney and shutter frames.
  // Mirror the tile laps so both slopes read downhill from the ridge.
- const roofSlope=metricBox(8.0,.18,8.8,tileSizes.get(mats.roof));
+ const roofSlope=metricBox(8.0,.18,8.8,tileSizes.get(mats.roof)).clone();
+ metricGeometries.add(roofSlope);
+ // The PC slate sheet has horizontal courses, the light clay sheet has vertical laps.
+ if(mode==='pc'){
+  const uv=roofSlope.attributes.uv;
+  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getY(i),-uv.getX(i))
+ }
  const roofSlopeMirrored=roofSlope.clone();
  const roofUv=roofSlopeMirrored.attributes.uv;
- for(let i=0;i<roofUv.count;i++)roofUv.setX(i,-roofUv.getX(i));
+ for(let i=0;i<roofUv.count;i++){
+  if(mode==='pc')roofUv.setY(i,-roofUv.getY(i));else roofUv.setX(i,-roofUv.getX(i))
+ }
  metricGeometries.add(roofSlopeMirrored);
  for(const side of [-1,1])part(house,side<0?roofSlopeMirrored:roofSlope,mats.roof,
   hx+side*3.7,7.44,hz,1,1,1,0,0,-side*.37);
@@ -483,7 +489,7 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
  local(house,timber,-5.45,2.572,-3.504,2.307,.043,.492);
  local(house,cabinetPaint,-5.45,2.03,-3.519,2.046,.029,.317);
  // Enamel strip above the basin corresponds to the offline task lighting.
- local(house,opal220,-5.45,1.599,-3.415,.627,.023,.059);
+ local(house,timber,-5.45,1.605,-3.415,.637,.043,.062);
  // V227: taller cabinet to the viewer's left of the kitchen window.
  cabinet(house,-3.24,0,3.53,.76,1.14,.42,-1);
  colliders.push({x:hx+4.84,z:hz-3.10,w:.958,d:.594,floor:0});
@@ -531,19 +537,20 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
   pantryInk.fillStyle='#4b3929';pantryInk.textAlign='center';
   pantryInk.font='bold 22px Georgia';pantryInk.fillText(name,128,104,108);
   pantryInk.restore();
-  const g=new T.CylinderGeometry(.104,.103,.22,24);
+  const topH=id%2?.103:.109;
+  const g=new T.LatheGeometry([[0,-.11],[.091,-.11],[.1,-.104],[.105,-.095],[.103,-.088],[.102,.069],[.105,.077],[.101,.086],[.086,.096],[.085,topH],[0,topH]].map(t=>new T.Vector2(...t)),24);
   const uv=g.attributes.uv,normals=g.attributes.normal;
   for(let n=0;n<uv.count;n++){
-   const side=Math.abs(normals.getY(n))<.5;
+   const side=Math.abs(normals.getY(n))<.97;
    uv.setXY(n,(left+(side?2+uv.getX(n)*508:240))/1024,
-    1-(top+(side?2+(1-uv.getY(n))*196:30))/1024);
+    1-(top+(side?T.MathUtils.clamp(80-g.attributes.position.getY(n)*1050,3,196):30))/1024);
   }
   return g;
  });
  const pantryMap=new T.CanvasTexture(pantryCanvas);const pantryEnglish=['SALT','BARLEY','COFFEE','RICE','SAGE','PEPPER','TEA','FLOUR','ANISE','BAY LEAF'];function redrawPantryLabels(){const en=document.documentElement.lang==='en';pantryNames.forEach((name,id)=>{pantryInk.save();pantryInk.translate((id%2)*512,Math.floor(id/2)*200);pantryInk.fillStyle='#c9b68e';pantryInk.fillRect(72,69,112,59);pantryInk.fillStyle='#4b3929';pantryInk.textAlign='center';pantryInk.font='bold 22px Georgia';pantryInk.fillText(en?pantryEnglish[id]:name,128,104,108);pantryInk.restore();});pantryMap.needsUpdate=true;}redrawPantryLabels();window.addEventListener('villa-language',redrawPantryLabels);pantryMap.colorSpace=T.SRGBColorSpace;pantryMap.anisotropy=anisotropy;
  const pantryGlaze=new T.MeshStandardMaterial({map:pantryMap,roughness:.48});
  const pantryTin=new T.MeshStandardMaterial({map:pantryMap,roughness:.69,metalness:.28});
- const pantryLid=new T.CylinderGeometry(.108,.106,.023,24);
+ const pantryLid=new T.LatheGeometry([[0,-.016],[.088,-.016],[.094,-.013],[.094,-.008],[.09,-.006],[.09,.006],[.081,.013],[.043,.017],[.02,.022],[.016,.031],[.023,.04],[.018,.049],[0,.05]].map(t=>new T.Vector2(...t)),24);
  const lidFinish=finish(new T.MeshStandardMaterial({color:0xbdb093,metalness:.48,roughness:.66}),'metallo_arrugginito',.55,{bump:.001});
  const jarShelfHeights=[1.65,2.15];
  for(const y of jarShelfHeights){
@@ -654,7 +661,7 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
  const crockery=new T.MeshStandardMaterial({map:clayGrain,roughness:.71,metalness:0});
  const rimClay=new T.MeshStandardMaterial({color:0x655343,roughness:.78});
  const pewter=new T.MeshStandardMaterial({map:ironGrain,color:0xb8b3a5,metalness:.22,roughness:.65,bumpMap:ironGrain,bumpScale:.0005});
- const potIron=new T.MeshStandardMaterial({map:ironGrain,color:0x9b9891,metalness:.23,roughness:.78,bumpMap:ironGrain,bumpScale:.001});
+ const potIron=finish(new T.MeshStandardMaterial({color:0x867a6b,metalness:.36,roughness:.87}),'metallo_arrugginito',.47,{relief:false});
  const crust=new T.MeshStandardMaterial({map:breadGrain,bumpMap:breadGrain,bumpScale:.003,roughness:1});
  const flour=new T.MeshStandardMaterial({color:0xc9a16d,roughness:1});
  const kitchenLathe=(p)=>new T.LatheGeometry(p.map(([r,y])=>new T.Vector2(r,y)),32);
@@ -669,10 +676,12 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
  // Chestnut cutting board and irregular, flattened loaf.
  L(house,new T.BoxGeometry(.30,.024,.20),tableFinish,-5.43,topY+.014,-.10,1,1,1);
  const loaf=new T.SphereGeometry(1,32,20),lpv=loaf.attributes.position;
- for(let j=0;j<lpv.count;j++){let x=lpv.getX(j),y=lpv.getY(j),z=lpv.getZ(j);const k=1+.025*Math.sin(x*13+z*9)*Math.cos(y*11);lpv.setXYZ(j,x*.125*k,Math.max(-.030,y*.059*k),z*.079*k);}
+ for(let j=0;j<lpv.count;j++){let x=lpv.getX(j),y=lpv.getY(j),z=lpv.getZ(j);const k=1+.031*Math.sin(x*13+z*9)*Math.cos(y*11);
+  const slit=Math.max(0,1-Math.abs(x-.221*z-Math.round((x-.221*z)/.48)*.48)*9)*Math.max(0,1-z*z*2.35);
+  lpv.setXYZ(j,x*.125*k,Math.max(-.030,y*.065*k-(y>0?slit*.009:0)),z*.079*k);}
  loaf.computeVertexNormals();
  const bread=new T.Group();scene.add(bread);const breadY=topY+.059;L(bread,loaf,crust,-5.43,breadY,-.10,1,1,1);
- for(const dx of [-.060,0,.060]){const pts=[];for(let j=0;j<=12;j++){const t=j/12,z=(t-.5)*.090,x=dx+z*.35;const y=.059*Math.sqrt(Math.max(0,1-(x/.125)**2-(z/.079)**2))+.002;pts.push(new T.Vector3(x,y,z));}L(bread,new T.TubeGeometry(new T.CatmullRomCurve3(pts),12,.0034,6,false),flour,-5.43,breadY,-.10,1,1,1);}
+ for(const dx of [-.060,0,.060]){const pts=[];for(let j=0;j<=12;j++){const t=j/12,z=(t-.5)*.090,x=dx+z*.35;const y=.065*Math.sqrt(Math.max(0,1-(x/.125)**2-(z/.079)**2))-.004;pts.push(new T.Vector3(x,y,z));}L(bread,new T.TubeGeometry(new T.CatmullRomCurve3(pts),12,.0034,6,false),flour,-5.43,breadY,-.10,1,1,1);}
  // Rounded cast-iron stockpot with a distinct lid, knob, two open handles and raised rim.
  const px=-5.87,pz=-.51,py=topY+.004;
  const potBody=kitchenLathe([[0,0],[.098,0],[.126,.018],[.143,.047],[.147,.116],[.14,.167],[.153,.177],[.153,.187],[.141,.189],[.133,.171],[.132,.047],[.10,.015],[0,.015]]);
@@ -684,6 +693,7 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
  L(house,new T.SphereGeometry(.025,16,10),potIron,px,py+.251,pz,1,.48,1);
  const handleGeo=new T.TorusGeometry(.037,.008,8,24);
  for(const side of [-1,1]){L(house,handleGeo,potIron,px+side*.165,py+.145,pz,1,.83,1,Math.PI/2);for(const dz of [-.029,.029])L(house,new T.SphereGeometry(.012,10,8),pewter,px+side*.137,py+.145,pz+dz,1,1,1);}
+ dressKitchen(house,hx-5.65,topY,hz-.35,brass);
  // DevLAN: merge static imported fixtures by shared material, preserving UVs, normals and transforms.
  function batchBathAsset(root){
   root.updateWorldMatrix(true,true);
@@ -824,7 +834,7 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
   fittings.position.set(hx,0,hz);
   house.add(fittings);batchBathAsset(fittings);registerOcclusion(fittings);
  });
- 
+
  // Bedrooms: rounded pillows, bedposts, wardrobe moulding and hardware.
  // Fixed jambs and hinge pins remain on the carcass as each front swings.
  for(const a of moving.filter(v=>['anta cucina','anta inferiore','pensile'].includes(v.label))){
@@ -933,9 +943,18 @@ const rightBed=bed.clone(true);
  for(const d of [-1,1]){B(carriage,mats.wood,cx+d*1.49,2.05,cz-.84,.12,1.65,.16);B(carriage,mats.wood,cx+d*1.49,2.05,cz+.84,.12,1.65,.16);B(carriage,mats.wood,cx+d*.78,2.05,cz+.84,.10,1.65,.16);}
  B(carriage,mats.glass,cx,2.13,cz-.84,2.9,.80,.035);
  for(const d of [-1,1])B(carriage,mats.glass,cx+d*1.15,2.13,cz+.84,.62,.80,.035);
- B(carriage,seatMat,cx,1.20,cz-.43,2.6,.14,.65);B(carriage,seatMat,cx,1.38,cz-.72,2.6,.24,.22);
+ B(carriage,seatMat,cx,1.20,cz-.43,2.6,.14,.65);
+ B(carriage,coachFabric,cx,1.202,cz-.102,2.595,.117,.012);
+ for(let d of [-1,1]){
+  B(carriage,brass,cx,1.204+d*.053,cz-.094,2.574,.008,.01);
+  for(let i=0;i<6;i++)part(carriage,soft,brass,cx+d*(.112+i*.203),1.205,cz-.09,.013,.013,.008);
+ }
+ B(carriage,seatMat,cx,1.38,cz-.72,2.6,.24,.22);
  B(carriage,coachFabric,cx,1.48,cz-.755,2.85,.54,.035);
- for(let i=0;i<7;i++)mesh(carriage,new T.BoxGeometry(.32,.20,.07),coachFabric,cx-1.1+i*.36,1.38,cz-.58);
+ for(let i=0;i<7;i++){
+  part(carriage,soft,coachFabric,cx-1.1+i*.36,1.432,cz-.596,.209,.154,.064);
+  part(carriage,soft,brass,cx-1.1+i*.36,1.435,cz-.533,.015,.015,.009)
+ }
  B(carriage,mats.iron,cx,.42,cz+1.17,1.35,.12,.43);
  B(carriage,mats.wood,cx,.73,cz+1.04,1.35,.12,.35);
  for(const d of [-1,1]){B(carriage,trim,cx+d*.55,.60,cz+1.07,.05,.48,.06);}
@@ -970,7 +989,7 @@ const rightBed=bed.clone(true);
      material.map.wrapS=material.map.wrapT=T.RepeatWrapping;
      material.map.needsUpdate=true;
     }
-    if(/Ottone/.test(material.name))piece.material=satin;
+    if(/Ottone/.test(material.name))piece.material=brass;
     if(/Lacca/.test(material.name))piece.material=lacquer;
     if(/Vetro/.test(material.name))piece.material=coachPane;
     if(/Noce vissuto/.test(material.name)){
@@ -1011,7 +1030,7 @@ const rightBed=bed.clone(true);
  for(const z of [-.78,.78])board(0,2.56,z,3,.06,.062,0xbfa28c);
  const roof=new T.Mesh(mergeGeometries(pieces),lining);roof.name="Cielo in noce";shell.add(roof);
  batchBathAsset(shell);batchBathAsset(leaf);
- },undefined,()=>console.warn('Carrozza Blender non caricata'));
+ },undefined,error=>console.warn('Carrozza Blender non caricata',error));
  // Interactive 3D props (not billboards).
  function item(id,x,y,z,build){const g=new T.Group();g.position.set(x,y,z);root.add(g);build(g);items[id]={g,x,y,z};}
  function p(g,geo,mat,x,y,z,sx,sy,sz,rx=0,rz=0){const m=mesh(g,geo,mat,x,y,z,sx,sy,sz);m.rotation.set(rx,0,rz);return m;}
@@ -1024,17 +1043,18 @@ const rightBed=bed.clone(true);
  // origins are authored in the same frame and must move as a rigid unit.
  lanternGlass.userData.dlGlass=true;lanternGlass.forceSinglePass=true;
  const lanternIron=finish(new T.MeshStandardMaterial({color:0xe9e3da,roughness:.65,metalness:.51}),'metallo_arrugginito',.65,{relief:false});
- const satin=brass.clone();satin.roughness=.59;satin.envMapIntensity=.58;
- // Limit inverse-square hotspots only on the lamp itself. Keep world lighting intact.
- const lampBrass=satin.clone();
+ // Subscribe the lamp itself. Clones of the uninitialised brass never receive the cached maps.
+ const lampBrass=new T.MeshStandardMaterial({color:0xb28b56,metalness:.59,roughness:.72,envMapIntensity:.42});
+ bindNightlow(T,loadCaretakerTexture,lampBrass,'ch2-antique-brass',anisotropy)
+  .then(()=>{if(lampBrass.map)lampBrass.color.setHex(0xf4debd)});
  for(const mat of [lampBrass,lanternIron,candleWax,lanternGlass]){
   const before=mat.onBeforeCompile;
   mat.onBeforeCompile=function(shader,renderer){
    before.call(this,shader,renderer);
-   const chunk=T.ShaderChunk.lights_fragment_begin.replace('getPointLightInfo( pointLight, geometryPosition, directLight );','getPointLightInfo( pointLight, geometryPosition, directLight ); directLight.color *= 5.0/(5.0+max(max(directLight.color.r,directLight.color.g),directLight.color.b));');
+   const chunk=T.ShaderChunk.lights_fragment_begin.replace('getPointLightInfo( pointLight, geometryPosition, directLight );','getPointLightInfo( pointLight, geometryPosition, directLight ); directLight.color *= 2.45/(2.45+max(max(directLight.color.r,directLight.color.g),directLight.color.b));');
    shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_begin>',chunk);
   };
-  mat.customProgramCacheKey=()=> 'lantern-soft-263';
+  mat.customProgramCacheKey=()=> 'lantern-brass-320';
  }
  const lanternParts={Ferro:lanternIron,Ottone:lampBrass,Sportello:lampBrass,Cera:candleWax,VetroFisso:lanternGlass,VetroMobile:lanternGlass};
  lanternAsset.traverse(piece=>{if(piece.isMesh)piece.material=lanternParts[piece.name];});
@@ -1472,7 +1492,7 @@ const rightBed=bed.clone(true);
  }
  function leafBlocked(a,x,z){const angle=a.g.rotation.y,dx=x-a.g.position.x,dz=z-a.g.position.z,lx=(a.reverse?-1:1)*(Math.cos(angle)*dx-Math.sin(angle)*dz),lz=Math.sin(angle)*dx+Math.cos(angle)*dz;const gapX=lx-T.MathUtils.clamp(lx,a.slide?-a.w/2:0,a.slide?a.w/2:a.w),gapZ=Math.max(0,Math.abs(lz)-a.d/2);return gapX*gapX+gapZ*gapZ<playerRadius*playerRadius&&rig.position.y<a.y+a.h/2&&rig.position.y+1.6>a.y-a.h/2;}
  function undergroundBlocked(x,z){if(nearRamp(x)&&z>=ramp.lip-playerRadius&&z<=ramp.lip+playerRadius)return false;const r=playerRadius;return ![[0,0],[r,0],[-r,0],[0,r],[0,-r],[r*.707,r*.707],[-r*.707,r*.707],[r*.707,-r*.707],[-r*.707,-r*.707]].every(([a,b])=>inZone(x+a,z+b))||cellarSolids.some(c=>Math.abs(x-c.x)<c.w+r&&Math.abs(z-c.z)<c.d+r)||moving.some(a=>a.cellar&&panelBlocked(a,x,z));}
- 
+
  // DevLAN conservative room occlusion: an entire static object's AABB must lie
  // behind the same opaque wall segment. Never hide partial door/window views.
  function registerOcclusion(object){
@@ -1537,7 +1557,7 @@ const rightBed=bed.clone(true);
    if(!cinematicLantern)return Math.sin(time*.008);
    return .58*Math.sin(time*.008)+.31*Math.sin(time*.0173+1.6)+.19*Math.sin(time*.0271+.7);
  }
- const lanternLightProfile={intensity:mode==='vr'?55:30,range:mode==='vr'?13:11,flicker:1.0};
+ const lanternLightProfile={intensity:mode==='vr'?48:27,range:mode==='vr'?13:11,flicker:1.0};
  const light=new T.PointLight(0xffbd73,0,lanternLightProfile.range,2);light.castShadow=false;light.userData.lightBudgetPriority=true;scene.add(light);
  const drawer=new T.Group();drawer.position.set(hx-5.45,.68,hz-2.68);house.add(drawer);
  const tray220=new T.Group();drawer.add(tray220);
@@ -1558,7 +1578,7 @@ const rightBed=bed.clone(true);
   if(!table||!door||!drawerFace)return;
   // The Blender top runs along X; its turned legs run along Y.
   table.position.set(0,0,0);
-  const oldOak=timber;
+  const oldOak=heritage('noce',0xbca783,.91,.72);
   table.traverse(piece=>{
    if(!piece.isMesh)return;
    piece.material=oldOak;
@@ -1613,7 +1633,7 @@ const rightBed=bed.clone(true);
  const kitchenFlame=kitchenChandelier.children[kitchenChandelier.children.length-1];
  // V194: isolated kitchen hearth, against rear wall, clear of cabinet and doorway.
  const hearth=new T.Group();hearth.name='Camino antico cucina';hearth.position.set(hx-3.48,.095,hz-3.43);
- const stone=(x,y,z,w,h,d)=>mesh(hearth,metricBox(w,h,d,1.05),limestone,x,y,z);
+ const stone=(x,y,z,w,h,d)=>mesh(hearth,metricBox(w,h,d,1.21,x,y,z),limestone,x,y,z);
  const soot=new T.MeshStandardMaterial({color:0x211815,roughness:1});
  stone(0,.07,.08,1.30,.14,.95);
  stone(-.47,.66,0,.24,1.08,.72);stone(.47,.66,0,.24,1.08,.72);
@@ -1716,7 +1736,7 @@ hearthFire.add(fireVolume(T,hearthClock,decor221.lite));
  if(!below&&(near(hx+4.86,hz-3.53,0,1.2)||near(hx+6.68,hz-1.60,0,1.0)||
     (near(hx-5.45,hz-2.9,0,1.2)&&aim(basinTarget,2.1))))return {label:'Rubinetto rotto'};
  if(!below&&near(hx-5.45,hz-2.68,0,1.35))return {object:drawer,label:(state.drawer?'Chiudi':'Apri')+' il cassetto — E / grilletto VR / tocca',action:()=>{state.drawer=!state.drawer;dirty();}};
- 
+
  if(mode!=='vr'&&!controller&&state.lanterna&&!state.lit&&!state.fiammiferi)return {label:'Non hai i fiammiferi — cercali'};
  return null;}
  function target(controller){const t=rawTarget(controller);glow(t?.shedDrawer||t?.object===lensDrawer?null:t?.object||null);return t;}
@@ -1814,7 +1834,7 @@ hearthFire.add(fireVolume(T,hearthClock,decor221.lite));
   carriedLantern.scale.setScalar(.68);rig.getWorldQuaternion(rigQ);
   carriedLantern.quaternion.copy(rigQ.invert().multiply(lanternQ));return;
  }
- if(mode==='pc')lanternDesired.set(.26,-.266,-.485);
+ if(mode==='pc')lanternDesired.set(Math.min(.32,.43*view.aspect*Math.tan(view.fov*Math.PI/360)),-.297,-.543);
  else lanternDesired.set(handX,mode==='cel'?-.235:-.32,-handZ);
  lanternDesired.applyQuaternion(lanternQ).add(lanternHead);lanternDesired.y=T.MathUtils.clamp(lanternDesired.y,rig.position.y+.45,Math.max(rig.position.y+.65,lanternHead.y-.15));lanternSafe.copy(lanternHead);
  const distance=lanternDesired.distanceTo(lanternHead);
@@ -1832,8 +1852,8 @@ hearthFire.add(fireVolume(T,hearthClock,decor221.lite));
   if(cell?.some(box=>box.containsPoint(lanternProbe))||distance*i/12>reach||worldBlocked(lanternProbe.x,lanternProbe.z,rig.position.z))break;
   lanternSafe.copy(lanternProbe);
  }
- const clearance=lanternSafe.distanceTo(lanternHead);carriedLantern.scale.setScalar((mode==='cel'?.47:.68)*T.MathUtils.smoothstep(clearance,.16,.43));carriedLantern.position.copy(rig.worldToLocal(lanternSafe));rig.getWorldQuaternion(rigQ);const heading=new T.Vector3(0,0,-1).applyQuaternion(lanternQ);lanternQ.setFromAxisAngle(new T.Vector3(0,1,0),Math.atan2(-heading.x,-heading.z));carriedLantern.quaternion.copy(rigQ.invert().multiply(lanternQ));}
- let previousTime;let darkRefresh=-Infinity; function update(time){if(time-darkRefresh>1000){darkRefresh=time;upper.traverse(o=>{if(o.isMesh){for(const m of Array.isArray(o.material)?o.material:[o.material])darkenUpperMaterial(m);}});}updateRoomOcclusion(time);if(time-lastTreeLod>100){lastTreeLod=time;treeSlice=(treeSlice+1)%4;for(let j=treeSlice;j<treeLods.length;j+=4){const e=treeLods[j];lodCenter.copy(e.center);e.m.localToWorld(lodCenter);const d=lodCenter.distanceTo(rig.position);const geo=d>(mode==='vr'?18:24)?e.low:d<(mode==='vr'?14:19)?e.high:e.m.geometry;if(geo!==e.m.geometry){e.m.geometry=geo;e.m.computeBoundingSphere();}}}const elapsed=previousTime===undefined?1/60:Math.max(0,Math.min(.1,(time-previousTime)/1000));previousTime=time;if(wellPlaying){if(pourTime<0)wellMixer.update(elapsed);else updatePour(elapsed);}wellModel.visible=Math.hypot(rig.position.x-wellPos.x,rig.position.z-wellPos.z)<26;for(const a of moving){const goal=a.slide?a.z+(a.open?a.travel:0):(a.open?(a.openRotation??-1.5):(a.baseRotation??0));if(Math.abs((a.slide?a.g.position.z:a.g.rotation.y)-goal)<.0005)continue;const oldAngle=a.g.rotation.y,oldZ=a.g.position.z,wasTouching=panelBlocked(a,rig.position.x,rig.position.z);const blend=1-Math.exp(-(a.slide?4.8:3.2)*elapsed);if(a.slide){a.g.position.z=T.MathUtils.lerp(a.g.position.z,a.z+(a.open?a.travel:0),blend);}else a.g.rotation.y=T.MathUtils.lerp(a.g.rotation.y,a.open?(a.openRotation??-1.5):(a.baseRotation??0),blend);if(!a.slide&&!wasTouching&&panelBlocked(a,rig.position.x,rig.position.z)){a.g.rotation.y=oldAngle;a.g.position.z=oldZ;}}syncEntrance();if(rugOpen&&rugProgress<1)setRugProgress(Math.min(1,rugProgress+elapsed*2.4));hatch.rotation.x=T.MathUtils.lerp(hatch.rotation.x,hatchOpen?hatchOpenAngle:0,1-Math.exp(-2.6*elapsed));cellar.visible=below||hatchOpen;updateCellarLights(time);updateHearth(time);const bathDistance=Math.hypot(rig.position.x-(hx+4.78),rig.position.z-(hz-2.95));const bathActive=!below&&rig.position.y<1.6&&rig.position.x>hx+2.6&&rig.position.x<hx+7&&Math.abs(rig.position.z-hz)<4.0;bathLight.userData.lightBudgetPriority=bathActive;bathFill.userData.lightBudgetPriority=bathActive;chandelierFlame.scale.y=1+.12*Math.sin(time*.011)+.07*Math.sin(time*.023);bathLight.intensity=bathActive?2.8+.28*Math.sin(time*.011)+.14*Math.sin(time*.023):0;bathFill.intensity=bathActive&&state.bathCandlesLit?3.5+.25*Math.sin(time*.009):0;for(const c of bathCandles){c.g.visible=state.bathCandlesLit;if(!c.g.visible)continue;c.f.scale.y=1+.09*Math.sin(time*.013+c.g.position.x);for(let i=0;i<c.smoke.length;i++){const p=c.smoke[i],t=(time*.00045+i/c.smoke.length)%1;p.position.set(Math.sin(t*5+i)*.035*t,.08+t*.32,Math.cos(t*4+i)*.025*t);p.scale.setScalar(.025+.085*t);p.material.opacity=.24*Math.sin(Math.PI*t);}}const {x,y,z}=rig.position;const showSurface=!below||(x>=ramp.left-.5&&x<=ramp.right+.5&&z>=ramp.foot-4&&z<=ramp.lip+.5);approach.visible=showSurface;shed.update(rig.position,state.pala,showSurface,elapsed);detailVisibility(time);outside.visible=showSurface&&x>12;house.visible=showSurface&&x>22;upper.visible=showSurface&&x>22;const nearHouse=Math.hypot(x-hx,z-hz)<12; const fade=1-Math.exp(-5*elapsed),lower=1-T.MathUtils.smoothstep(y,.65,2.85),boost=mode==='pc'?1:mode==='vr'?.6:0;kitchenLight.intensity=T.MathUtils.lerp(kitchenLight.intensity,nearHouse&&!below? (4.65+.8*boost)*lower:0,fade);kitchenFlame.scale.y=1+.09*Math.sin(time*.011);landingLight.userData.lightBudgetPriority=!below&&inside(x,z)&&y>.55;landingLight.intensity=0;stairLantern.value=T.MathUtils.lerp(stairLantern.value,state.lit&&!lanternStowed?1:0,1-Math.exp(-elapsed*9));entryLight.intensity=T.MathUtils.lerp(entryLight.intensity,nearHouse&&!below?(11.9+1.8*boost)*(1-.98*T.MathUtils.smoothstep(y,.65,2.85)):0,fade);porchLight.intensity=T.MathUtils.lerp(porchLight.intensity,nearHouse?12+2*boost:0,fade);drawer.position.z=T.MathUtils.lerp(drawer.position.z,hz-2.68+(state.drawer?.397:0),1-Math.exp(-4.8*elapsed));state.lensDrawer=lensCabinet.open;coachDoor.rotation.y=T.MathUtils.lerp(coachDoor.rotation.y,state.coachOpen?1.5:0,1-Math.exp(-3.2*elapsed));carriedLantern.visible=state.lanterna&&!lanternStowed&&!wellPlaying;if(carriedLantern.visible)placeCarriedLantern();lanternWorld.set(0,.085,0);carriedLantern.localToWorld(lanternWorld);light.position.copy(lanternWorld).lerp(lanternHead,.12);for(const f of flames){f.flame.visible=f.core.visible=state.lit&&f.g===carriedLantern;f.flame.scale.y=1*(1+.12*Math.sin(time*.015));}light.intensity=state.lit&&!lanternStowed?(lanternLightProfile.intensity+wick(time)*lanternLightProfile.flicker)*(below?.074+.926*T.MathUtils.smoothstep(Math.hypot(x-42.73,z+5.51),1.4,3.62):1):0;lanternGlass.emissiveIntensity=state.lit&&!lanternStowed?1.15+.09*wick(time):0;animateIgnition(elapsed,time);for(const [id,it] of Object.entries(items))it.g.visible=!state[id]&&x>20&&(id!=='tenaglie'||(y>2.2&&moving.some(a=>a.label==='armadio'&&a.x<hx&&Math.abs(a.g.rotation.y)>.02)))&&(id!=='lente'||state.lensDrawer)&&(id!=='fiammiferi'||state.drawer||drawer.position.z>hz-2.73);}
+ const clearance=lanternSafe.distanceTo(lanternHead);carriedLantern.scale.setScalar((mode==='cel'?.47:mode==='pc'?.575:.68)*T.MathUtils.smoothstep(clearance,.16,.43));carriedLantern.position.copy(rig.worldToLocal(lanternSafe));rig.getWorldQuaternion(rigQ);const heading=new T.Vector3(0,0,-1).applyQuaternion(lanternQ);lanternQ.setFromAxisAngle(new T.Vector3(0,1,0),Math.atan2(-heading.x,-heading.z));carriedLantern.quaternion.copy(rigQ.invert().multiply(lanternQ));}
+ let previousTime;let darkRefresh=-Infinity; function update(time){if(time-darkRefresh>1000){darkRefresh=time;upper.traverse(o=>{if(o.isMesh){for(const m of Array.isArray(o.material)?o.material:[o.material])darkenUpperMaterial(m);}});}updateRoomOcclusion(time);if(time-lastTreeLod>100){lastTreeLod=time;treeSlice=(treeSlice+1)%4;for(let j=treeSlice;j<treeLods.length;j+=4){const e=treeLods[j];lodCenter.copy(e.center);e.m.localToWorld(lodCenter);const d=lodCenter.distanceTo(rig.position);const geo=d>(mode==='vr'?18:24)?e.low:d<(mode==='vr'?14:19)?e.high:e.m.geometry;if(geo!==e.m.geometry){e.m.geometry=geo;e.m.computeBoundingSphere();}}}const elapsed=previousTime===undefined?1/60:Math.max(0,Math.min(.1,(time-previousTime)/1000));previousTime=time;if(wellPlaying){if(pourTime<0)wellMixer.update(elapsed);else updatePour(elapsed);}wellModel.visible=Math.hypot(rig.position.x-wellPos.x,rig.position.z-wellPos.z)<26;for(const a of moving){const goal=a.slide?a.z+(a.open?a.travel:0):(a.open?(a.openRotation??-1.5):(a.baseRotation??0));if(Math.abs((a.slide?a.g.position.z:a.g.rotation.y)-goal)<.0005)continue;const oldAngle=a.g.rotation.y,oldZ=a.g.position.z,wasTouching=panelBlocked(a,rig.position.x,rig.position.z);const blend=1-Math.exp(-(a.slide?4.8:3.2)*elapsed);if(a.slide){a.g.position.z=T.MathUtils.lerp(a.g.position.z,a.z+(a.open?a.travel:0),blend);}else a.g.rotation.y=T.MathUtils.lerp(a.g.rotation.y,a.open?(a.openRotation??-1.5):(a.baseRotation??0),blend);if(!a.slide&&!wasTouching&&panelBlocked(a,rig.position.x,rig.position.z)){a.g.rotation.y=oldAngle;a.g.position.z=oldZ;}}syncEntrance();if(rugOpen&&rugProgress<1)setRugProgress(Math.min(1,rugProgress+elapsed*2.4));hatch.rotation.x=T.MathUtils.lerp(hatch.rotation.x,hatchOpen?hatchOpenAngle:0,1-Math.exp(-2.6*elapsed));cellar.visible=below||hatchOpen;updateCellarLights(time);updateHearth(time);const bathDistance=Math.hypot(rig.position.x-(hx+4.78),rig.position.z-(hz-2.95));const bathActive=!below&&rig.position.y<1.6&&rig.position.x>hx+2.6&&rig.position.x<hx+7&&Math.abs(rig.position.z-hz)<4.0;bathLight.userData.lightBudgetPriority=bathActive;bathFill.userData.lightBudgetPriority=bathActive;chandelierFlame.scale.y=1+.12*Math.sin(time*.011)+.07*Math.sin(time*.023);bathLight.intensity=bathActive?2.8+.28*Math.sin(time*.011)+.14*Math.sin(time*.023):0;bathFill.intensity=bathActive&&state.bathCandlesLit?3.5+.25*Math.sin(time*.009):0;for(const c of bathCandles){c.g.visible=state.bathCandlesLit;if(!c.g.visible)continue;c.f.scale.y=1+.09*Math.sin(time*.013+c.g.position.x);for(let i=0;i<c.smoke.length;i++){const p=c.smoke[i],t=(time*.00045+i/c.smoke.length)%1;p.position.set(Math.sin(t*5+i)*.035*t,.08+t*.32,Math.cos(t*4+i)*.025*t);p.scale.setScalar(.025+.085*t);p.material.opacity=.24*Math.sin(Math.PI*t);}}const {x,y,z}=rig.position;const showSurface=!below||(x>=ramp.left-.5&&x<=ramp.right+.5&&z>=ramp.foot-4&&z<=ramp.lip+.5);approach.visible=showSurface;shed.update(rig.position,state.pala,showSurface,elapsed);detailVisibility(time);outside.visible=showSurface&&x>12;house.visible=showSurface&&x>22;upper.visible=showSurface&&x>22;const nearHouse=Math.hypot(x-hx,z-hz)<12; const fade=1-Math.exp(-5*elapsed),lower=1-T.MathUtils.smoothstep(y,.65,2.85),boost=mode==='pc'?1:mode==='vr'?.6:0;kitchenLight.intensity=T.MathUtils.lerp(kitchenLight.intensity,nearHouse&&!below? (4.65+.8*boost)*lower:0,fade);kitchenFlame.scale.y=1+.09*Math.sin(time*.011);landingLight.userData.lightBudgetPriority=!below&&inside(x,z)&&y>.55;landingLight.intensity=0;stairLantern.value=T.MathUtils.lerp(stairLantern.value,state.lit&&!lanternStowed?1:0,1-Math.exp(-elapsed*9));entryLight.intensity=T.MathUtils.lerp(entryLight.intensity,nearHouse&&!below?(11.9+1.8*boost)*(1-.98*T.MathUtils.smoothstep(y,.65,2.85)):0,fade);porchLight.intensity=T.MathUtils.lerp(porchLight.intensity,nearHouse?12+2*boost:0,fade);drawer.position.z=T.MathUtils.lerp(drawer.position.z,hz-2.68+(state.drawer?.397:0),1-Math.exp(-4.8*elapsed));state.lensDrawer=lensCabinet.open;coachDoor.rotation.y=T.MathUtils.lerp(coachDoor.rotation.y,state.coachOpen?1.5:0,1-Math.exp(-3.2*elapsed));carriedLantern.visible=state.lanterna&&!lanternStowed&&!wellPlaying;if(carriedLantern.visible)placeCarriedLantern();lanternWorld.set(0,.085,0);carriedLantern.localToWorld(lanternWorld);light.position.copy(lanternWorld).lerp(lanternHead,.12);for(const f of flames){f.flame.visible=f.core.visible=state.lit&&f.g===carriedLantern;f.flame.scale.y=1*(1+.12*Math.sin(time*.015));}light.intensity=state.lit&&!lanternStowed?(lanternLightProfile.intensity+wick(time)*lanternLightProfile.flicker)*(inside(rig.position.x,rig.position.z)&&rig.position.y>-.25&&rig.position.y<2.35?.34:1)*(below?.074+.926*T.MathUtils.smoothstep(Math.hypot(x-42.73,z+5.51),1.4,3.62):1):0;lanternGlass.emissiveIntensity=state.lit&&!lanternStowed?1.15+.09*wick(time):0;animateIgnition(elapsed,time);for(const [id,it] of Object.entries(items))it.g.visible=!state[id]&&x>20&&(id!=='tenaglie'||(y>2.2&&moving.some(a=>a.label==='armadio'&&a.x<hx&&Math.abs(a.g.rotation.y)>.02)))&&(id!=='lente'||state.lensDrawer)&&(id!=='fiammiferi'||state.drawer||drawer.position.z>hz-2.73);}
  metricCache.clear();
  function snapshot(){
   return {...state,shedDrawers:shed.snapshot(),lanternStowed,rugOpen,hatchOpen,below,doors:moving.map(door=>door.open)};

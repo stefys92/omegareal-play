@@ -1,3 +1,4 @@
+import {grain} from './craft.mjs';
 import {timegate} from './timegate.mjs';
 import {fire,flameMaterial,FLAME_GEO} from './night-wick.mjs';
 import {spirits,prepare} from './sky.mjs';
@@ -35,7 +36,7 @@ export function cinema(ctx,world){
   if(voice&&window.speechSynthesis?.speaking)speechSynthesis.cancel();voice=null;
   if(oldAudio){oldAudio[0].volume=oldAudio[1];oldAudio=null}
   if(screen){screen.removeFromParent();screen.geometry.dispose();screen.material.dispose();rt.dispose();screen=rt=null}
-  layer.traverse(m=>{if((m.isMesh||m.isPoints)&&m.geometry!==FLAME_GEO)m.geometry.dispose();if(m.material!==flameMaterial)m.material?.dispose()});
+  layer.traverse(m=>{if(m.isInstancedMesh)m.dispose();if((m.isMesh||m.isPoints)&&m.geometry!==FLAME_GEO)m.geometry.dispose();if(m.material!==flameMaterial)m.material?.dispose()});
   textures.forEach(a=>a.dispose());textures.clear();layer.clear();events.clear();dust=[];
   document.body.classList.remove('spirit308');caption('');veil.style.opacity=0;
   if(kind==='end'&&!ctx.state().complete)ctx.mill.state.activated=false;
@@ -101,7 +102,21 @@ export function cinema(ctx,world){
     echoes.push({star,wave,beam,halo})
    }
    opening=light(0xffefcb,6);
-   rubble=add(new T.InstancedMesh(new T.IcosahedronGeometry(1),new T.MeshStandardMaterial({color:0x856453}),56));rubble.frustumCulled=false;rubble.visible=false;
+   // Break jagged chips from the same rock face. Vary the axes and colour per
+   // instance, keeping a single draw for the whole shower of fragments.
+   const chip=new T.IcosahedronGeometry(1,1),cp=chip.attributes.position;
+   for(let j=0;j<cp.count;j++){
+    const x=cp.getX(j),y=cp.getY(j),z=cp.getZ(j);
+    const k=.88+.16*Math.cos(x*7+y*13)+.14*Math.sin(z*12+x*9);
+    cp.setXYZ(j,k*x+.23*y,k*y,k*z-.19*x)
+   }
+   chip.computeVertexNormals();
+   const shale=grain('pietra_muschio',0xc2b59d,.94);
+   shale.emissiveMap=shale.map;shale.emissive.setHex(0x95836e);
+   rubble=add(new T.InstancedMesh(chip,shale,56));
+   const tint=new T.Color();
+   for(let j=0;j<rubble.count;j++)rubble.setColorAt(j,tint.setHex(j%3===0?0xc78b60:j%3===1?0x958579:0xfff0cc));
+   rubble.frustumCulled=false;rubble.visible=false;
    if(kind==='bell')dust=Array.from({length:18},()=>light(0xdfb082,1));
    if(kind==='end'){
     focus.set(42.92,4.39,-.235);
@@ -204,7 +219,7 @@ export function cinema(ctx,world){
   if(rubble.visible){
    for(let j=0;j<rubble.count;j++){
     const u=Math.max(0,t-27.24-.12*(.5+.5*Math.sin(j*127))),q=j*2.4;
-    dummy.position.set(40+Math.sin(q)*(.19+.57*(j%7)/6+u*(1.1+j%4)),1.42+.37*Math.cos(j*16)+(2+Math.cos(q)*4)*u-6.5*u*u,-11+u*(1+j%6));dummy.rotation.set(q+u*7,4*u+q,2*u);dummy.scale.setScalar(.021+.028*(j%5));dummy.updateMatrix();rubble.setMatrixAt(j,dummy.matrix)
+    dummy.position.set(40+Math.sin(q)*(.19+.57*(j%7)/6+u*(1.1+j%4)),1.42+.37*Math.cos(j*16)+(2+Math.cos(q)*4)*u-6.5*u*u,-11+u*(1+j%6));dummy.rotation.set(q+u*7,4*u+q,2*u);const size=.025+.024*(j%5);dummy.scale.set(size*(.6+j%4*.34),size*(.35+.19*(j%3)),size*(.45+.28*(j%4)));dummy.updateMatrix();rubble.setMatrixAt(j,dummy.matrix)
    }
    rubble.instanceMatrix.needsUpdate=true
   }

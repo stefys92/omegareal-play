@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {projectBox,projectCylinder,woodAxis} from './surfaces.mjs';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {loadCaretakerTexture} from './devlan-caretaker-quality.mjs?v=259';
 export const pi=Math.PI,tau=2*pi;
@@ -10,19 +11,21 @@ export function grain(name,tint,roughness=.8,metalness=0){
  for(const [suffix,slot] of [['','map'],['-rough','roughnessMap'],['-normal','normalMap']]){
   m[slot]=loadCaretakerTexture(T,'assets/devlan-materials/'+name+suffix+'.webp',()=>{},4,{data:!!suffix})
  }
+ m.userData.woodAxis=woodAxis(name);
  m.normalScale.setScalar(.52);return m
 }
 export const gold=mat(0xe9b256,.63,.3,0x331809),patina=mat(0x986039,.55,.49,0x150d07),black=mat(0x160f0c,.15,.3),ivory=mat(0xffe6bc,.09,.26,0x34230d);
 export function box(p,m,x,y,z,w,h,d){
  const g=new T.BoxGeometry(w,h,d);
- if(m.map){
-  let a=g.attributes.uv;
-  for(let i=0;i<24;i++)a.setXY(i,a.getX(i)*(i<8?d:w)*.69,a.getY(i)*(i>=8&&i<16?d:h)*.69)
- }
+ if(m.map)projectBox(g,w,h,d,x,y,z,1.45,m.userData.woodAxis);
  return mesh(p,g,m,x,y,z)
 }
 export function oval(p,m,x,y,z,a,b=a,c=a,n=12){const s=mesh(p,new T.SphereGeometry(1,n,Math.max(7,n/2)),m,x,y,z);s.scale.set(a,b,c);return s}
-export function cyl(p,m,x,y,z,r,h,b=r,n=20){return mesh(p,new T.CylinderGeometry(r,b,h,n),m,x,y,z)}
+export function cyl(p,m,x,y,z,r,h,b=r,n=20){
+ const g=new T.CylinderGeometry(r,b,h,n);
+ if(m.map)projectCylinder(g,(r+b)/2,h,m.userData.woodAxis);
+ return mesh(p,g,m,x,y,z)
+}
 export function lathe(p,m,x,y,z,profile,n=36){return mesh(p,new T.LatheGeometry(profile.map(q=>new T.Vector2(...q)),n),m,x,y,z)}
 export function ring(p,m,x,y,z,r,w,n=36){return mesh(p,new T.TorusGeometry(r,w,7,n),m,x,y,z)}
 export function path(p,m,r,pts,n=20,k=6){

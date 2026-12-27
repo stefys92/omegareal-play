@@ -11,7 +11,11 @@ export function bellRoom(scene){
  function build(){
   if(built)return;built=true;
   const fixed=obj(room),oak=grain('noce-220',0x945630),stone=grain('conci-220',0xbbafa4),steel=grain('metallo_arrugginito',0x664c39,.51,.5);
-  for(const m of [stone,oak,steel]){m.emissiveMap=m.map;m.emissive.setHex(0x885d42)}
+  for(const m of [stone,oak,steel]){m.emissiveMap=m.map;m.emissive.setHex(m===stone?0x514039:0x663e29)}
+  const gunmetal=mat(0x252326,.32,.61,0x0b0908);
+  const machined=grain('calcare-220',0xc18a4d,.63,.54);
+  machined.emissiveMap=machined.map;machined.emissive.setHex(0x43260d);machined.normalScale.setScalar(.23);
+  const verdigris=mat(0x355044,.46,.61,0x0c1713);
   for(const d of [-1,1]){
    box(fixed,stone,d*2.59,7.36,0,.2,15.2,7.42);
    box(fixed,stone,0,7.36,d*3.59,5.23,15.2,.22);
@@ -31,11 +35,14 @@ export function bellRoom(scene){
    for(let j=0;j<18;j++){
     const y=i*3.3+(j+1)*3.3/18,z=d*(1.94-(j+.5)*3.88/18);
     box(fixed,oak,xx,y-.093,z,1.81,.184,.217);
+    for(let d of [-1,1])cyl(fixed,gunmetal,xx+d*.714,y+.002,z,.017,.007,.017,7);
     box(fixed,patina,xx,y+.002,z+d*.096,1.79,.019,.016);
     for(let side of [-1,1]){
      const x=xx+.817*side;
      cyl(fixed,steel,x,y+.51,z,.025,1.025,.028,9);oval(fixed,patina,x,y+.75,z,.049);
-     if(!j||j===17){cyl(fixed,oak,x,y+.59,z,.084,1.215,.096);oval(fixed,gold,x,y+1.22,z,.112)}
+     if(!j||j===17){cyl(fixed,oak,x,y+.59,z,.084,1.215,.096);
+      lathe(fixed,machined,x,y+1.153,z,[[.089,0],[.101,.016],[.099,.043],[.054,.064],[.059,.089],[.027,.113],[0,.124]],16);
+      oval(fixed,patina,x,y+1.295,z,.068,.088,.068)}
     }
     if(j%6===3){
      box(fixed,steel,-d*2.17,y+1,z,.46,.05,.22);
@@ -56,6 +63,13 @@ export function bellRoom(scene){
   const dial=canvas(1024,1024,(a,W)=>{
    a.translate(512,512);a.scale(-1,1);const g=a.createRadialGradient(61,74,14,0,0,521);g.addColorStop(0,'#fffae4');g.addColorStop(.71,'#ffdda0');g.addColorStop(1,'#b37739');a.fillStyle=g;a.fillRect(-512,-512,1024,1024);
    for(let k=0;k<20000;k++){a.fillStyle=k%2?'#86451021':'#fffbea38';a.fillRect(Math.random()*1024-512,Math.random()*1024-512,4,3)}
+   for(const r of [288,306,442,457,497]){
+    a.strokeStyle='#6b431d';a.lineWidth=r===306?4:2;a.beginPath();a.arc(0,0,r,0,tau);a.stroke()
+   }
+   for(let j=0;j<24;j++){
+    a.rotate(pi/12);a.fillStyle=j%2?'#b483452a':'#aa682599';
+    a.beginPath();a.moveTo(-14,-49);a.lineTo(0,j%2?-139:-253);a.lineTo(14,-49);a.fill()
+   }
    a.fillStyle=a.strokeStyle='#372116';a.textAlign='center';a.font='bold 102px Georgia';
    for(let i=0;i<60;i++){
     a.fillRect(-3,-493,6,i%5?21:53);
@@ -63,14 +77,17 @@ export function bellRoom(scene){
     a.rotate(pi/30)
    }
   });
-  mesh(trim,new T.CircleGeometry(1.502,96),new T.MeshBasicMaterial({map:dial}),0,2.21,0);
+  mesh(trim,new T.CircleGeometry(1.502,96),new T.MeshBasicMaterial({map:dial,color:0xdfbe93}),0,2.21,0);
   for(let r of [1.01,1.32,1.52,1.582])ring(trim,r>1.5?patina:steel,0,2.21,.016,r,r>1.5?.046:.016,80);
   box(trim,oak,0,.771,.39,3.026,.31,.628);
   for(let d of [-1,1]){
    box(trim,oak,d*1.374,.433,.39,.166,.9,.279);
    box(trim,steel,d*1.205,1.571,.456,.067,1.36,.096);
    for(let i=0;i<24;i++)ring(trim,patina,d*1.286,2.75-i*.068,.66,.041,.008,10).rotation.y=(i%2)*pi/2;
-   cyl(trim,patina,d*1.286,1.04,.66,.096,.346);
+   lathe(trim,machined,d*1.286,.848,.66,[[0,0],[.081,.002],[.098,.023],[.099,.062],[.089,.066],[.089,.282],[.098,.289],[.096,.329],[.061,.355],[.022,.365],[0,.382]],18);
+   for(let h of [.9,1.142])ring(trim,gunmetal,d*1.286,h,.66,.097,.007,18).rotation.x=pi/2;
+   for(let h of [.671,.897])box(trim,patina,0,h,.71,2.964,.021,.027);
+   for(let j=0;j<6;j++)oval(trim,machined,d*(j+.5)*.242,.78,.712,.023,.023,.013,8);
    bank.push({x:.91+d*1.065,y:TOP+.948,z:2.55,h:.286,r:.05})
   }
   pendulum=obj(upper,0,2.62,.212);
@@ -79,17 +96,24 @@ export function bellRoom(scene){
   devices=[];weights=[];
   for(let i=0;i<3;i++){
    const x=(i-1)*.674,y=1.521,g=obj(upper,x,y,.813);
-   for(let r of [.292,.225,.086])ring(g,r>.25?gold:patina,0,0,0,r,.028,44);
+   // A continuous cast wheel with a turned face, a recessed channel and six spokes.
+   cyl(g,machined,0,0,.026,.097,.056,.097,32).rotation.x=pi/2;
+   for(let [r,d,z,m] of [[.294,.023,0,machined],[.269,.013,0,gunmetal],[.25,.017,.002,machined],[.29,.004,.026,gold],[.253,.004,.026,patina],[.082,.009,.05,patina]])ring(g,m,0,0,z,r,d,48);
    for(let j=0;j<24;j++){
     const a=j*tau/24;
-    box(g,patina,.329*Math.sin(a),.329*Math.cos(a),0,.047,.061,.079).rotation.z=-a;
-    if(j%4===0)rod(g,patina,[0,0,0],[.27*Math.sin(a),.27*Math.cos(a),0],.023)
+    box(g,machined,.328*Math.sin(a),.328*Math.cos(a),0,.042,.053,.051).rotation.z=-a;
+    if(j%2===0)oval(g,gunmetal,.273*Math.sin(a),.273*Math.cos(a),.019,.009,.009,.005,7);
+    if(j%4===0)rod(g,machined,[0,0,0],[.26*Math.sin(a),.26*Math.cos(a),0],.033,.013)
    }
    oval(g,steel,0,0,.032,.074,.074,.039);
    for(let j=0;j<4;j++)oval(g,gold,.046*Math.sin(j*pi/2),.046*Math.cos(j*pi/2),.072,.009);
-   const mark=mat(0x20bb85,.36,.19,0x19b378);
-   box(g,mark,0,.245,.052,.044,.143,.024);
-   oval(trim,mark,x,y+.435,.83,.043,.073,.043);
+   const mark=mat(0x159464,.28,.18,0x109761);
+   box(g,gunmetal,0,.245,.044,.06,.154,.027);box(g,mark,0,.245,.062,.032,.125,.015);
+   ring(trim,patina,x,y+.435,.83,.05,.009,20);
+   oval(trim,mark,x,y+.435,.83,.037,.04,.026);
+   rod(trim,gunmetal,[x,y+.494,.819],[x,y+.591,.814],.017,.041);
+   box(trim,verdigris,x,y-.38,.463,.128,.753,.077);
+   box(trim,machined,x,y-.531,.481,.173,.07,.092);
    rod(trim,steel,[x,y,0],[x,y,.8],.044);
    bake(g);devices.push(g);weights.push(hitbox(upper,x,y,.849,.655,.671,.124))
   }

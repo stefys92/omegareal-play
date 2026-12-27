@@ -1,4 +1,5 @@
 import {registers,upholstery,blade,oven,envy} from './workshops.mjs';
+import {projectBox} from './surfaces.mjs';
 import {bellRoom} from './bellroom.mjs';
 import {chessTable} from './chess.mjs';
 import {candles,flameMaterial,WAX} from './night-wick.mjs';
@@ -22,10 +23,7 @@ export function buildWorld({T,scene,mode,rig,graves,renderer},sites){
  function mesh(p,g,m,x=0,y=0,z=0){const a=new T.Mesh(g,m);p.add(a);a.position.set(x,y,z);return a}
  function box(p,m,x,y,z,w,h,d){
   const geo=new T.BoxGeometry(w,h,d);
-  if(m.map){
-   const uv=geo.attributes.uv;
-   for(let j=0;j<uv.count;j++)uv.setXY(j,uv.getX(j)*(j<8?d:w)*.7,uv.getY(j)*(j>=8&&j<16?d:h)*.7)
-  }
+  if(m.map)projectBox(geo,w,h,d,x,y,z,1.45,m===oak?'u':'');
   return mesh(p,geo,m,x,y,z)
  }
  function ball(p,m,x,y,z,a,b=a,d=a){let o=mesh(p,new T.SphereGeometry(1,12,8),m,x,y,z);o.scale.set(a,b,d);return o}
@@ -73,12 +71,28 @@ export function buildWorld({T,scene,mode,rig,graves,renderer},sites){
  for(const grave of graves){
   const {x,z,storyPortraitId:id}=grave,i=id-21;
   const petals=group(scene,x+.431,.535,z+1.566);
-  const petalMat=mat(0xff6981,{emissive:0x531823}),leaf=mat(0x589850);
+  const petalMat=mat(0xd65c65,{emissive:0x370c0b,side:T.DoubleSide}),leaf=mat(0x476037,{side:T.DoubleSide});
+  // Rolled petals and tapered leaves, two batched surfaces per bouquet.
   for(let k=0;k<6;k++){
-   let a=k*2.399,X=.106*Math.sin(a),Z=.102*Math.cos(a),Y=.25+.038*Math.cos(k*5);
-   rod(petals,leaf,X*.55,Y*.5,Z*.55,.008,Y,.009,5).rotation.set(Z/Y,0,-X/Y);
-   for(let j=0;j<5;j++)ball(petals,petalMat,X+.029*Math.sin(j*1.257),Y,Z+.029*Math.cos(j*1.257),.035,.022,.031);
-   ball(petals,gilt,X,Y+.016,Z,.022)
+   let a=k*2.399,X=.121*Math.sin(a),Z=.121*Math.cos(a),Y=.25+.038*Math.cos(k*5);
+   rod(petals,leaf,X*.55,Y*.5,Z*.55,.004,Y,.005,5).rotation.set(Z/Y,0,-X/Y);
+   for(let j=0;j<2;j++){
+    const angle=a+.73*(j?1:-1),u=Math.sin(angle),v=Math.cos(angle);
+    const shape=new T.BufferGeometry();
+    shape.setAttribute('position',new T.Float32BufferAttribute([0,0,0,.056*u-.026*v,.029,.056*v+.026*u,.072*u,.046,.072*v,.12*u,.054,.12*v,.056*u+.026*v,.029,.056*v-.026*u],3));
+    shape.setAttribute('uv',new T.Float32BufferAttribute([0,0,0,1,.5,.5,1,1,1,0],2));
+    shape.setIndex([0,1,2,2,1,3,2,3,4,0,2,4]);shape.computeVertexNormals();
+    mesh(petals,shape,leaf,X*.68,Y*.54,Z*.68)
+   }
+   for(let j=0;j<15;j++){
+    const g=new T.PlaneGeometry(1,1,4,2),v=g.attributes.position;
+    for(let n=0;n<v.count;n++){
+     const u=v.getX(n)*2,t=v.getY(n)+.5,r=j/14,phi=a+j*2.4+u*(1.11-.42*r);
+     const rad=.004+.023*r+t*(.011+.032*r-.007*u*u);
+     v.setXYZ(n,Math.sin(phi)*rad,t*(.071-.041*r-.014*u*u)+.009*Math.cos(phi)*t,Math.cos(phi)*rad)
+    }
+    g.computeVertexNormals();mesh(petals,g,petalMat,X,Y-.026,Z).rotation.set(.21*Math.cos(a),0,-.29*Math.sin(a))
+   }
   }
   batch(petals);
   const coords=[-1,1].map(d=>({x:x+d*.505,y:.582,z:z+1.87,h:.18,r:.054}));
@@ -113,7 +127,7 @@ export function buildWorld({T,scene,mode,rig,graves,renderer},sites){
    const {petals,flame,leaf,petalMat,x,z}=garden[i],d=(x-p.x)**2+(z-p.z)**2;
    const f=s.mask&(1<<i)?1:cin.fading(i);
    petals.visible=d<225&&p.y>=0;
-   if(petals.visible){petals.scale.y=1-f*.68;petals.rotation.z=-f*.82;leaf.color.setHex(0x589850).lerp(dry,f);petalMat.color.setHex(0xff6981).lerp(dry,f);petalMat.emissiveIntensity=1-f}
+   if(petals.visible){petals.scale.y=1-f*.68;petals.rotation.z=-f*.82;leaf.color.setHex(0x476037).lerp(dry,f);petalMat.color.setHex(0xd65c65).lerp(dry,f);petalMat.emissiveIntensity=1-f}
    garden[i].bank.visible=d<1024&&p.y>=0;garden[i].wax.material=f?linen:WAX.aged;
    flame.visible=!(s.mask&(1<<i))&&!cin.extinguished(i)&&p.y>=0&&(d<625||cin.kind==='bell');if(!flame.visible)continue;
 

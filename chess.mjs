@@ -68,7 +68,7 @@ export function chessTable(group){
   bake(o);o.visible=false;banks.push(o)
  }
  const queens=Array.from({length:8},(_,i)=>{const a=banks[0].clone();group.add(a);return a});
- const seat=obj(group,0,-.98,-.643);
+ const seat=obj(group,0,-.98,-.746);
  seat.rotation.y=.048;
  const crownPoint=obj(seat,0,1.33,.16);
  seated(seat).then(cap=>crownPoint.position.copy(cap).add(new T.Vector3(-.018,.279,.098))).catch(e=>console.error('Cella',e));

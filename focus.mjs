@@ -3,9 +3,33 @@ import {mesh,canvas} from './craft.mjs';
 // All interactions use the same camera rays on a flat screen and on the virtual easel.
 export function inspection(ctx,done){
  const {scene,renderer,head}=ctx,eye=new T.PerspectiveCamera(48,1,.005,120),ray=new T.Raycaster(),stage=new T.Scene();
- stage.background=new T.Color(0x100d0b);stage.add(new T.HemisphereLight(0xffeed9,0x76513b,1.35));
+ // A single reusable backdrop for close-ups, with edge falloff and a faint damask weave.
+ const ground=canvas(768,512,(g,w,h)=>{
+  const wash=g.createRadialGradient(265,129,20,381,215,462);
+  wash.addColorStop(0,'#614635');wash.addColorStop(.58,'#291d19');wash.addColorStop(.86,'#110e0e');wash.addColorStop(1,'#08080a');
+  g.fillStyle=wash;g.fillRect(0,0,w,h);
+  g.lineWidth=1.6;g.strokeStyle='#c9854c12';
+  for(let i=-1;i<17;i++)for(let j=-1;j<12;j++){
+   g.save();g.translate(i*48+(j%2)*24,j*48);
+   for(let d of [-1,1]){
+    g.scale(-1,1);g.beginPath();g.moveTo(0,-23);g.bezierCurveTo(22,-6,32,1,7,18);g.bezierCurveTo(1,23,9,-14,14,2);g.stroke();
+    g.beginPath();g.ellipse(0,-2,3,9,0,0,Math.PI*2);g.stroke()
+   }
+   g.restore()
+  }
+  for(let i=0;i<5000;i++){g.fillStyle=i%2?'#ffffff08':'#03020526';g.fillRect(i*71%769,i*i*47%513,2,1)}
+ });
+ stage.background=ground;stage.add(new T.HemisphereLight(0xffeddb,0x453747,1.15));
  const sun=new T.DirectionalLight(0xffddb4,2.1);sun.position.set(-2,3,2);stage.add(sun);
- const rim=new T.DirectionalLight(0xffda99,1.45);rim.position.set(1,1,-1);stage.add(rim);
+ const rim=new T.DirectionalLight(0xc8e1ff,1.56);rim.position.set(1,.8,-1);stage.add(rim);
+ // Small reflection card only for the inspection scene. It needs no cubemap rendering in the game loop.
+ const reflection=canvas(256,128,(g,W,H)=>{
+  const ramp=g.createLinearGradient(0,0,0,H);
+  for(const [a,b] of [[0,'#97816c'],[.32,'#675445'],[.48,'#150f12'],[.7,'#523d2d'],[1,'#160d08']])ramp.addColorStop(a,b);
+  g.fillStyle=ramp;g.fillRect(0,0,W,H);
+  for(let j of [6,84,89,95,141,196,230]){g.fillStyle=j%2?'#ffe5ae':'#c6def9';g.fillRect(j,17,j===141?16:4,51)}
+ });
+ reflection.mapping=T.EquirectangularReflectionMapping;stage.environment=reflection;stage.environmentIntensity=.69;
  const hud=document.createElement('div'),line=document.createElement('div'),closeButton=document.createElement('button');
  hud.style.cssText='position:fixed;bottom:2.4%;left:50%;transform:translateX(-50%);z-index:2147483645;width:max-content;max-width:94vw;background:#150d08f2;color:#fff4d6;border:1px solid #aa7949;padding:9px 16px;font:clamp(14px,2.3vw,20px)/1.4 Georgia;text-align:center;pointer-events:none';
  closeButton.textContent='Esci ×';closeButton.style.cssText='position:fixed;left:auto;top:3%;right:3%;bottom:auto;transform:none;width:auto;height:auto;color:#f5dec0;font:17px Georgia;background:#1f150eeb;padding:10px 18px;border:1px solid #ab8452;z-index:2147483646';

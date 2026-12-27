@@ -3,7 +3,14 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {brightenBone,fitSkeleton} from './night-bones.mjs';
 import {obj,mesh,mat,grain,box,oval,cyl,ring,rod,path,lathe,bake,canvas,black,patina,gold,ivory,pi,tau} from './craft.mjs';
 
+// Request the fabric before loading and posing the skeleton so that the
+// very first frame in the mine can already display its materials.
+let clothSet;
+function minerOutfit(){
+ return clothSet??={fabric:grain('tessuto_polveroso',0x968573),leather:grain('sedile_pelle',0xb79b80,.79),shirt:grain('lino_trama_v8',0x9b8a69)}
+}
 export async function seated(parent,miner=false){
+ const {fabric,leather,shirt}=miner?minerOutfit():{};
  const {scene:model}=await new GLTFLoader().loadAsync('./assets/cell-skeleton-rigged.glb');
  brightenBone(model);
  const f=fitSkeleton(model,1.81);model.scale.multiplyScalar(f.k);model.position.set(f.x,f.y,f.z);
@@ -20,8 +27,7 @@ export async function seated(parent,miner=false){
  const wear=obj(parent);
  const slope=miner?.125:.21;
  bone('Spine').rotateX(slope);bone('Head').rotateX(miner?.055:.08);bone('Head').rotateZ(miner?-.28:.14);
- const fabric=miner?grain('lino_trama_v8',0x595757):null,leather=grain('legno_vecchio',0x503329,.82),metal=grain('metallo_arrugginito',0x978370,.8,.42);
- const shirt=miner?grain('lino_trama_v8',0x9b8a69):null;
+ const metal=grain('metallo_arrugginito',0x978370,.8,.42);
  const cap=pos('Head');
  if(miner){
   const hat=obj(wear,cap.x+.036,cap.y+.173,cap.z+.009);hat.rotation.set(-.05,.08,-.24);
@@ -74,6 +80,10 @@ export async function seated(parent,miner=false){
   function sleeve(a,b,r,s,m){
    const p=pos(a),q=pos(b),v=q.clone().sub(p);
    const profile=Array.from({length:19},(_,i)=>[T.MathUtils.lerp(r,s,i/18)*(1+.036*Math.sin(i*1.89)+.075*Math.cos(i*2.88)*(i/18)),v.length()*(i/18-.04)]);
+   for(let j=1;j<18;j++){
+    const u=j/18;
+    profile[j][0]*=1+.18*Math.cos(71*u)*Math.exp(-((u-.83)**2)/.024)+.066*Math.cos(37*u)
+   }
    const o=lathe(wear,m,0,0,0,profile,19);o.position.copy(p);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());
    const a1=o.geometry.attributes.position;
    for(let i=0;i<a1.count;i++)a1.setY(i,a1.getY(i)+.009*Math.sin(i*2.14));o.geometry.computeVertexNormals()
@@ -88,10 +98,17 @@ export async function seated(parent,miner=false){
   const seam=(a,b,h,k)=>Array.from({length:11},(_,i)=>{
    const p=pos(a).lerp(pos(b),i/10);p.x+=d*(h+(k-h)*i/10);p.y+=.023;p.z+=.003*Math.cos(i*3);return p.toArray()
   });
+  const knee=pos(K),shin=pos(B).sub(knee).normalize();
+  for(let j=0;j<4;j++){
+   const band=ring(wear,fabric,...knee.clone().addScaledVector(shin,.012+j*.019).toArray(),.085-.002*j,.006,19);
+   band.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),shin)
+  }
   path(wear,leather,.004,seam(L,K,.101,.083));path(wear,leather,.004,seam(K,B,.083,.051));
   const boot=pos(B);oval(wear,leather,boot.x,boot.y-.018,boot.z+.066,.078,.073,.156,24);
   oval(wear,black,boot.x,boot.y-.076,boot.z+.071,.082,.023,.157,24);
   rod(wear,leather,point(B),pos(B).lerp(pos(K),.44).toArray(),.078,.084);
+  const front=pos(B).lerp(pos(K),.43);
+  rod(wear,metal,front.toArray(),front.clone().addScaledVector(shin,.018).toArray(),.085,.087);
   for(let i=0;i<5;i++){const y=boot.y+.027+i*.021,z=boot.z+.076-.019*i;rod(wear,black,[boot.x-.042,y,z],[boot.x+.042,y+.012,z],.005)}
  }
  bake(wear);

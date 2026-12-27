@@ -29,18 +29,44 @@ export function article(p,i){
 }
 export function infirmary(parent){
  const set=obj(parent,6,0,-15);
+ const bottleLabels=canvas(768,384,(g,W,H)=>{
+  for(let i=0;i<6;i++){
+   const x=i%3*256,y=Math.floor(i/3)*192;
+   g.fillStyle='#c8ad7b';g.fillRect(x,y,256,192);
+   for(let j=0;j<600;j++){g.fillStyle=j%3?'#7a3a111c':'#f6efdb36';g.fillRect(x+j*93%252,y+j*j*17%190,3,2)}
+   g.save();g.translate(x+128,y+96);g.strokeStyle=g.fillStyle=i%3===0?'#34483c':'#582a1e';
+   g.lineWidth=5;g.strokeRect(-117,-84,234,168);g.lineWidth=2;g.strokeRect(-108,-75,216,150);
+   g.textAlign='center';g.fillRect(-6,-64,12,39);g.fillRect(-20,-51,40,12);
+   g.font='bold 31px Georgia';g.fillText(['TINTURA','CANFORA','BALSAMO','ALCOLE','IODO','ARNICA'][i],0,18,184);
+   g.font='italic 22px Georgia';g.fillText('Pozzo XVII',0,53);g.restore()
+  }
+ });
+ const label=new T.MeshStandardMaterial({map:bottleLabels,roughness:.85});
+ const lining=grain('lino_trama_v8',0x6a8079,.95);
+ const trim=grain('noce-220',0xbba681,.84);
+
  for(let d of [-1,1]){
   const rack=obj(set,d*1.14,0,.47);rack.rotation.y=-d*1.57;
   box(rack,oak,0,.88,0,1.29,1.72,.092);
+  box(rack,trim,0,1.759,.092,1.349,.055,.352);
+  for(const y of [.178,.907,1.228,1.544,1.787]){
+   box(rack,patina,0,y,.256,1.305,.009,.009);
+   for(let x of [-.61,.61])oval(rack,gold,x,y,.265,.009)
+  }
   for(let y of [.15,.89,1.22,1.53,1.77])box(rack,oak,0,y,.102,1.31,.064,.305);
   for(let x of [-.61,.61])box(rack,oak,x,.85,.1,.086,1.79,.275);
   for(let x of [-.31,.31]){
-   box(rack,oak,x,.502,.207,.536,.691,.1);box(rack,iron,x,.502,.259,.414,.52,.021);oval(rack,gold,x+.16,.5,.287,.032)
+   box(rack,oak,x,.502,.207,.536,.691,.1);box(rack,trim,x,.502,.259,.414,.52,.021);box(rack,oak,x,.502,.272,.361,.474,.021);oval(rack,patina,x+.16,.5,.299,.028);ring(rack,gold,x+.16,.475,.314,.028,.004,16)
   }
   for(let j=0;j<12;j++){
    const h=.116+.069*Math.sin(j*3.71)**2,x=(j%6-2.5)*.167,y=j<6?.928:1.26;
    lathe(rack,j%3===0?enamel:glass,x,y,.137,[[0,0],[.046,0],[.049,.01],[.049,h*.78],[.047,h*.87],[.021,h],[.021,h+.027],[.026,h+.03],[.026,h+.037],[0,h+.037]],12);
-   cyl(rack,cloth,x,y+h*.54,.137,.05,.058,.05,12);
+   const k=(j*5+(j<6?0:3))%6;
+   const page=new T.CylinderGeometry(.0505,.0505,.062,10,1,true,-.94,1.88);
+   const v=page.attributes.uv;
+   for(let a=0;a<v.count;a++)v.setXY(a,(k%3+.025+.95*v.getX(a))/3,(1-Math.floor(k/3)+.025+.95*v.getY(a))/2);
+   mesh(rack,page,label,x,y+h*.51,.137).rotation.y=Math.sin(j*31)*.17;
+   ring(rack,patina,x,y+h+.031,.137,.026,.004,12).rotation.x=pi/2;
    cyl(rack,oak,x,y+h+.046,.137,.019,.022,.017,10)
   }
  }
@@ -48,6 +74,12 @@ export function infirmary(parent){
  box(cot,iron,0,.554,0,2.13,.052,.656);
  box(cot,cloth,0,.64,0,2.05,.136,.627);
  oval(cot,cloth,-.76,.736,-.05,.252,.071,.237);
+ const blanket=new T.PlaneGeometry(1,1,18,20),p=blanket.attributes.position;
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),z=p.getY(i),drop=Math.max(0,Math.abs(z)-.31);
+  p.setXYZ(i,.539+x*.85,.735-drop+.006*Math.sin(28*x+6*z)+.003*Math.cos(21*z),T.MathUtils.clamp(z,-.324,.324)+drop*.135)
+ }
+ blanket.computeVertexNormals();lining.side=T.DoubleSide;mesh(cot,blanket,lining);
  for(let s of [-1,1]){
   for(let d of [-1,1]){cyl(cot,iron,s*1.031,.54,.31*d,.024,1.06);oval(cot,patina,s*1.031,1.08,.31*d,.043)}
   rod(cot,iron,[s*1.031,1,-.31],[s*1.031,1,.31],.019)
