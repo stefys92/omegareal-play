@@ -285,8 +285,10 @@ export function cinema(ctx,world){
    fire(desk,x,.518,.375,1.44);light(0xff982f,1.47,desk).position.set(x,.55,.384)
   }
  }
- function ending(){
-  ctx.mill.windRegulator(t);
+ const mechanismDelay=1.12;
+ function ending(elapsed){
+  ctx.mill.windRegulator(elapsed);
+  const t=Math.max(0,elapsed-mechanismDelay);
   const f=smooth(t/7.8),pull=smooth((t-4)/4),vortex=smooth((t-2.24)/1.36);
   shot.position.lerpVectors(worldPos,focus,.935*pull);shot.lookAt(focus);
   flash.position.copy(focus);flash.position.y+=.36;flash.intensity=f*2.7;
@@ -302,10 +304,10 @@ export function cinema(ctx,world){
    ray(beam,focus,star.position,.004*r*energy);
    wave.position.copy(focus);wave.lookAt(worldPos);wave.rotateX(.36*Math.sin(a));wave.scale.setScalar(r*1.08)
   }
-  once(.1,()=>ctx.burst(580,.41,3.8));once(4,()=>ctx.burst(1330,.65,4.4));
+  once(.1,()=>ctx.burst(580,.41,3.8));once(4+mechanismDelay,()=>ctx.burst(1330,.65,4.4));
   fade=smooth((t-7)/.94)*(1-smooth((t-8)/1.06));
   if(t>=8){
-   once(8,past);shot.position.set(.03,59.94,2.22-.26*smooth((t-8)/5));shot.lookAt(0,60,0);
+   once(8+mechanismDelay,past);shot.position.set(.03,59.94,2.22-.26*smooth((t-8)/5));shot.lookAt(0,60,0);
    caption('1897   ·   Prima della firma del contratto')
   }
   if(t>13.5){ctx.state().complete=true;reset();ctx.save();notify('Il contratto è ancora senza firma.  ·  Fine del livello IV')}
@@ -315,14 +317,14 @@ export function cinema(ctx,world){
   if(!document.hidden&&!ctx.paused())t+=Math.max(0,Math.min(1.25,(now-last)/1000));
   last=now;fade=0;flash.distance=16;
   shot.aspect=renderer.xr.isPresenting?16/9:camera.aspect;shot.fov=shot.aspect<1?79:57;shot.updateProjectionMatrix();shot.layers.mask=camera.layers.mask;
-  if(kind==='offer'||kind==='bread')deliver();else if(kind==='free'){flash.color.setHex(colors[index]);freeing()}else if(kind==='bell')toll();else if(kind==='bride')bride();else ending();
+  if(kind==='offer'||kind==='bread')deliver();else if(kind==='free'){flash.color.setHex(colors[index]);freeing()}else if(kind==='bell')toll();else if(kind==='bride')bride();else ending(t);
   veil.style.opacity=String(kind?fade:0)
  }
  function render(){
   if(!kind||ctx.paused())return false;
   const fog=scene.fog,density=fog?.density;
   if(fog&&kind==='bell')fog.density=.019;
-  if(kind==='end'&&t>=8)scene.fog=null;
+  if(kind==='end'&&t>=8+mechanismDelay)scene.fog=null;
   try{
    if(!renderer.xr.isPresenting){
     const visible=ctx.caretaker.carriedLantern.visible;

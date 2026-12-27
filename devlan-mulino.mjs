@@ -273,7 +273,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   });
   function coilEffect(age){
     for(const {arc,side,position,count,bolts} of windings){
-      const t=age-.59-(side>0?.11:0);
+      const t=age-.17-(side>0?.11:0);
       arc.visible=t>0&&t<3.65;
       if(!arc.visible)continue;
       arc.material.uniforms.power.value=clamp(Math.min(t*5,(3.65-t)*2),0,1)*(.89+.07*Math.sin(t*21+side));
@@ -318,21 +318,22 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     }
   }
   let enamel=null;
-  function setRegulator(progress,light){
+  function setRegulator(progress,light,lever=0){
     needle.rotation.z=4.66*progress-2.33;
     // The selector hinges at the brass collar. Its mounting plate stays fixed.
-    const shift=light+.065*Math.sin(Math.PI*light)*light;
+    const shift=lever+.065*Math.sin(Math.PI*lever)*lever;
     selector.rotation.x=.62*shift;
-    selector.rotation.z=-.22*Math.sin(Math.PI*light);
+    selector.rotation.z=-.22*Math.sin(Math.PI*lever);
     glow.uniforms.power.value=light;
     if(enamel){enamel.emissive.setHex(0x0ccd59);enamel.emissiveIntensity=.018+.14*light}
   }
   function windRegulator(seconds){
     const ease=v=>v*v*(3-2*v);
-    const turn=.32*ease(clamp(seconds/.31,0,1))+.68*ease(clamp((seconds-.43)/.28,0,1));
-    const sweep=ease(clamp((seconds-.67)/1.52,0,1));
-    setRegulator(.12+.88*sweep,turn);
-    ledEffect(seconds,turn);
+    const sweep=ease(clamp(seconds/1.45,0,1));
+    const light=ease(clamp((seconds-1.5)/.32,0,1));
+    const lever=.32*ease(clamp((seconds-2.03)/.31,0,1))+.68*ease(clamp((seconds-2.46)/.28,0,1));
+    setRegulator(.12+.38*sweep,light,lever);
+    ledEffect(Math.max(0,seconds-1.5),light);
   }
   const powerLamp=new T.Mesh(new T.SphereGeometry(.10,12,8),glow);powerLamp.position.set(.51,1.39,.33);regulatorFallback.add(powerLamp);
   const switcher=new T.Group();switcher.position.set(.47,1.10,.34);regulator.add(switcher);const selector=new T.Group();switcher.add(selector);selector.position.set(0,.02,.05);
@@ -639,7 +640,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     if(!s.paddleFixed||!s.gearFixed||!s.cleared)s.sluiceOpen=false;
     s.charge=millPowered(s)&&Number.isFinite(v.charge)?clamp(v.charge,0,1):0;
     if(!millCanActivate(s))s.activated=false;
-    if(s.activated)windRegulator(5);else ledEffect(0,0);
+    if(s.activated)windRegulator(7);else ledEffect(0,0);
     sparePaddles.visible=!s.paddleFound;brokenPaddles.visible=!s.paddleFixed;newPaddles.forEach(o=>o.visible=s.paddleFixed);
     spareGear.visible=!s.gearFound;gearB.visible=!s.gearFixed;repairedGear.visible=s.gearFixed;driftwood.visible=!s.cleared;
     handle.rotation.z=s.sluiceOpen?.48:-.42;speed=0;phase=0;spray(0,0,false);waterMotion.phase=waterMotion.speed=0;
