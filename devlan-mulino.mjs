@@ -76,7 +76,8 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   const brass=surface(0xffdfae,'nightlow/ch2-antique-brass',.59), dark=mat(0x243829,.94);
   const slate=surface(0x88868a,'tegole_v8.webp',0,.044), moss=mat(0x414d32,.99), debrisMat=rotten;
   const cleanWood=surface(0xffe6c6,'nightlow/exp-oak',0,.019);
-  const glass=mat(0x52686a,.3,.2,{transparent:true,opacity:.32,side:T.DoubleSide}), glow=mat(0x33564b,.37,.45,{emissive:0x16352d,emissiveIntensity:.1});
+  const glass=mat(0x52686a,.3,.2,{transparent:true,opacity:.32,side:T.DoubleSide}), glow=new T.MeshBasicMaterial({color:0x032610,toneMapped:false});
+  const ledGreen=new T.Color(0x07ff49);
   const unit=new T.BoxGeometry(1,1,1), tmp=new T.Object3D();
   // Batch non-interactive blocks into InstancedMeshes, preserving single draw calls per material.
   const batches=new Map();
@@ -153,6 +154,88 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     const a=(i+.5)*Math.PI/4;cylinder(dialFallback,iron,.382*Math.sin(a),.382*Math.cos(a),.069,.013,.017,'z',6);
   }
   const needle=new T.Group();dial.add(needle);const needleFallback=new T.Group();needle.add(needleFallback);block(needleFallback,brass,0,.12,.14,.022,.26,.035);cylinder(dialFallback,brass,0,0,.16,.055,.05,'z');
+  // Light spills from the glass onto the selector and the walnut case.
+  const ledLight=new T.PointLight(0x10ff58,0,1.05,2);
+  ledLight.position.set(.51,1.39,.54);
+  regulator.add(ledLight);
+  // Bake the LED spill into the stationary chronometer meshes once, in regulator space.
+  const ledBake=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0,
+    blending:T.AdditiveBlending,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+  function bakeLight(mesh,offset){
+    const src=mesh.geometry,positions=src.attributes.position,normals=src.attributes.normal;
+    const c=new Float32Array(positions.count*3),v=new T.Vector3(),n=new T.Vector3();
+    const weights=new Float32Array(positions.count);
+    for(let i=0;i<positions.count;i++){
+      v.fromBufferAttribute(positions,i).add(offset).sub(ledLight.position);
+      const d=v.length(),facing=Math.max(0,-v.normalize().dot(n.fromBufferAttribute(normals,i)));
+      const a=weights[i]=Math.max(0,1-d/.62)**2*(.32+1.9*facing);
+      c[3*i]=.014*a;c[3*i+1]=a;c[3*i+2]=.23*a;
+    }
+    const idx=src.index.array,lit=[];
+    for(let i=0;i<idx.length;i+=3){
+      const a=idx[i],b=idx[i+1],d=idx[i+2];
+      if(weights[a]+weights[b]+weights[d]>.012)lit.push(a,b,d);
+    }
+    if(!lit.length)return;
+    const g=new T.BufferGeometry();g.setAttribute('position',positions);
+    g.setAttribute('color',new T.BufferAttribute(c,3));g.setIndex(lit);
+    mesh.add(new T.Mesh(g,ledBake));
+  }
+  const lens=document.createElement('canvas');lens.width=lens.height=128;
+  const lc=lens.getContext('2d'),halo=lc.createRadialGradient(64,64,0,64,64,64);
+  for(const [u,color] of [[0,'#08ff4288'],[.22,'#07ff40ab'],[.35,'#03ff3380'],[.58,'#00ff392e'],[1,'#00ff3500']])halo.addColorStop(u,color);
+  lc.fillStyle=halo;lc.fillRect(0,0,128,128);
+  const lensMap=new T.CanvasTexture(lens);lensMap.colorSpace=T.SRGBColorSpace;
+  const bloom=new T.Sprite(new T.SpriteMaterial({map:lensMap,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
+  bloom.position.set(.51,1.39,.443);bloom.scale.setScalar(.54);regulator.add(bloom);
+  const smokeCanvas=document.createElement('canvas');
+  smokeCanvas.width=smokeCanvas.height=96;
+  const smokeCtx=smokeCanvas.getContext('2d');
+  for(let i=0;i<32;i++){
+    const a=2.4*i,r=21*Math.sqrt(i/32),x=48+r*Math.cos(a),y=48+r*Math.sin(a);
+    const g=smokeCtx.createRadialGradient(x,y,0,x,y,14+9*Math.sin(i*.72)**2);
+    g.addColorStop(0,'rgba(255,255,255,.25)');g.addColorStop(1,'rgba(255,255,255,0)');
+    smokeCtx.fillStyle=g;smokeCtx.fillRect(0,0,96,96);
+  }
+  const smokeMap=new T.CanvasTexture(smokeCanvas);
+  const smoke=Array.from({length:9},()=>{
+    const sprite=new T.Sprite(new T.SpriteMaterial({map:smokeMap,color:0x42ff88,transparent:true,depthWrite:false,toneMapped:false}));
+    sprite.visible=false;regulator.add(sprite);return sprite;
+  });
+  const coilSmoke=Array.from({length:16},(_,i)=>{
+    const mat=new T.SpriteMaterial({map:smokeMap,color:i%3===0?0x539dff:0x1464ff,
+      transparent:true,depthWrite:false,toneMapped:false});
+    const puff=new T.Sprite(mat);puff.visible=false;regulator.add(puff);return puff;
+  });
+  function coilEffect(age){
+    for(let i=0;i<coilSmoke.length;i++){
+      const side=i<8?-1:1,puff=coilSmoke[i],j=i%8;
+      const u=(age-.68-(side===1?.19:0)-j*.16)/1.57;
+      puff.visible=u>0&&u<1;
+      if(!puff.visible)continue;
+      puff.position.set(side*(.55+.105*u+.042*Math.sin(u*7+j*.47)),1.84+.43*u,-.09+.055*u);
+      puff.material.rotation=side*(u*2+j*.64);
+      puff.material.opacity=.65*Math.sin(Math.PI*u)*(1-.55*u);
+      puff.scale.set(.088+.16*u,.14+.23*u,1);
+    }
+  }
+  function ledEffect(age,power){
+    if(!power&&!bloom.visible)return;
+    coilEffect(age);
+    ledLight.intensity=.48*power;
+    bloom.visible=ledBake.visible=power>0;
+    bloom.material.opacity=.93*power;
+    ledBake.opacity=.45*power;
+    for(let i=0;i<smoke.length;i++){
+      const puff=smoke[i],u=(age-.44-i*.17)/1.82;
+      puff.visible=u>0&&u<1;
+      if(!puff.visible)continue;
+      puff.position.set(.51+.055*Math.sin(7*u+i*.55)*u,1.445+.44*u,.432+.034*u);
+      puff.scale.set(.075+.18*u,.12+.205*u,1);
+      puff.material.rotation=i*.6+u*1.35;
+      puff.material.opacity=.41*Math.sin(Math.PI*u)*(1-.55*u);
+    }
+  }
   let enamel=null;
   function setRegulator(progress,light){
     needle.rotation.z=4.66*progress-2.33;
@@ -160,8 +243,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     const shift=light+.065*Math.sin(Math.PI*light)*light;
     selector.rotation.x=.62*shift;
     selector.rotation.z=-.22*Math.sin(Math.PI*light);
-    glow.emissive.setHex(0x24ff82);
-    glow.emissiveIntensity=.015+light*1.12;
+    glow.color.copy(ledGreen).multiplyScalar(.022+light*1.36);
     if(enamel){enamel.emissive.setHex(0x0ccd59);enamel.emissiveIntensity=.018+.34*light}
   }
   function windRegulator(seconds){
@@ -169,6 +251,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     const turn=.32*ease(clamp(seconds/.31,0,1))+.68*ease(clamp((seconds-.43)/.28,0,1));
     const sweep=ease(clamp((seconds-.67)/1.52,0,1));
     setRegulator(.12+.88*sweep,turn);
+    ledEffect(seconds,turn);
   }
   const powerLamp=new T.Mesh(new T.SphereGeometry(.10,12,8),glow);powerLamp.position.set(.51,1.39,.33);regulatorFallback.add(powerLamp);
   const switcher=new T.Group();switcher.position.set(.47,1.10,.34);regulator.add(switcher);const selector=new T.Group();switcher.add(selector);selector.position.set(0,.02,.05);
@@ -302,7 +385,10 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
       if(part==='switch'&&(key==='brass'||key==='rubber')){
         mesh.position.copy(selector.position).multiplyScalar(-1);
         groups.grip.add(mesh);
-      }else groups[part].add(mesh);
+      }else{
+        groups[part].add(mesh);
+        if(part==='body'||part==='dial'||part==='switch')bakeLight(mesh,parents[part]===regulator?new T.Vector3():parents[part].position);
+      }
     }
     for(const [part,g] of Object.entries(groups))parents[part].add(g);
     for(const f of [regulatorFallback,dialFallback,needleFallback,switchFallback,gripFallback])f.visible=false;
@@ -461,7 +547,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     speed=T.MathUtils.lerp(speed,powered?(s.activated?3.29:waterMotion.velocity*.87/1.98):0,1-Math.exp(-dt*1.3));phase+=dt*speed;waterMotion.phase=phase;waterMotion.speed=speed;
     wheel.rotation.z=phase;gearA.rotation.z=phase;repairedGear.rotation.z=-phase*26/18+Math.PI/18;gearC.rotation.z=phase*26/12+Math.PI/12;
     handle.rotation.z=T.MathUtils.lerp(handle.rotation.z,s.sluiceOpen?.48:-.42,1-Math.exp(-dt*2));
-    if(!s.activated)setRegulator(.12*s.charge,0);
+    if(!s.activated){setRegulator(.12*s.charge,0);ledEffect(0,0)}
     const near=rig.position.y>-.3&&dist<24;
     root.visible=rig.position.y>-.3;spray(before,dt,near);
   }
@@ -472,7 +558,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     if(!s.paddleFixed||!s.gearFixed||!s.cleared)s.sluiceOpen=false;
     s.charge=millPowered(s)&&Number.isFinite(v.charge)?clamp(v.charge,0,1):0;
     if(!millCanActivate(s))s.activated=false;
-    if(s.activated)windRegulator(3);
+    if(s.activated)windRegulator(5);else ledEffect(0,0);
     sparePaddles.visible=!s.paddleFound;brokenPaddles.visible=!s.paddleFixed;newPaddles.forEach(o=>o.visible=s.paddleFixed);
     spareGear.visible=!s.gearFound;gearB.visible=!s.gearFixed;repairedGear.visible=s.gearFixed;driftwood.visible=!s.cleared;
     handle.rotation.z=s.sluiceOpen?.48:-.42;speed=0;phase=0;spray(0,0,false);waterMotion.phase=waterMotion.speed=0;
