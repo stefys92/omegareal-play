@@ -229,15 +229,46 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     });
     const arc=new T.Mesh(geo,mat);arc.visible=false;arc.frustumCulled=false;
     arc.position.set(side*.585,1.5,-.155);regulator.add(arc);
-    return {arc,side,position,count};
+    // A broad zigzag and two fine branches outside each porcelain insulator.
+    const bolts=[];
+    function bolt(points,width){
+      const shape=new T.BufferGeometry(),verts=[],tex=[],faces=[];
+      for(let j=0;j<points.length;j++){
+        const [x,y]=points[j],k=2*j;
+        const w=j===0||j===points.length-1?.001:width;
+        verts.push(side*x-w,y,.132,side*x+w,y,.132);
+        tex.push(-1,j/(points.length-1),1,j/(points.length-1));
+        if(j)faces.push(k-2,k-1,k,k,k-1,k+1);
+      }
+      shape.setIndex(faces);shape.setAttribute('position',new T.Float32BufferAttribute(verts,3));
+      shape.setAttribute('uv',new T.Float32BufferAttribute(tex,2));
+      const spark=new T.Mesh(shape,mat.clone());
+      spark.material.fragmentShader=spark.material.fragmentShader.replace('smoothstep(.04,.23,d)','smoothstep(.11,.46,d)').replace('vec3(.13,.53,1.)','vec3(.055,.34,1.)');
+      spark.material.forceSinglePass=true;
+      arc.add(spark);bolts.push({spark,initial:verts});
+    }
+    bolt([[0,.39],[.105,.438],[.089,.384],[.206,.426],[.124,.277],[.214,.31],[.128,.162],[.191,.191],[.085,.024],[.018,0]],.031);
+    bolt([[.151,.322],[.238,.372],[.216,.324],[.29,.35]],.014);
+    bolt([[.149,.199],[.231,.232],[.21,.17],[.275,.111]],.013);
+    return {arc,side,position,count,bolts};
   });
   function coilEffect(age){
-    for(const {arc,side,position,count} of windings){
+    for(const {arc,side,position,count,bolts} of windings){
       const t=age-.59-(side>0?.11:0);
       arc.visible=t>0&&t<3.65;
       if(!arc.visible)continue;
       arc.material.uniforms.power.value=clamp(Math.min(t*5,(3.65-t)*2),0,1)*(.89+.07*Math.sin(t*21+side));
       const tick=Math.floor(t*13);
+      for(const {spark,initial} of bolts){
+        spark.material.uniforms.power.value=arc.material.uniforms.power.value;
+        const pos=spark.geometry.attributes.position;
+        for(let k=2;k<pos.count-2;k+=2){
+          const dx=.009*Math.sin(k*17+side*tick*7.7);
+          pos.setX(k,initial[k*3]+dx);pos.setX(k+1,initial[k*3+3]+dx);
+        }
+        pos.needsUpdate=true;
+      }
+      arc.material.uniforms.power.value*=.55;
       for(let i=0;i<=count;i++){
         const u=i/count,a=side*(u*20.8-t*5.7);
         const noise=Math.sin(i*47.13+tick*3.1+side)*Math.cos(i*13.9-tick);
