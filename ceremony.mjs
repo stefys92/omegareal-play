@@ -98,7 +98,7 @@ export function cinema(ctx,world){
    }
    flare=light(colors[i],.79);flash.color.setHex(colors[i]);
   }
-  if(kind==='bride'){lineIndex=0;vanishedAt=-1;caption('');playCrying()}
+  if(kind==='bride'){lineIndex=0;vanishedAt=fadeAt=-1;caption('');playCrying()}
   if(kind==='bride'||kind==='challenge'||kind==='crown'){
    words.hidden=true;
    words.style.background='linear-gradient(90deg,transparent,#100915db 24%,#100915db 76%,transparent)';
@@ -278,10 +278,12 @@ export function cinema(ctx,world){
   ['potrai aprire un vortice temporale,',2.9],
   ['viaggiare nel tempo e spezzare la maledizione.',4.2]
  ];
- let lineIndex=0,saidAt=0,talking=false,beat=0,vanishedAt=-1;
+ let lineIndex=0,saidAt=0,talking=false,beat=0,vanishedAt=-1,fadeAt=-1;
+ const fadeSeconds=3.2;
+ const brideOpacity=()=>fadeAt<0?1:1-smooth((t-fadeAt)/fadeSeconds);
  const brideRise=()=>vanishedAt<0?0:smooth((t-vanishedAt)/2.3);
  function mouth(){
-  if(kind!=='bride'||!lineIndex||(!talking&&voice))return 0;
+  if(kind!=='bride'||fadeAt>=0||!lineIndex||(!talking&&voice))return 0;
   const u=t-beat;
   return smooth(Math.abs(Math.sin(10.6*u+.24*Math.sin(16*u)))*1.17)*(.84+.16*Math.cos(8.9*u));
  }
@@ -290,7 +292,7 @@ export function cinema(ctx,world){
   const up=brideRise(),wide=vanishedAt<0?0:smooth((t-vanishedAt)/.92)*(1-smooth((t-vanishedAt-2.4)/1.6));
   shot.position.set(1.81-.61*f,-.84-.18*f+.245*up,-29.68-1.84*f+.09*up+.98*wide);
   shot.lookAt(.15+.75*f,-1.46+.38*f+.285*up-.43*wide,-32.17);
-  flash.position.set(.82,-1.14,-32);flash.color.setHex(0x9fe5ff);flash.intensity=.94+.15*Math.sin(t*2);
+  flash.position.set(.82,-1.14,-32);flash.color.setHex(0x9fe5ff);flash.intensity=(.94+.15*Math.sin(t*2))*brideOpacity();
   if(t<1.65)return;
   if(lineIndex){
    const duration=brideLines[lineIndex-1][1],age=t-saidAt;
@@ -301,6 +303,8 @@ export function cinema(ctx,world){
    if(t-vanishedAt<2.35)return;
   }
   if(lineIndex===brideLines.length){
+   if(fadeAt<0){fadeAt=t;caption('')}
+   if(t-fadeAt<fadeSeconds+.16)return;
    ctx.state().legend=true;reset();ctx.save();notify('Torna dall’infermiera con i tre minerali.');return
   }
   const line=brideLines[lineIndex][0];
@@ -433,5 +437,5 @@ export function cinema(ctx,world){
    return false
   }finally{scene.fog=fog;if(fog)fog.density=density}
  }
- return {get brideRise(){return kind==='bride'?brideRise():0},get brideMouth(){return mouth()},get kind(){return kind},get active(){return !!kind},start,tick,render,reset,extinguished:i=>kind==='free'&&i===index&&t>.09,fading:i=>kind==='free'&&i===index?.001+.999*smooth((t-2.7)/1.5):0}
+ return {get brideOpacity(){return kind==='bride'?brideOpacity():1},get brideRise(){return kind==='bride'?brideRise():0},get brideMouth(){return mouth()},get kind(){return kind},get active(){return !!kind},start,tick,render,reset,extinguished:i=>kind==='free'&&i===index&&t>.09,fading:i=>kind==='free'&&i===index?.001+.999*smooth((t-2.7)/1.5):0}
 }

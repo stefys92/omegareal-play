@@ -1,5 +1,5 @@
 // The coloured dress is reserved for a later chapter and is never loaded here.
-export function brideGuide(T,{scene,rig,view,flash,lite,translate,coffin,graves,paused,rise=()=>0,mouth=()=>0,speaking=()=>false}){
+export function brideGuide(T,{scene,rig,view,flash,lite,translate,coffin,graves,paused,opacity=()=>1,rise=()=>0,mouth=()=>0,speaking=()=>false}){
   const loader=new T.TextureLoader(),poses=new Map();
   function portrait(id){
     if(!poses.has(id)){
@@ -123,7 +123,7 @@ export function brideGuide(T,{scene,rig,view,flash,lite,translate,coffin,graves,
     if(!near)standingGhost.userData.risen=false;
     if(near&&rise()>=1)standingGhost.userData.risen=true;
     const up=standingGhost.userData.risen?1:near?rise():0,blend=T.MathUtils.smoothstep(up,.65,1);
-    const alphaGhost=near?Math.min(1,(time-nearAt)/850,(3.23-d)/.49)*dissolve:0;
+    const alphaGhost=near?Math.min(1,(time-nearAt)/850,(3.23-d)/.49)*dissolve*opacity():0;
     if(near)cryptGhost.position.y+=up*.17;
     standingGhost.position.copy(cryptGhost.position);
     standingGhost.position.y-=.32*(1-up)+up*.265;

@@ -118,7 +118,7 @@ export function campaign(ctx){
   return null
  }
  return {
-  get frozen(){return world.inside.frozen},get brideRise(){return cin.brideRise},get brideMouth(){return cin.brideMouth},get brideSpeaking(){return cin.kind==='bride'},get cinematic(){return cin.active},get room(){return room||climbing},get busy(){return reward>=0||puzzle.active||cin.active},
+  get frozen(){return world.inside.frozen},get brideOpacity(){return state().legend?0:cin.brideOpacity},get brideRise(){return cin.brideRise},get brideMouth(){return cin.brideMouth},get brideSpeaking(){return cin.kind==='bride'},get cinematic(){return cin.active},get room(){return room||climbing},get busy(){return reward>=0||puzzle.active||cin.active},
   target,press(e){if(puzzle.active)puzzle.press(e)},
   floor(x,z,h,f){return climbing?stairHeight(x-X,z,h):f},
   block(x,z){
