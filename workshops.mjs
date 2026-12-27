@@ -257,7 +257,7 @@ export function oven(parent){
  box(hinge,iron,0,.217,.032,.679,.332,.014);
  for(let d of [-1,1]){
   box(hinge,patina,0,.217+d*.173,.043,.697,.012,.014);
-  box(hinge,patina,d*.342,.217,.043,.012,.347,.014);
+  box(hinge,patina,d*.342,.217,.043,.012,.333,.014);
   for(let k=0;k<4;k++)oval(hinge,brass,d*.323,.085+k*.085,.054,.009);
   oval(hinge,patina,d*.172,.288,.061,.038,.041,.018);
   rod(hinge,brass,[d*.17,.288,.061],[d*.17,.288,.111],.019)
@@ -307,10 +307,10 @@ export function oven(parent){
  box(set,iron,0,.023,.023,.841,.048,.612);
  for(let j=0;j<15;j++){
   const a=(j+.5)*pi/15;const voussoir=new T.Shape();
-  const da=pi/30-.003;
+  const da=pi/30-.006;
   [[.405,-da],[.657,-da],[.657,da],[.405,da]].forEach(([r,t],i)=>voussoir[i?'lineTo':'moveTo'](r*Math.cos(a+t),r*.84*Math.sin(a+t)));
   voussoir.closePath();
-  const geo=new T.ExtrudeGeometry(voussoir,{bevelSize:.003,bevelThickness:.004,bevelSegments:1,depth:.641});
+  const geo=new T.ExtrudeGeometry(voussoir,{bevelSize:.0014,bevelThickness:.003,bevelSegments:1,depth:.641});
   mesh(set,geo,j===7?stone:j%3===1?soot:brick,0,.493,-.309);
   oval(set,stove,.316*Math.cos(a),.075,-.094-.04*Math.sin(j),.033,.012,.018,8)
  }
