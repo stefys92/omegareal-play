@@ -67,9 +67,12 @@ export function cinema(ctx,world){
    }
    flare=light(colors[i],.79);flash.color.setHex(colors[i]);
   }
-  if(kind==='challenge'||kind==='crown'){
+  if(kind==='bride')lineIndex=0;
+  if(kind==='bride'||kind==='challenge'||kind==='crown'){
    words.style.background='linear-gradient(90deg,transparent,#100915db 24%,#100915db 76%,transparent)';
    words.style.padding='9px 0';
+  }
+  if(kind==='challenge'||kind==='crown'){
    next=after;prepare();souls=spirits(layer,convergence,bell);
    portrait=add(new T.Group());face=souls.portrait(portrait,0,colors[0]);
    flare=light(colors[0],6,portrait);flash.color.setHex(0xad82ff)
@@ -237,13 +240,28 @@ export function cinema(ctx,world){
   fade=smooth((t-29.18)/.78);
   if(t>=30){ctx.state().open=true;ctx.seal.visible=false;reset();ctx.save();notify('Raggiungi la miniera — Pozzo XVII')}
  }
+ const brideLines=[
+  ['Il mio amore non è più tornato…',3.3],
+  ['Solo con il cristallo purificato col sangue dei minatori',4.4],
+  ['potrai aprire un vortice temporale,',2.9],
+  ['viaggiare nel tempo e spezzare la maledizione.',4.2]
+ ];
+ let lineIndex=0,saidAt=0;
  function bride(){
-  const f=smooth(t/8);
+  const f=smooth(t/17);
   shot.position.set(1.81-.19*f,-.84,-29.68-.71*f);shot.lookAt(.15,-1.46+.47*f,-32.42);
   flash.position.set(.82,-1.14,-32);flash.color.setHex(0x9fe5ff);flash.intensity=.94+.15*Math.sin(t*2);
-  once(0,()=>speak('Un cristallo piega il tempo. I suoi frammenti sono i tre minerali. Solo il sangue dei minatori può purificarli.',1.28));
-  caption(t<2.34?'«Esiste un cristallo capace di piegare il tempo.':t<5.05?'I suoi frammenti somigliano ai minerali custoditi nelle profondità della miniera.':'Ma soltanto il sangue dei minatori potrà purificarli e restituire loro il potere perduto.»');
-  if(t>8){ctx.state().legend=true;reset();ctx.save();notify('Torna dall’infermiera con i tre minerali.')}
+  if(t<1.65)return;
+  if(lineIndex){
+   const duration=brideLines[lineIndex-1][1],age=t-saidAt;
+   if(age<duration||(age<duration+5&&voice&&(speechSynthesis.speaking||speechSynthesis.pending)))return;
+  }
+  if(lineIndex===brideLines.length){
+   ctx.state().legend=true;reset();ctx.save();notify('Torna dall’infermiera con i tre minerali.');return
+  }
+  const line=brideLines[lineIndex][0];
+  caption((lineIndex===0?'«':'')+line+(lineIndex===brideLines.length-1?'»':''));
+  speak(line,.9);saidAt=t;lineIndex++;
  }
  function past(){
   const c=document.createElement('canvas');c.width=768;c.height=1024;

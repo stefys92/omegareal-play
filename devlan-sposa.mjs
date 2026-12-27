@@ -1,5 +1,5 @@
 // The coloured dress is reserved for a later chapter and is never loaded here.
-export function brideGuide(T,{scene,rig,view,flash,lite,translate,coffin,graves,paused}){
+export function brideGuide(T,{scene,rig,view,flash,lite,translate,coffin,graves,paused,speaking=()=>false}){
   const loader=new T.TextureLoader(),poses=new Map();
   function portrait(id){
     if(!poses.has(id)){
@@ -100,7 +100,8 @@ export function brideGuide(T,{scene,rig,view,flash,lite,translate,coffin,graves,
     if(!near){nearAt=-1;leaving=-1;}
     // She kneels on the rim, clear of the face of the bride and the secret portrait.
     if(near){
-      if(d<1.53&&time-nearAt>3500&&leaving<0)leaving=time;
+      if(speaking())leaving=-1;
+      else if(d<1.53&&time-nearAt>3500&&leaving<0)leaving=time;
       cryptGhost.position.set(coffin.x+.68,coffin.y+.69+.009*Math.sin(time*.004),coffin.z-.12);
     }
     const dissolve=leaving<0?1:Math.max(0,1-(time-leaving)/1250);
