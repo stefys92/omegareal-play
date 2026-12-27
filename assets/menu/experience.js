@@ -43,7 +43,7 @@ export function createBootExperience({T,renderer,mode,appleMobile=false}){
    #ifdef USE_ROUGHNESSMAP
     vRoughnessMapUv=buv;
    #endif`);};mat.customProgramCacheKey=()=>`boot-pbr-${name}-${tile}`;mat.needsUpdate=true;}
- const music=document.getElementById('villa-menu-track')||new Audio('./musica/il-richiamo-della-notte.mp3');music.loop=true;music.preload='auto';window.__villaBootAudioOwned=true;let active=true,unlocked=!music.paused||!!window.__villaMenuAudioUnlocked,fade=0,settings={music:.82,musicOff:false};try{Object.assign(settings,JSON.parse(localStorage.getItem('villa4-settings')||'{}'));}catch{}
+ const music=document.getElementById('villa-menu-track')||new Audio('./musica/il-richiamo-della-notte.mp3');music.loop=true;music.preload='auto';window.__villaBootAudioOwned=true;let active=true,unlocked=!music.paused||!!window.__villaMenuAudioUnlocked,fade=0,settings={music:.35,musicOff:false};try{Object.assign(settings,JSON.parse(localStorage.getItem('villa4-settings')||'{}'));}catch{}
  // The exact user-supplied track is stored locally in the repository.
  music.addEventListener('error',()=>{console.warn('Musica del menu non disponibile',music.error);if(audioButton){audioButton.hidden=false;audioButton.textContent=locale('Audio non disponibile');}});
  function fadeTo(target){const id=++fade,from=music.volume,start=performance.now();function step(){if(id!==fade)return;const t=Math.min(1,(performance.now()-start)/700);music.volume=from+(target-from)*t;if(t<1)setTimeout(step,32);else if(target===0)music.pause();}step();}

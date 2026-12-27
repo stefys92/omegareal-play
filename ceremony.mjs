@@ -23,8 +23,8 @@ export function cinema(ctx,world){
  const mesh=(g,color,p,extra)=>add(new T.Mesh(g,new T.MeshBasicMaterial({color,...extra})),p);
  function caption(s){words.hidden=!s;if(words.textContent!==s){words.textContent=s;if(renderer.xr.isPresenting&&s)notify(s)}}
  function speak(line,rate=.8,prisonerVoice=false){
-  if(ctx.muted()||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
-  voice=new SpeechSynthesisUtterance(line);voice.lang='it-IT';voice.rate=rate;voice.volume=.67;
+  if(ctx.voiceLevel()<=0||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
+  voice=new SpeechSynthesisUtterance(line);voice.lang='it-IT';voice.rate=rate;voice.volume=ctx.voiceLevel();
   const it=speechSynthesis.getVoices().filter(a=>a.lang.startsWith('it'));
   const preferred=prisonerVoice?/cosimo|luca|diego|marco/i:/elsa|alice|isabella|femmina|giulia/i;
   voice.voice=it.find(a=>preferred.test(a.name))||it[0]||null;
@@ -38,9 +38,32 @@ export function cinema(ctx,world){
   }
   speechSynthesis.speak(voice)
  }
+ let sob=null;
+ const crying=fetch('./assets/audio/emily-sob.wav').then(r=>{
+  if(!r.ok)throw Error('Emily audio '+r.status);
+  return r.arrayBuffer()
+ }).catch(e=>{console.warn(e);return null});
+ async function playCrying(){
+  const {ac,master}=ctx.audio();
+  if(!ac||!master||ctx.muted())return;
+  try{
+   const bytes=await crying;if(!bytes)return;
+   const buffer=await ac.decodeAudioData(bytes.slice(0));
+   if(kind!=='bride'||ctx.muted()||t>=buffer.duration)return;
+   const source=ac.createBufferSource(),gain=ac.createGain();
+   source.buffer=buffer;
+   gain.gain.setValueAtTime(1.48,ac.currentTime);
+   gain.gain.linearRampToValueAtTime(.73,ac.currentTime+3);
+   source.connect(gain);gain.connect(master);
+   sob=source;
+   source.onended=()=>{source.disconnect();gain.disconnect();if(sob===source)sob=null};
+   source.start(0,t);
+  }catch(e){console.warn('Emily audio',e)}
+ }
  function reset(){
   if(!kind)return;
   talking=false;
+  if(sob){sob.stop();sob=null}
   offering?.removeFromParent();offering=null;portrait=face=flare=next=null;cracks=[];
   souls?.dispose();souls=null;
   if(voice&&window.speechSynthesis?.speaking)speechSynthesis.cancel();voice=null;
@@ -75,7 +98,7 @@ export function cinema(ctx,world){
    }
    flare=light(colors[i],.79);flash.color.setHex(colors[i]);
   }
-  if(kind==='bride'){lineIndex=0;vanishedAt=-1;caption('')}
+  if(kind==='bride'){lineIndex=0;vanishedAt=-1;caption('');playCrying()}
   if(kind==='bride'||kind==='challenge'||kind==='crown'){
    words.hidden=true;
    words.style.background='linear-gradient(90deg,transparent,#100915db 24%,#100915db 76%,transparent)';

@@ -734,8 +734,15 @@ function debris(dt){
 
 let audio;
 // Miniera XVII • acoustic layers
+const levels287={sfx:.7,voices:.9,music:.35};
+try{Object.assign(levels287,JSON.parse(localStorage.getItem('villa4-settings')||'{}'))}catch{}
+function readLevel287(k){return levels287[k+'Off']?0:Math.round(levels287[k]*100)}
+function writeLevel287(k,value){
+ levels287[k]=Number(value)/100;levels287[k+'Off']=false;
+ try{localStorage.setItem('villa4-settings',JSON.stringify(levels287))}catch{}
+}
 const score291=document.createElement('input');
-score291.type='range';score291.min=0;score291.max=100;score291.value=34;
+score291.type='range';score291.min=0;score291.max=100;score291.value=readLevel287('music');
 const scoreLabel291=document.createElement('label');
 scoreLabel291.textContent='Musica · L’ultimo turno ';scoreLabel291.append(score291);
 let music291=null,loading291=false,lastGain291=-1;
@@ -760,7 +767,7 @@ async function scoreStart291(){
   src.start();music291=g;level291()
  }catch(e){console.warn('Musica miniera',e);setTimeout(()=>{loading291=false},15000)}
 }
-score291.oninput=()=>{scoreStart291();level291()};
+score291.oninput=()=>{writeLevel287("music",score291.value);scoreStart291();level291()};
 
 let mix287;
 function unlock287(){
@@ -909,10 +916,18 @@ function make287(a){
  }
  return {bus,out,frame,ghost,rocks,steel,hiss,sound,cue}
 }
+const voices287=document.createElement('input'),voiceLabel287=document.createElement('label');
+voices287.type='range';voices287.min=0;voices287.max=100;voices287.value=readLevel287('voices');
+voiceLabel287.textContent='Volume voci ';voiceLabel287.append(voices287);
+voices287.oninput=()=>writeLevel287('voices',voices287.value);
+function sayMine(line){
+ if(+voices287.value===0)return;
+ line.volume=voices287.value/100;speechSynthesis.speak(line)
+}
 const volume287=document.createElement('input');
-volume287.type='range';volume287.min=0;volume287.max=100;volume287.value=78;
+volume287.type='range';volume287.min=0;volume287.max=100;volume287.value=readLevel287('sfx');
 const soundLabel287=document.createElement('label');soundLabel287.textContent='Ambiente ed effetti ';soundLabel287.append(volume287);
-volume287.oninput=()=>{if(mix287)mix287.out.gain.setTargetAtTime(volume287.value/100,audio.currentTime,.03)};
+volume287.oninput=()=>{writeLevel287("sfx",volume287.value);if(mix287)mix287.out.gain.setTargetAtTime(volume287.value/100,audio.currentTime,.03)};
 function pause287(){
  if(!audio)return;
  if(paused||document.hidden){audio.suspend();if(voice280||voice283)window.speechSynthesis?.pause()}
@@ -1145,7 +1160,7 @@ function update283(dt,t){
    spoken283=true;mix287?.ghost();const words='La chiave di Emily è qui. Ascolta… qualcuno piange oltre la porta dell’Archivio.';
    tell(words,7.6);
    if(window.speechSynthesis&&window.SpeechSynthesisUtterance){
-    voice283=new SpeechSynthesisUtterance(words);voice283.lang='it-IT';voice283.rate=.87;voice283.pitch=.68;voice283.volume=.83;window.speechSynthesis.speak(voice283)
+    voice283=new SpeechSynthesisUtterance(words);voice283.lang='it-IT';voice283.rate=.87;voice283.pitch=.68;sayMine(voice283)
    }
   }
   if(c>=14.6){
@@ -1178,7 +1193,7 @@ function sideAction(){if(Math.abs(x-7.6)<1.42){
   return}
  if(x< -14.65){
   if(!found&&!depth.register)return;
-  if(!found)prompt('Prendi la medaglietta 17',()=>{found=true;yellowTime=0;badge.visible=false;saveDepth(true);mix287?.steel(612,.08);mix287?.ghost();const line='Ci hanno imprigionato qua sotto… Era l’Innominato. Porta il mio numero alla dinamo, a est.';tell(line,9);if(window.speechSynthesis&&window.SpeechSynthesisUtterance){speechSynthesis.cancel();voice280=new SpeechSynthesisUtterance(line);voice280.lang='it-IT';voice280.pitch=.64;voice280.rate=.84;speechSynthesis.speak(voice280)}});
+  if(!found)prompt('Prendi la medaglietta 17',()=>{found=true;yellowTime=0;badge.visible=false;saveDepth(true);mix287?.steel(612,.08);mix287?.ghost();const line='Ci hanno imprigionato qua sotto… Era l’Innominato. Porta il mio numero alla dinamo, a est.';tell(line,9);if(window.speechSynthesis&&window.SpeechSynthesisUtterance){speechSynthesis.cancel();voice280=new SpeechSynthesisUtterance(line);voice280.lang='it-IT';voice280.pitch=.64;voice280.rate=.84;sayMine(voice280)}});
   else prompt('Consulta il registro · 17',read284)
  }else if(x>13.45){
   if(engine||insert283>=0)return;else if(spent283)prompt('Leggi la matricola',()=>tell('Revisione 2089. Lo stesso marchio del cronometro del viaggiatore.',7));
@@ -1724,7 +1739,7 @@ let paused=false,menuHeld=false,xHeld=false;
 const pauseBox=document.createElement('div');
 pauseBox.style='position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#070504bb;color:#ffe7bd;z-index:110;font:22px Georgia';
 pauseBox.innerHTML='<small>MINIERA XVII · V320</small><strong>Partita in pausa</strong>';
-document.body.append(pauseBox);pauseBox.append(soundLabel287,scoreLabel291);
+document.body.append(pauseBox);pauseBox.append(soundLabel287,voiceLabel287,scoreLabel291);
 function togglePause(value){
  paused=value;pause287();keys.clear();sx=sy=0;finger=null;previous='';
  pauseBox.style.display=paused&&!renderer.xr.isPresenting?'flex':'none';
@@ -1740,7 +1755,7 @@ function permitDeparture(){
  tell(line,7);
  if(window.speechSynthesis&&window.SpeechSynthesisUtterance){
   speechSynthesis.cancel();const me=new SpeechSynthesisUtterance(line);
-  me.lang='it-IT';me.rate=.91;me.volume=.72;speechSynthesis.speak(me)
+  me.lang='it-IT';me.rate=.91;sayMine(me)
  }
  return false
 }
@@ -1875,8 +1890,8 @@ function voice285(line,seconds=6){
  tell(line,seconds);
  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
  if(voice280)speechSynthesis.cancel();
- voice280=new SpeechSynthesisUtterance(line);voice280.lang='it-IT';const furious=ward.age>=30&&ward.age<40;voice280.rate=furious?1.14:.94;voice280.pitch=furious?1.23:1.04;voice280.volume=furious?1:.82;
- speechSynthesis.speak(voice280)
+ voice280=new SpeechSynthesisUtterance(line);voice280.lang='it-IT';const furious=ward.age>=30&&ward.age<40;voice280.rate=furious?1.14:.94;voice280.pitch=furious?1.23:1.04;
+ sayMine(voice280)
 }
 function wardBuild285(box,stoneWall){const first288=annex.children.length;
  const wall=ward.wall=new T.Group();annex.add(wall);wall.position.set(6,1.72,-16.13);
@@ -2340,7 +2355,7 @@ function listen280(i){
  tell(line,8);
  if(window.speechSynthesis&&window.SpeechSynthesisUtterance){
   if(voice280)window.speechSynthesis.cancel();
-  voice280=new SpeechSynthesisUtterance(line);voice280.lang='it-IT';voice280.rate=.84;voice280.pitch=.76;voice280.volume=.68;window.speechSynthesis.speak(voice280)
+  voice280=new SpeechSynthesisUtterance(line);voice280.lang='it-IT';voice280.rate=.84;voice280.pitch=.76;sayMine(voice280)
  }
 }
 function annexAction(){
