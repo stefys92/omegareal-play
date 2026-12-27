@@ -1668,7 +1668,7 @@ function update(dt){
  }else if(seated){
   prompt('Apri e scendi',()=>{enter('exit',0);yaw=Math.PI;pitch=-.19});
  }else{
-  let f=forwardXR+sy+Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown')),s=sideXR+sx+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft')),v=dt*2.9/Math.max(1,Math.hypot(f,s));
+  let f=forwardXR+sy+Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown')),s=sideXR+sx+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft')),v=dt*(!lightProfile&&!renderer.xr.isPresenting?3.625:2.9)/Math.max(1,Math.hypot(f,s));
   if(engine||insert283>=0||swing>0||blast>=0&&blast<3.4||ignition>=0&&ignition<3.42)v=0;
   const X=x+(s*Math.cos(directionXR())-f*Math.sin(directionXR()))*v,Z=z-(f*Math.cos(directionXR())+s*Math.sin(directionXR()))*v;
   if(walk(X,z))x=X;if(walk(x,Z))z=Z;
