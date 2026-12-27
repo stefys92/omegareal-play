@@ -1,6 +1,12 @@
 <!doctype html><html lang="it"><head><script>(function transfer(){
  const url=new URL(location.href),target=url.searchParams.get('passaggio');
- if(url.searchParams.get('v')!=='319'){url.searchParams.set('v','319');history.replaceState(history.state,'',url.href)}
+ addEventListener('DOMContentLoaded',()=>{
+  const published=document.title.match(/\bV(\d+)\b/i)?.[1];
+  const current=new URL(location.href);
+  if(published&&current.searchParams.get('v')!==published){
+   current.searchParams.set('v',published);history.replaceState(history.state,'',current.href)
+  }
+ },{once:true});
  let busy=false,cover,timer;
  function show(mine,fade){
   cover=document.createElement('div');
