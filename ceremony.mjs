@@ -286,11 +286,12 @@ export function cinema(ctx,world){
   }
  }
  function ending(){
-  const f=smooth(t/7.8),pull=smooth((t-4)/4),vortex=smooth((t-1.6)/2);
+  ctx.mill.windRegulator(t);
+  const f=smooth(t/7.8),pull=smooth((t-4)/4),vortex=smooth((t-2.24)/1.36);
   shot.position.lerpVectors(worldPos,focus,.935*pull);shot.lookAt(focus);
   flash.position.copy(focus);flash.position.y+=.36;flash.intensity=f*2.7;
   tunnel.update(t,vortex,pull);
-  const energy=1-smooth((t-2.8)/1.21);
+  const energy=smooth((t-2.18)/.55)*(1-smooth((t-2.8)/1.21));
   crystal.visible=t<4.2;crystal.position.z=focus.z-.113-.09*vortex;
   crystal.rotation.y=t*4;crystal.scale.setScalar(.123*energy);
   opening.position.copy(focus);opening.scale.setScalar(1+f*.42);opening.material.opacity=.29*energy;

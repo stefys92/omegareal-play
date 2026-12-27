@@ -1174,14 +1174,15 @@ function update283(dt,t){
 
 
 function sideAction(){if(Math.abs(x-7.6)<1.42){
-  if(!spent283)prompt('Archivio · serratura senza corrente',()=>tell(found?'Riavvia la dinamo in fondo alla sala pompe.':'Segui la galleria a ovest. Cerca la piastrina di Arthur.',5));
-  else prompt('Apri la porta dell’Archivio',open289);
+  prompt('Apri la porta dell’Archivio',open289);
   return}
  if(x< -14.65){
+  if(!found&&!depth.register)return;
   if(!found)prompt('Prendi la medaglietta 17',()=>{found=true;yellowTime=0;badge.visible=false;saveDepth(true);mix287?.steel(612,.08);mix287?.ghost();const line='Ci hanno imprigionato qua sotto… Era l’Innominato. Porta il mio numero alla dinamo, a est.';tell(line,9);if(window.speechSynthesis&&window.SpeechSynthesisUtterance){speechSynthesis.cancel();voice280=new SpeechSynthesisUtterance(line);voice280.lang='it-IT';voice280.pitch=.64;voice280.rate=.84;speechSynthesis.speak(voice280)}});
   else prompt('Consulta il registro · 17',read284)
  }else if(x>13.45){
   if(engine||insert283>=0)return;else if(spent283)prompt('Leggi la matricola',()=>tell('Revisione 2089. Lo stesso marchio del cronometro del viaggiatore.',7));
+  else if(!found&&!depth.register)return;
   else if(!found)prompt('Ispeziona il generatore',()=>tell('Una fessura a forma di piastrina. La saetta indica il vecchio scavo.',5));
   else if(!dialRunning)prompt('Inserisci la piastrina n. 17',()=>{insert283=0;reading=0;if(!renderer.xr.isPresenting){yaw=-Math.PI/2;pitch=-.30}});
   else prompt('Ferma il contatore · '+dialValue,()=>{
@@ -1319,7 +1320,7 @@ function story(dt,t){
   let label=x< -3?'Scavo III · La frana':x>3?'Sala pompe · Est':'−1 · Officina';
   if(!lightReady)label=ignition<0?'−1 · Accendi la lanterna':'−1 · La prima fiamma';
   setLabel(zone,label);
-  const info=reading>0?notice:!lightReady?(ignition<0?'Accendi la lanterna sul banco a sinistra':'Una luce dopo l’altra…'):x< -3?'Segui i puntelli fino alla frana':x>3?(engine?(cycle283>11.4?'La corrente si esaurisce':'Il generatore è in funzione'):spent283?'Generatore spento · 0 V':insert283>=0?'Piastrina n. 17':dialRunning?'Ferma il contatore sul 17':'Segui la condotta'):'';
+  const info=reading>0?notice:!lightReady?(ignition<0?'Accendi la lanterna sul banco a sinistra':'Una luce dopo l’altra…'):!found&&!depth.register?'Archivio a est · ascolta l’anima rossa e leggi il registro':!found?'Arthur disperso · Scavo III, galleria ovest':x< -3?'Segui i puntelli fino alla frana':x>3?(engine?(cycle283>11.4?'La corrente si esaurisce':'Il generatore è in funzione'):spent283?'Generatore spento · 0 V':insert283>=0?'Piastrina n. 17':dialRunning?'Ferma il contatore sul 17':'Segui la condotta'):'';
   if(info){msg.hidden=!!action&&reading<=0;setLabel(msg,info)}
  }
 }
@@ -2146,7 +2147,7 @@ function read284(){
  const grad=g.createLinearGradient(0,0,1000,970);grad.addColorStop(0,'#be9664');grad.addColorStop(.4,'#f8e6bf');grad.addColorStop(1,'#c7a375');
  g.fillStyle=grad;g.fillRect(0,0,1000,1060);g.strokeStyle='#604026';g.lineWidth=7;g.strokeRect(17,17,966,1026);
  const line=(s,y,size,col='#332015')=>{g.font='bold '+size+'px Georgia';g.fillStyle=col;g.fillText(s,62,y,880)};
- line('REGISTRO DEI TURNI',96,65);line('Pozzo XVII   •   17 ottobre 1897',157,39);
+ line('REGISTRO DELLE PRESENZE',96,65);line('Pozzo XVII   •   17 ottobre 1897',157,39);
  const names=['Cesare','Vittorio','Raffaele','Silvio','Domenico','Pietro','Arthur'];
  for(let i=0;i<7;i++){
   const y=232+i*66;
@@ -2162,9 +2163,9 @@ function read284(){
   line('Tre voci custodiscono una prova.',924,45);
   line('Cercala nel doppio fondo al bivio.',990,46,'#781f1a')
  }else{
- line(found?'Piastrina 17 recuperata':'Prendi la piastrina 17 dal minatore',789,47,'#781f1a');
- line(found?'Sala pompe · Quadro con la saetta':'Scavo III · In fondo alla frana',851,42);
- line('Inseriscila nel generatore a est.',924,45);
+ line(found?'Piastrina 17 recuperata':'Arthur manca all’appello',789,47,'#781f1a');
+ line(found?'Sala pompe · Quadro con la saetta':'Scavo III · Frana a ovest',851,42);
+ line('Porta la piastrina alla dinamo a est.',924,45);
  line('Ferma il contatore sul 17.',990,52,'#781f1a');
  }
  register284.material.map.needsUpdate=true;register284.visible=true;reading=0;keys.clear();sx=sy=0
@@ -2335,7 +2336,7 @@ function door280(on){
 let voice280=null;
 function listen280(i){
  clues|=1<<i;
- const line=['Emily era alla finestra. Accanto a lei qualcuno ha graffiato il vetro.','Sul velo c’era sangue prima ancora che suonassero le campane.','Arthur non è tornato. Apri il registro e leggi la riga diciassette.'][i];
+ const line=['Emily era alla finestra. Accanto a lei qualcuno ha graffiato il vetro.','Sul velo c’era sangue prima ancora che suonassero le campane.','Manca un minatore all’appello. Apri il registro e leggi la riga diciassette.'][i];
  tell(line,8);
  if(window.speechSynthesis&&window.SpeechSynthesisUtterance){
   if(voice280)window.speechSynthesis.cancel();
@@ -2344,8 +2345,9 @@ function listen280(i){
 }
 function annexAction(){
  const D=(a,b)=>Math.hypot(x-a,z+30-b);
- if(wardAction285(D))return;
+ if(spent283&&wardAction285(D))return;
  if(z> -30.8)prompt('Torna alla sala pompe',()=>door280(false));
+ else if(!spent283&&D(0,-9)>=2.25)return;
  else if(D(-6,-15)<2.05)prompt('Ascolta il fotografo',()=>listen280(0));
  
  else if(D(0,-9)<2.25){if(clues&4)prompt('Apri il registro · 17',read284);else prompt('Ascolta il capoturno',()=>listen280(2))}
@@ -2360,7 +2362,7 @@ function annexFrame(dt,t){
  wardFrame285(dt,t);fusion.update();const n=(clues&1)+((clues>>1)&1)+((clues>>2)&1);
  setLabel(zone,ward.asked&&!ward.free?'Vena di Eco · '+ward.items.filter((o,i)=>ward.mask&(1<<i)).length+'/3 oggetti':'Gallerie di servizio · '+n+'/3 voci');
  msg.hidden=!!action&&reading<=0&&z< -30.8&&!(ward.asked&&ward.mask===7&&!ward.free);
- setLabel(msg,reading>0?notice:ward.ready?'«Segnavo l’ora. Aprivo il flacone. Infine fasciavo le ferite.»':ward.age>=0&&!ward.free?'Infermeria · La Vena di Eco':ward.asked&&!ward.free?wardHint285():clues===7?(depth.register?'Torna al bivio davanti all’uscita':'Leggi la riga 17 nella sala turni'):clues===15?'Lastra VIII recuperata':z> -30.8?'Sala turni davanti · Mappa a destra':'Segui le voci dei tre testimoni');
+ setLabel(msg,reading>0?notice:!spent283?(!depth.register?'Sala turni · ascolta l’anima rossa e leggi il registro':!found?'Arthur disperso · esci e cerca lo Scavo III a ovest':'Esci e riattiva la dinamo a est'):ward.ready?'«Segnavo l’ora. Aprivo il flacone. Infine fasciavo le ferite.»':ward.age>=0&&!ward.free?'Infermeria · La Vena di Eco':ward.asked&&!ward.free?wardHint285():clues===7?(depth.register?'Torna al bivio davanti all’uscita':'Leggi la riga 17 nella sala turni'):clues===15?'Lastra VIII recuperata':z> -30.8?'Sala turni davanti · Mappa a destra':'Segui le voci dei tre testimoni');
  cartLamp.position.set(x,-10.07,z);cartLamp.color.setHex(0xffcc92);cartLamp.intensity=8;
  ghosts.forEach(update=>update(t));
  scene.fog.color.setHex(0x171d24);scene.fog.density=.066
@@ -2397,7 +2399,7 @@ function finishVR(){
  resetVR()
 }
 window.level294.stage(96);
-import {archiveReady,obstruction} from './rules319.mjs';
+import {archiveReady,obstruction} from './rules319.mjs?arthur=1';
 import {journal,record} from './vows.mjs';
 import {purification} from './fusion.mjs';
 const prior297=window.transfer317;

@@ -153,8 +153,30 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     const a=(i+.5)*Math.PI/4;cylinder(dialFallback,iron,.382*Math.sin(a),.382*Math.cos(a),.069,.013,.017,'z',6);
   }
   const needle=new T.Group();dial.add(needle);const needleFallback=new T.Group();needle.add(needleFallback);block(needleFallback,brass,0,.12,.14,.022,.26,.035);cylinder(dialFallback,brass,0,0,.16,.055,.05,'z');
+  let enamel=null;
+  function setRegulator(progress,light){
+    needle.rotation.z=4.66*progress-2.33;
+    // The selector hinges at the brass collar. Its mounting plate stays fixed.
+    const shift=light+.065*Math.sin(Math.PI*light)*light;
+    selector.rotation.x=.62*shift;
+    selector.rotation.z=-.22*Math.sin(Math.PI*light);
+    glow.emissive.setHex(0x24ff82);
+    glow.emissiveIntensity=.015+light*1.12;
+    if(enamel){enamel.emissive.setHex(0x0ccd59);enamel.emissiveIntensity=.018+.34*light}
+  }
+  function windRegulator(seconds){
+    const ease=v=>v*v*(3-2*v);
+    const turn=.32*ease(clamp(seconds/.31,0,1))+.68*ease(clamp((seconds-.43)/.28,0,1));
+    const sweep=ease(clamp((seconds-.67)/1.52,0,1));
+    setRegulator(.12+.88*sweep,turn);
+  }
   const powerLamp=new T.Mesh(new T.SphereGeometry(.10,12,8),glow);powerLamp.position.set(.51,1.39,.33);regulatorFallback.add(powerLamp);
-  const switcher=new T.Group();switcher.position.set(.47,1.10,.34);regulator.add(switcher);const switchFallback=new T.Group();switcher.add(switchFallback);block(switchFallback,iron,0,0,0,.22,.17,.12);block(switchFallback,brass,0,.16,.05,.05,.29,.05,.50,0,0);block(switchFallback,rotten,0,.28,.13,.19,.07,.07);
+  const switcher=new T.Group();switcher.position.set(.47,1.10,.34);regulator.add(switcher);const selector=new T.Group();switcher.add(selector);selector.position.set(0,.02,.05);
+  const switchFallback=new T.Group(),gripFallback=new T.Group();
+  switcher.add(switchFallback);selector.add(gripFallback);
+  block(switchFallback,iron,0,0,0,.22,.17,.12);
+  block(gripFallback,brass,0,.14,0,.05,.29,.05,.50,0,0);
+  block(gripFallback,rotten,0,.26,.08,.19,.07,.07);
 
   // Cabinet mouldings, copper contacts, inspection plates and insulated feed on the rear wall.
   for(const y of [.09,.19,.94,1.02])block(regulatorFallback,walnut,0,y,0,1.62,.065,.93);
@@ -260,7 +282,8 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
       rubber:mat(0x2d2924,.89,.02,{vertexColors:true}),
       glow
     };
-    const parents={body:regulator,dial,needle,switch:switcher,lamp:regulator},groups={};
+    enamel=materials.enamel;
+    const parents={body:regulator,dial,needle,switch:switcher,grip:selector,lamp:regulator},groups={};
     for(const key of Object.keys(parents)){const g=new T.Group();g.name='DevLAN · Blender cronomeccanica '+key;groups[key]=g;}
     for(const {part,mat:key,v,i} of data.entries){
       if(!parents[part]||!materials[key]||!Array.isArray(v)||v.length%9||!Array.isArray(i)||i.length%3)throw Error('Invalid chronometer mesh');
@@ -275,10 +298,14 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
       const geo=new T.BufferGeometry();geo.setIndex(i);
       for(const [name,arr,size] of [['position',pos,3],['normal',normal,3],['uv',uv,2],['color',color,3]])geo.setAttribute(name,new T.BufferAttribute(arr,size));
       geo.normalizeNormals();geo.computeBoundingSphere();geo.computeBoundingBox();
-      const mesh=new T.Mesh(geo,materials[key]);mesh.name='DevLAN · Cronometro '+part+' '+key;mesh.receiveShadow=!low;groups[part].add(mesh);
+      const mesh=new T.Mesh(geo,materials[key]);mesh.name='DevLAN · Cronometro '+part+' '+key;mesh.receiveShadow=!low;
+      if(part==='switch'&&(key==='brass'||key==='rubber')){
+        mesh.position.copy(selector.position).multiplyScalar(-1);
+        groups.grip.add(mesh);
+      }else groups[part].add(mesh);
     }
     for(const [part,g] of Object.entries(groups))parents[part].add(g);
-    for(const f of [regulatorFallback,dialFallback,needleFallback,switchFallback])f.visible=false;
+    for(const f of [regulatorFallback,dialFallback,needleFallback,switchFallback,gripFallback])f.visible=false;
     level=-1;return true;
   }).catch(e=>{console.warn('Cronometro V254 · modello di riserva',e);return false;});
   const baked=boundary291.then(()=>import('./devlan-mulino-bake249.mjs?v=307')).then(async({default:packed})=>{
@@ -434,7 +461,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     speed=T.MathUtils.lerp(speed,powered?(s.activated?3.29:waterMotion.velocity*.87/1.98):0,1-Math.exp(-dt*1.3));phase+=dt*speed;waterMotion.phase=phase;waterMotion.speed=speed;
     wheel.rotation.z=phase;gearA.rotation.z=phase;repairedGear.rotation.z=-phase*26/18+Math.PI/18;gearC.rotation.z=phase*26/12+Math.PI/12;
     handle.rotation.z=T.MathUtils.lerp(handle.rotation.z,s.sluiceOpen?.48:-.42,1-Math.exp(-dt*2));
-    needle.rotation.z=2.33-4.66*s.charge;glow.emissiveIntensity=s.activated?1.85:millCanActivate(s)?.9:.12+.45*s.charge;
+    if(!s.activated)setRegulator(.12*s.charge,0);
     const near=rig.position.y>-.3&&dist<24;
     root.visible=rig.position.y>-.3;spray(before,dt,near);
   }
@@ -445,6 +472,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     if(!s.paddleFixed||!s.gearFixed||!s.cleared)s.sluiceOpen=false;
     s.charge=millPowered(s)&&Number.isFinite(v.charge)?clamp(v.charge,0,1):0;
     if(!millCanActivate(s))s.activated=false;
+    if(s.activated)windRegulator(3);
     sparePaddles.visible=!s.paddleFound;brokenPaddles.visible=!s.paddleFixed;newPaddles.forEach(o=>o.visible=s.paddleFixed);
     spareGear.visible=!s.gearFound;gearB.visible=!s.gearFixed;repairedGear.visible=s.gearFixed;driftwood.visible=!s.cleared;
     handle.rotation.z=s.sluiceOpen?.48:-.42;speed=0;phase=0;spray(0,0,false);waterMotion.phase=waterMotion.speed=0;
@@ -454,5 +482,5 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     if(p.y<-.3||Math.abs(p.x-MILL_ORIGIN.x)>W+.39||Math.abs(p.z-MILL_ORIGIN.z)>D+.4||!millBlocked(p.x,p.z,p.y))return;
     p.set(MILL_ORIGIN.x-.55,p.y>1.55?MILL_LEVEL:.12,MILL_ORIGIN.z);
   }
-  return {root,waterMotion,baked,chronometerBaked,recover,state:s,target,update,blocked:millBlocked,floor:millFloor,inside:millInside,snapshot:()=>({...s}),restore,canActivateTimeMachine:()=>millCanActivate(s),isTimeMachineEnabled:()=>s.activated};
+  return {root,windRegulator,waterMotion,baked,chronometerBaked,recover,state:s,target,update,blocked:millBlocked,floor:millFloor,inside:millInside,snapshot:()=>({...s}),restore,canActivateTimeMachine:()=>millCanActivate(s),isTimeMachineEnabled:()=>s.activated};
 }
