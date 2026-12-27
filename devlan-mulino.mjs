@@ -202,30 +202,61 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     const sprite=new T.Sprite(new T.SpriteMaterial({map:smokeMap,color:0x42ff88,transparent:true,depthWrite:false,toneMapped:false}));
     sprite.visible=false;regulator.add(sprite);return sprite;
   });
-  const coilSmoke=Array.from({length:16},(_,i)=>{
-    const mat=new T.SpriteMaterial({map:smokeMap,color:i%3===0?0x539dff:0x1464ff,
-      transparent:true,depthWrite:false,toneMapped:false});
-    const puff=new T.Sprite(mat);puff.visible=false;regulator.add(puff);return puff;
+  // One ribbon per winding, with a thin electric core and a soft blue fringe.
+  const windings=[-1,1].map(side=>{
+    const geo=new T.BufferGeometry(),count=144,indices=[];
+    const position=new T.BufferAttribute(new Float32Array((count+1)*6),3);
+    const uv=new T.BufferAttribute(new Float32Array((count+1)*4),2);
+    for(let i=0;i<=count;i++){
+      const k=i*2;
+      uv.setXY(k,-1,i/count);uv.setXY(k+1,1,i/count);
+      if(i<count)indices.push(k,k+1,k+2,k+2,k+1,k+3);
+    }
+    geo.setIndex(indices);geo.setAttribute('position',position);geo.setAttribute('uv',uv);
+    const mat=new T.ShaderMaterial({
+      transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,
+      uniforms:{power:{value:0}},
+      vertexShader:`varying vec2 arcUV;
+        void main(){arcUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader:`varying vec2 arcUV;uniform float power;
+        void main(){
+          float d=abs(arcUV.x),core=1.-smoothstep(.04,.23,d);
+          float fade=smoothstep(0.,.055,min(arcUV.y,1.-arcUV.y));
+          vec3 blue=mix(vec3(.015,.083,.82),vec3(.13,.53,1.),core);
+          gl_FragColor=vec4(blue,power*fade*(.75*core+.25*pow(1.-d,2.)));
+          #include <colorspace_fragment>
+        }`
+    });
+    const arc=new T.Mesh(geo,mat);arc.visible=false;arc.frustumCulled=false;
+    arc.position.set(side*.585,1.5,-.155);regulator.add(arc);
+    return {arc,side,position,count};
   });
   function coilEffect(age){
-    for(let i=0;i<coilSmoke.length;i++){
-      const side=i<8?-1:1,puff=coilSmoke[i],j=i%8;
-      const u=(age-.68-(side===1?.19:0)-j*.16)/1.57;
-      puff.visible=u>0&&u<1;
-      if(!puff.visible)continue;
-      puff.position.set(side*(.55+.105*u+.042*Math.sin(u*7+j*.47)),1.84+.43*u,-.09+.055*u);
-      puff.material.rotation=side*(u*2+j*.64);
-      puff.material.opacity=.65*Math.sin(Math.PI*u)*(1-.55*u);
-      puff.scale.set(.088+.16*u,.14+.23*u,1);
+    for(const {arc,side,position,count} of windings){
+      const t=age-.59-(side>0?.11:0);
+      arc.visible=t>0&&t<3.65;
+      if(!arc.visible)continue;
+      arc.material.uniforms.power.value=clamp(Math.min(t*5,(3.65-t)*2),0,1)*(.89+.07*Math.sin(t*21+side));
+      const tick=Math.floor(t*13);
+      for(let i=0;i<=count;i++){
+        const u=i/count,a=side*(u*20.8-t*5.7);
+        const noise=Math.sin(i*47.13+tick*3.1+side)*Math.cos(i*13.9-tick);
+        const radius=.133+.016*noise-.108*clamp((u-.69)/.31,0,1);
+        const x=radius*Math.cos(a),z=radius*Math.sin(a);
+        const y=.44*u+.018*noise+.008*Math.sin(i*3.56+tick);
+        position.setXYZ(i*2,x,y-.024,z);
+        position.setXYZ(i*2+1,x,y+.024,z);
+      }
+      position.needsUpdate=true;
     }
   }
   function ledEffect(age,power){
     if(!power&&!bloom.visible)return;
     coilEffect(age);
-    ledLight.intensity=.48*power;
+    ledLight.intensity=.13*power;
     bloom.visible=ledBake.visible=power>0;
-    bloom.material.opacity=.93*power;
-    ledBake.opacity=.45*power;
+    bloom.material.opacity=.52*power;
+    ledBake.opacity=.16*power;
     for(let i=0;i<smoke.length;i++){
       const puff=smoke[i],u=(age-.44-i*.17)/1.82;
       puff.visible=u>0&&u<1;
@@ -243,8 +274,8 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     const shift=light+.065*Math.sin(Math.PI*light)*light;
     selector.rotation.x=.62*shift;
     selector.rotation.z=-.22*Math.sin(Math.PI*light);
-    glow.color.copy(ledGreen).multiplyScalar(.022+light*1.36);
-    if(enamel){enamel.emissive.setHex(0x0ccd59);enamel.emissiveIntensity=.018+.34*light}
+    glow.color.copy(ledGreen).multiplyScalar(.022+light*.83);
+    if(enamel){enamel.emissive.setHex(0x0ccd59);enamel.emissiveIntensity=.018+.14*light}
   }
   function windRegulator(seconds){
     const ease=v=>v*v*(3-2*v);
