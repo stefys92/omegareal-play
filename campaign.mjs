@@ -25,7 +25,12 @@ export function campaign(ctx){
  let room=false,arrived=0,last='',lastNotice=0;
  const solved=i=>{
   if(advance(state(),i,'solved')){
-   if(i===4)state().bread=2;fx('click');elapsed=0;reward=i;save();notify(i===6?'Il tempo si ferma…':i===0?'Il prigioniero ti porge la corona.':'Hai trovato '+gifts[i])}
+   if(i===0){
+    save();fx('click');
+    cin.start('crown',0,()=>{elapsed=0;reward=0});
+    return
+   }
+   if(i===4)state().bread=2;fx('click');elapsed=0;reward=i;save();notify(i===6?'Il tempo si ferma…':'Hai trovato '+gifts[i])}
  };
  const puzzle=inspection(ctx,solved);
  const goal=document.createElement('div');
@@ -105,7 +110,10 @@ export function campaign(ctx){
     if(room)enter(false);
     save();fx('touch');notify(gifts[i]+' nello zaino · Torna alla lapide.')
    }};
-   return {label:title+' · E',action:()=>puzzle.open(i,world.devices[i])}
+   return {label:title+' · E',action:()=>{
+    const play=()=>puzzle.open(i,world.devices[i]);
+    if(i===0)cin.start('challenge',0,play);else play()
+   }}
   }
   return null
  }
@@ -140,16 +148,16 @@ export function campaign(ctx){
    if(reward>=0&&active){elapsed+=dt;if(elapsed>=1.55){if(reward===0)advance(s,0,'taken');notify(reward===0?'Corona nello zaino · Torna da Valerian.':'Raccogli '+gifts[reward]);reward=-1;save()}}
 
    for(const {gift:i,root} of tokens){
-    const flag=1<<i,solved=!!(s.solved&flag),taken=!!(s.taken&flag),f=reward===i?T.MathUtils.smoothstep(elapsed,.04,1.41):solved?1:0;
+    const flag=1<<i,solved=!!(s.solved&flag),taken=!!(s.taken&flag),f=reward===i?T.MathUtils.smoothstep(elapsed,.04,1.41):solved&&!(i===0&&cin.kind==='crown')?1:0;
     const device=world.devices[i];if(f!==device.progress){device.reveal?.(f);device.progress=f}
-    root.visible=!taken&&(solved||i===0)&&!cin.active;
+    root.visible=!taken&&(solved||i===0)&&(!cin.active||(i===0&&(cin.kind==='challenge'||cin.kind==='crown')));
     if(!root.visible)continue;
     root.rotation.set(0,0,0);root.scale.setScalar([.615,.41,.53,.98,.44,.67,.91][i]);
     if(i===0){
      world.board.crownPoint.getWorldPosition(root.position);
      root.position.y+=Math.sin(f*Math.PI)*.254;root.position.x-=f*.71;root.position.y-=f*.153;root.rotation.y=-Math.PI*.5+f*.23;
      root.scale.multiplyScalar(1-.94*T.MathUtils.smoothstep(f,.84,1));
-     if(solved&&reward!==0){root.position.set(42.71,-2.46,-5.51);root.scale.setScalar(.615)}
+     if(solved&&reward!==0&&cin.kind!=='crown'){root.position.set(42.71,-2.46,-5.51);root.scale.setScalar(.615)}
     }else if(i===1){root.position.set(26.56,1.133,10.8);root.visible=f>.47;root.rotation.y=-Math.PI/2}
     else if(i===2){root.position.set(34,1.536,25.64);root.rotation.x=1.22;root.visible=f>.22}
     else if(i===3){root.position.set(11.18,.898,-25.99);root.rotation.set(.16,-.28,0);root.scale.setScalar(1.33)}

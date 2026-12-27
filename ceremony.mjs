@@ -22,11 +22,13 @@ export function cinema(ctx,world){
  const light=(color,size,p)=>{const a=add(new T.Sprite(new T.SpriteMaterial({map:world.soft,color,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false})),p);a.scale.setScalar(size);return a};
  const mesh=(g,color,p,extra)=>add(new T.Mesh(g,new T.MeshBasicMaterial({color,...extra})),p);
  function caption(s){if(words.textContent!==s){words.textContent=s;if(renderer.xr.isPresenting&&s)notify(s)}}
- function speak(line,rate=.8){
+ function speak(line,rate=.8,prisonerVoice=false){
   if(ctx.muted()||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
   voice=new SpeechSynthesisUtterance(line);voice.lang='it-IT';voice.rate=rate;voice.volume=.67;
   const it=speechSynthesis.getVoices().filter(a=>a.lang.startsWith('it'));
-  voice.voice=it.find(a=>/elsa|alice|isabella|femmina|giulia/i.test(a.name))||it[0]||null;
+  const preferred=prisonerVoice?/cosimo|luca|diego|marco/i:/elsa|alice|isabella|femmina|giulia/i;
+  voice.voice=it.find(a=>preferred.test(a.name))||it[0]||null;
+  if(prisonerVoice)voice.pitch=.73;
   speechSynthesis.speak(voice)
  }
  function reset(){
@@ -38,7 +40,7 @@ export function cinema(ctx,world){
   if(screen){screen.removeFromParent();screen.geometry.dispose();screen.material.dispose();rt.dispose();screen=rt=null}
   layer.traverse(m=>{if(m.isInstancedMesh)m.dispose();if((m.isMesh||m.isPoints)&&m.geometry!==FLAME_GEO)m.geometry.dispose();if(m.material!==flameMaterial)m.material?.dispose()});
   textures.forEach(a=>a.dispose());textures.clear();layer.clear();events.clear();dust=[];
-  document.body.classList.remove('spirit308');caption('');veil.style.opacity=0;
+  document.body.classList.remove('spirit308');caption('');words.style.background='';words.style.padding='';veil.style.opacity=0;
   if(kind==='end'&&!ctx.state().complete)ctx.mill.state.activated=false;
   world.lamp.intensity=0;world.arm.rotation.z=0;ctx.view(view.yaw,view.pitch);ctx.reset();kind='';index=-1;t=0
  }
@@ -64,6 +66,13 @@ export function cinema(ctx,world){
     loaf.position.sub(center);offering=new T.Group();offering.add(loaf);layer.add(offering)
    }
    flare=light(colors[i],.79);flash.color.setHex(colors[i]);
+  }
+  if(kind==='challenge'||kind==='crown'){
+   words.style.background='linear-gradient(90deg,transparent,#100915db 24%,#100915db 76%,transparent)';
+   words.style.padding='9px 0';
+   next=after;prepare();souls=spirits(layer,convergence,bell);
+   portrait=add(new T.Group());face=souls.portrait(portrait,0,colors[0]);
+   flare=light(colors[0],6,portrait);flash.color.setHex(0xad82ff)
   }
   if(kind==='free'){
    souls=spirits(layer,convergence,bell);portrait=add(new T.Group());
@@ -286,6 +295,24 @@ export function cinema(ctx,world){
   }
  }
  const mechanismDelay=1.12;
+ function prisoner(){
+  const line=kind==='crown'?'Ecco, ora la corona è tua.':'Se vuoi la corona, dovrai battermi.';
+  world.board.crownPoint.getWorldPosition(focus);
+  const rise=smooth(t/.85),vanish=smooth((t-4.25)/.7);
+  shot.position.set(41.55,-1.89,-5.51);
+  shot.lookAt(focus.x,focus.y+.025,focus.z);
+  shot.fov=shot.aspect<1?82:61;shot.updateProjectionMatrix();
+  portrait.position.copy(focus);
+  portrait.position.x-=.19;
+  portrait.position.y+=-.24+.61*rise+.036*Math.sin(t*2.7);
+  portrait.scale.setScalar(.255*rise*(1-vanish));
+  souls.update(t);face.visible=souls.ready;face.material.uniforms.clock.value=t;
+  flare.material.opacity=.58;
+  flash.position.copy(portrait.position);flash.position.x-=.38;
+  flash.intensity=1.35*rise*(1-vanish);
+  once(.65,()=>{caption('«'+line+'»');speak(line,.94,true)});
+  if(t>4.98){const cb=next;reset();cb?.()}
+ }
  function ending(elapsed){
   ctx.mill.windRegulator(elapsed);
   const t=Math.max(0,elapsed-mechanismDelay);
@@ -317,7 +344,7 @@ export function cinema(ctx,world){
   if(!document.hidden&&!ctx.paused())t+=Math.max(0,Math.min(1.25,(now-last)/1000));
   last=now;fade=0;flash.distance=16;
   shot.aspect=renderer.xr.isPresenting?16/9:camera.aspect;shot.fov=shot.aspect<1?79:57;shot.updateProjectionMatrix();shot.layers.mask=camera.layers.mask;
-  if(kind==='offer'||kind==='bread')deliver();else if(kind==='free'){flash.color.setHex(colors[index]);freeing()}else if(kind==='bell')toll();else if(kind==='bride')bride();else ending(t);
+  if(kind==='offer'||kind==='bread')deliver();else if(kind==='free'){flash.color.setHex(colors[index]);freeing()}else if(kind==='bell')toll();else if(kind==='bride')bride();else if(kind==='challenge'||kind==='crown')prisoner();else ending(t);
   veil.style.opacity=String(kind?fade:0)
  }
  function render(){
