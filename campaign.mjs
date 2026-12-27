@@ -1,3 +1,6 @@
+import {church as towerBase} from './tower.mjs';
+const [towerX,,towerZ]=towerBase;
+const towerExit=()=>[towerX,0,towerZ+5.11];
 import {X,TOP,stairHeight,stairBlock} from './bellroom.mjs';
 import {votives} from './rules319.mjs';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -55,7 +58,7 @@ export function campaign(ctx){
  }
  function tower(on){
   if(on)world.inside.build();world.inside.room.visible=climbing=on;ctx.reset();
-  rig.position.set(...(on?[X-1.42,0,2.63]:[34.85,0,-16.64]));ctx.view(on?0:Math.PI,0);arrived=performance.now()+700;
+  rig.position.set(...(on?[X-1.42,0,2.63]:towerExit()));ctx.view(on?0:Math.PI,0);arrived=performance.now()+700;
   notify(on?'Sali le tre rampe fino all’orologio.':'Sei ai piedi del campanile.')
  }
  function target(){
@@ -63,7 +66,7 @@ export function campaign(ctx){
   if(s.complete||performance.now()<arrived)return null;
   if(reward>=0||cin.active||puzzle.active)return null;
   if(climbing&&y<.85&&z>2.29)return {label:'Esci dal campanile · E',action:()=>tower(false)};
-  if(!climbing&&y>=0&&y<.7&&near(34.85,-18.68,2.76)&&z> -19.02)
+  if(!climbing&&y>=0&&y<.7&&near(towerX,towerZ+3.07,2.76)&&z>towerZ+2.73)
    return {label:'Entra nel campanile · E',action:()=>tower(true)};
   if(s.asked&16&&!(s.taken&16)&&!s.bread&&y>=0&&y<.95&&near(34.57,16.9,1.56)){
    return {label:'Prendi il pane · E',action:()=>{s.bread=1;save();notify('Pane del custode · Offrilo a Balthazar.')}}
@@ -117,11 +120,11 @@ export function campaign(ctx){
    if(caretaker.underground()&&Math.abs(z+5.51)<.64&&x>42.13&&x<43.97)return true;
    if(room)return world.maze.block(x-78,z);
    if(rig.position.y>=0&&Math.abs(z+22.29)<.67&&[24.59,28.38,32.17].some(v=>Math.abs(x-v)<.71))return true;
-   if(rig.position.y>=0&&Math.abs(x-34.85)<2.88&&Math.abs(z+21.75)<2.95)return true;return null},
+   if(rig.position.y>=0&&Math.abs(x-towerX)<2.88&&Math.abs(z-towerZ)<2.95)return true;return null},
   release(i){cin.start('free',i)},
   offer(i,then){cin.start('offer',i,then)},
   reject(){cin.start('bread',4)},
-  snapshotPosition(pos){return climbing?[34.85,0,-16.64]:room?[44.35,3,18.3]:pos.toArray()},
+  snapshotPosition(pos){return climbing?towerExit():room?[44.35,3,18.3]:pos.toArray()},
   restore(){climbing=false;world.inside.room.visible=false;reward=-1;room=false;world.room.visible=false;cin.reset();puzzle.close();world.devices.forEach(d=>{d.reset?.();d.progress=-1});last='';arrived=0},
   render(){return puzzle.render()||cin.render()},
   frame(t,dt){

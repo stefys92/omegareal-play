@@ -10,7 +10,7 @@ export const souls=[
 ];
 export const gifts=['Corona d’oro','Borsa di monete','Rosa scarlatta','Pugnale insanguinato','Mela morsa','Occhio verde','Clessidra'];
 export const colors=[0xc776ff,0xffef55,0xff3554,0xff7926,0xe5a344,0x45ef98,0x448eff];
-export const places=['Botola sotto il tappeto del custode · prima cella a destra, dietro le sbarre','Capanno a est del viale · banco degli attrezzi','Sportello della carrozza davanti alla casa','Cappella laterale a est · davanti ai sei lumini','Mulino · cerca il forno al piano terreno','Specchio al piano superiore della casa · camera a est','Campanile dietro il Pozzo XVII · entra e sali al quadrante'];
+export const places=['Botola sotto il tappeto del custode · prima cella a destra, dietro le sbarre','Capanno a est del viale · banco degli attrezzi','Sportello della carrozza davanti alla casa','Cappella laterale a est · davanti ai sei lumini','Mulino · cerca il forno al piano terreno','Specchio al piano superiore della casa · camera a est','Campanile a sinistra dell’ingresso del Pozzo XVII · entra e sali al quadrante'];
 export const hints=['Il custode calpesta ogni giorno il mio regno.','Dove riposano gli strumenti di chi scavava la terra.','Ad ogni sobbalzo… È lì che persi la mia rosa.','Piantai il mio pugnale dove loro pregavano.','Là dove il grano diventa polvere.','Dove ogni donna contempla ciò che vorrebbe essere.','Lassù, dove il tempo scandiva le ore del villaggio.'];
 export const count=s=>s.mask.toString(2).split('1').length-1;
 export function record(raw){

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {obj,mesh,mat,grain,box,oval,cyl,ring,rod,path,lathe,bake,canvas,black,patina,gold,ivory,pi,tau} from './craft.mjs';
 import {candles} from './night-wick.mjs';
-export const church=[34.85,0,-21.75];
+export const church=[33.6,0,-15.07];
 export const belfry=[church[0],16.87,church[2]];
 export function tower({scene}){
  const root=obj(scene,...church),m=obj(root),arm=obj(root,0,18,0),details=obj(root);
@@ -115,5 +115,13 @@ export function tower({scene}){
  }
  for(let i=0;i<42;i++)box(details,i%2?stone:damp,-2.84-(i*1.862)%11,.096,-.92+Math.cos(i*25.63)*1.41,.4,.32,.54).rotation.set(i*.3,i,i*2.816);
  bake(m);bake(details);bake(arm);bake(hands);
+ // Keep the tower silhouette readable through the cemetery fog.
+ for(const material of [stone,mould,damp,slates,oak,alloy,light,shadow,lead]){
+  material.onBeforeCompile=shader=>{
+   shader.vertexShader=shader.vertexShader.replace('#include <fog_vertex>',[
+    '#include <fog_vertex>','#ifdef USE_FOG','vFogDepth *= 0.39;','#endif'
+   ].join('\n'));
+  };
+ }
  return {root,arm,details}
 }

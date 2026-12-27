@@ -97,7 +97,7 @@ export function buildWorld({T,scene,mode,rig,graves,renderer},sites){
   if(!inside.frozen)flameMaterial.uniforms.uTime.value=t*.001;
   const p=rig.position;
   veil.visible=p.z< -27&&p.y<-.3&&p.x<5;
-  built.root.visible=cin.kind==='bell'||p.y>=0&&p.x<60&&p.distanceToSquared(built.root.position)<2500;
+  built.root.visible=cin.kind==='bell'||p.y>=0&&p.x<60&&p.distanceToSquared(built.root.position)<6400;
   built.details.visible=p.distanceToSquared(built.root.position)<625;
   door.visible=p.y>2&&p.distanceToSquared(door.position)<81;
   signal.visible=false;
