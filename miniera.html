@@ -11,6 +11,7 @@
 })();
 </script><script>(function transfer(){
  const url=new URL(location.href),target=url.searchParams.get('passaggio');
+ if(url.searchParams.get('v')!=='319'){url.searchParams.set('v','319');history.replaceState(history.state,'',url.href)}
  let busy=false,cover,timer;
  function show(mine,fade){
   cover=document.createElement('div');
