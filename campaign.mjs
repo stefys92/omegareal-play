@@ -10,7 +10,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {advance,gifts,objective} from './vows.mjs?v=323';
 import {inspection} from './focus.mjs';
 import {buildWorld} from './relics.mjs?v=323';
-import {cinema} from './ceremony.mjs?v=329';
+import {cinema} from './ceremony.mjs?v=333';
 
 export const sites=[
  [42.73,-2.62,-5.51,2.52,'Edward · Scacchiera'],
@@ -294,7 +294,7 @@ export function campaign(ctx){
     for(const m of root.children)m.visible=m===best
    }
    goal.hidden=reward>=0||!active||cin.active||puzzle.active||renderer.xr.isPresenting||(!caretaker.state.gate&&!s.asked&&!s.open);
-   if(!goal.hidden&&t-lastNotice>300){lastNotice=t;const line=climbing?(s.taken&64?'Torna al portone in fondo alle scale':s.asked&64?'Lucien · il quadrante è in cima alle scale':'Il campanile · cerca Lucien nel cimitero'):room?'Isolde  ·  Raggiungi il mosaico ottagonale':objective(s,mill.canActivateTimeMachine());if(line!==last){goal.textContent=last=line}}
+   if(!goal.hidden&&t-lastNotice>300){lastNotice=t;const line=s.open&&!s.depth?.light&&Math.abs(p.x-40)<1.07&&p.z>=-12&&p.z< -7.55?'Entra nella miniera · Pozzo XVII':climbing?(s.taken&64?'Torna al portone in fondo alle scale':s.asked&64?'Lucien · il quadrante è in cima alle scale':'Il campanile · cerca Lucien nel cimitero'):room?'Isolde  ·  Raggiungi il mosaico ottagonale':objective(s,mill.canActivateTimeMachine());if(line!==last){goal.textContent=last=line}}
   }
  }
 }

@@ -218,6 +218,31 @@ export function cinema(ctx,world){
   if(t>4.35){const s=ctx.state();advance(s,index,'mask');reset();ctx.save();notify('Anima liberata  ·  '+count(s)+' / 7')}
  }
  const convergence=new T.Vector3(1,15,-3),bell=new T.Vector3(...belfry),gate=new T.Vector3(40,1.6,-10.9);
+ // Inharmonic bronze modes and a separate falling-pressure impact, through the SFX limiter.
+ function strike(blast=false){
+  const {ac,master}=ctx.audio();
+  if(!ac||ac.state!=='running'||ctx.muted())return;
+  const now=ac.currentTime;
+  const partial=(hz,end,level,life,delay=0)=>{
+   const at=now+delay,o=ac.createOscillator(),env=ac.createGain();
+   o.frequency.setValueAtTime(hz,at);
+   if(end!==hz)o.frequency.exponentialRampToValueAtTime(end,at+.31);
+   env.gain.setValueAtTime(0,at);env.gain.linearRampToValueAtTime(level,at+.006);
+   env.gain.exponentialRampToValueAtTime(.0001,at+life);
+   o.connect(env).connect(master);o.start(at);o.stop(at+life+.015);
+  };
+  if(blast){
+   partial(172,39,1.26,1.62);partial(93,32,.73,2.38,.036);partial(218,65,.48,1.16,.19);
+   ctx.burst(5800,.93,.29);ctx.burst(950,1.52,1.82,.018);ctx.burst(374,1.3,2.6,.15);
+   for(let j=0;j<12;j++)ctx.burst(800+(j*743)%3080,.32/(1+j*.16),.15+.04*(j%3),.19+.106*j+.04*Math.sin(j),.69*Math.cos(4*j));
+  }else{
+   for(const [hz,level,life] of [[104,.34,5.1],[208,.57,4.7],[210,.15,3.8],[248,.32,3.5],[312,.24,2.8],[418,.28,2.4],[565,.14,1.9],[851,.095,1.5],[1123,.083,.9],[1626,.049,.52]]){
+    partial(hz,hz,level,life);
+    if(hz<500)partial(hz,hz,level*.15,life*.72,.23);
+   }
+   ctx.burst(2300,.29,.145);ctx.burst(458,.35,.47);
+  }
+ }
  function toll(elapsed){
   if(oldAudio&&oldAudio[0].volume){oldAudio[1]=oldAudio[0].volume;oldAudio[0].volume=0}
   ctx.voices.sync(elapsed);
@@ -253,7 +278,7 @@ export function cinema(ctx,world){
   world.tongue.rotation.z=.391*Math.cos((t-12)*Math.PI/2-.52)*swing;
   for(let k=0;k<7;k++){
    const {star,wave,beam}=echoes[k],a=(k/7)*tau+merge*5.6,delay=12+2*k,f=clamp((t-delay)/3.35);
-   once(delay,()=>{ctx.bellNote(131,.33,0,3.8);ctx.bellNote(67,.16,0,3.1);ctx.burst(144,.11+.018*k,.8)});
+   once(delay,()=>strike());
    star.visible=t<12||t>=26&&t<27.4;
    star.userData.face.visible=souls.ready&&t<9.31;star.userData.face.material.uniforms.clock.value=t;
    if(t<12){
@@ -274,7 +299,7 @@ export function cinema(ctx,world){
   flash.intensity=t<26?36*smooth((travel-.8)*5)*(1-(Math.max(0,t-12)%2)/2):burst*22*(1-smooth(t-27.5));
   opening.position.copy(t<11.63?convergence:t<26?bell:gate);
   opening.scale.setScalar(t<12?7*merge:t<26?3.7:1.9+3.1*burst);opening.material.opacity=(t>=26?.58:.83)*(1-smooth((t-27.4)/1.24));
-  once(27.24,()=>{ctx.burst(172,.45,2.1);ctx.burst(1864,.22,1.27)});
+  once(27.24,()=>strike(true));
   rubble.visible=t>=27.24;
   for(let i=0;i<dust.length;i++){
     const a=clamp((t-27.24)/2.42),p=dust[i];
@@ -290,7 +315,11 @@ export function cinema(ctx,world){
   }
   for(const d of [28,28.42])once(d,()=>{ctx.burst(3187,.23,.09);ctx.bellNote(1064,.061,0,.39)});
   fade=smooth(elapsed-34);
-  if(elapsed>=35){ctx.state().open=true;ctx.seal.visible=false;reset();ctx.save();notify('Raggiungi la miniera — Pozzo XVII')}
+  if(elapsed>=35&&ctx.voices.id!==narrator){
+   ctx.state().open=true;ctx.seal.visible=false;reset();
+   rig.position.set(40,0,-8.25);ctx.view(0,-.045);ctx.portal.visible=true;
+   ctx.save();notify('Pozzo XVII · La miniera è aperta');
+  }
  }
  const brideLines=[
   ['Il mio amore non è più tornato…',3.3],
