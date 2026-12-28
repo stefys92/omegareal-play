@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {obj,mesh,mat,grain,box,oval,ring,rod,path,bake,canvas,pi} from './craft.mjs';
+import {obj,mesh,mat,grain,box,oval,ring,rod,path,bake,canvas,pi} from './craft.mjs?v=323';
 
 // The ore animation has a real opening and no inventory grid. Use the same
 // leather already present on Arthur's pick-up, with contact shading in the lining.
@@ -9,7 +9,7 @@ export function satchel(camera){
  const brass=mat(0xe4b35d,.47,.46,0x6a421d),lining=mat(0x261815,.1,.79,0x120c08);
  const thread=mat(0xc69b69,0,.88,0x462e19);
  for(let m of [skin,edge]){
-  m.emissiveMap=m.map;m.emissive.copy(m.color);m.emissiveIntensity=.78
+  m.emissiveMap=m.map;m.emissive.copy(m.color);m.emissiveIntensity=.39
  }
  function leather(p,x,y,z,w,h,d,r,m){
   const s=new T.Shape(),a=w*.5,b=h*.5;

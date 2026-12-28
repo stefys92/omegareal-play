@@ -10,7 +10,9 @@ export function brightenBone(root) {
         const mat = m.material.clone();
         mat.emissive = new THREE.Color("#2a2420");
         mat.emissiveMap = mat.map ?? null;
-        mat.emissiveIntensity = 0.35;
+        mat.color.multiplyScalar(.63);
+        mat.roughness=.91;
+        mat.emissiveIntensity = .19;
         m.material = mat;
     });
 }

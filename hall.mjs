@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {plan} from './plan318.mjs';
-import {obj,mesh,mat,grain,box,oval,cyl,ring,rod,path,lathe,bake,canvas,black,patina,gold,ivory,pi,tau} from './craft.mjs';
+import {obj,mesh,mat,grain,box,oval,cyl,ring,rod,path,lathe,bake,canvas,black,patina,gold,ivory,pi,tau} from './craft.mjs?v=323';
 import {candles} from './night-wick.mjs';
 // Reflect rays through the physical floor plan. One pass, a bounded number of cell crossings, no recursive scene renders.
 function silver(layout,low,preview=false){
@@ -58,9 +58,14 @@ function silver(layout,low,preview=false){
     vec2 u=rel+d.xz*t;
     float edge=diagonal?min(1.-abs(u.x),1.-abs(u.y)):1.-abs(horizontal?u.y:u.x);
     float b=min(edge,min(p.y-.103,2.77-p.y));
-    if(b<.073){c+=fac*gild*(.46+.47*pow(abs(sin(b*105.)),4.));fac=0.;break;}
+    if(b<.061){
+     float rib=pow(abs(cos(b*144.+.17*sin(p.y*59.))),6.);
+     c+=fac*gild*(.22+.33*rib+.14*step(.8,cos(p.y*11.)));fac=0.;break;
+    }
     float beam=length(vec2(edge-.14,p.y-1.865));
-    float glow=exp(-6.*beam)*.89;
+    float candle=1.-smoothstep(.028,.047,abs(edge-.14));
+    float glow=exp(-8.*beam)*.63;
+    c+=fac*vec3(.39,.275,.14)*candle*smoothstep(1.47,1.52,p.y)*(1.-smoothstep(1.74,1.78,p.y));
     c+=fac*(vec3(1.,.51,.13)*glow+emerald*.108);
     d.xz=reflect(d.xz,h);
     fac*=.81;
@@ -133,6 +138,7 @@ export function hall(scene,low){
   // The posts carry paired sconces that face both sides of each reflecting surface.
   for(let i=0;i<coords.length;i++){
    const a=coords[i],k=a.x>0?-1:1;
+   rod(grid,patina,[a.x,1.366,a.z],[a.x+k*.138,1.472,a.z+(a.z>0?-.137:.137)],.023);
    a.x+=k*.138;a.z+=a.z>0?-.137:.137;
    cyl(grid,gold,a.x,1.48,a.z,.085,.045,.051,12)
   }
@@ -152,7 +158,7 @@ export function hall(scene,low){
    }
    for(let r of [306,370,463,485,499]){g.beginPath();g.arc(0,0,r,0,tau);g.lineWidth=5;g.strokeStyle='#e6c576';g.stroke()}
   });
-  mesh(room,new T.CircleGeometry(2.89,64),new T.MeshBasicMaterial({map:mosaic}),0,.01,0).rotation.x=-pi/2;
+  mesh(room,new T.CircleGeometry(2.89,64),new T.MeshStandardMaterial({map:mosaic,color:0xb1b29d,roughness:.48,metalness:.18,emissiveMap:mosaic,emissive:0x303828}),0,.01,0).rotation.x=-pi/2;
   const center=obj(room);
   lathe(center,oak,0,0,0,[[.414,0],[.414,.1],[.346,.141],[.294,.158],[.216,.364],[.126,.651],[.184,.948],[.273,1.117],[.337,1.179],[.312,1.251],[0,1.25]]);
   for(const [y,r] of [[.11,.407],[.166,.292],[.969,.207],[1.191,.337],[1.235,.323]])ring(center,gold,0,y,0,r,.017).rotation.x=pi/2;

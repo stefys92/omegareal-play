@@ -20,8 +20,12 @@ export const votives=[1,4,0,5,2,3],signs=[3,1,4,0,2];
 export const aligned=a=>a.every((e,k)=>e===[1,3,2][k]);
 export const engage=(a,i)=>a.map((e,k)=>(e+(k===i?1:k===(i+1)%3?3:0))%4);
 export const stopped=a=>a.every(e=>!e);
+// The capoturno speaks first. Only the displayed page unlocks Arthur.
+export const canTakeBadge=d=>!!(d.register&&(d.clues&4)&&!d.found&&!d.spent);
 export const archiveReady=d=>!!(d.spent&&d.key&&d.free&&d.clues===15&&d.register);
 export function obstruction(d){
+ if(!d.found&&!(d.clues&4))return 'Devo parlare con il capoturno nella sala turni, oltre la porta dell’Archivio.';
+ if(!d.found&&!d.register)return 'Devo aprire il registro del capoturno nella sala turni.';
  if(!d.found)return 'Devo trovare Arthur nella galleria a ovest e recuperare la sua piastrina.';
  if(!d.spent||!d.key)return 'La piastrina deve entrare nella dinamo. Devo fermare il contatore sul 17.';
  if(!d.free)return 'Sento un’anima che soffre… Non posso lasciarla qui. Devo tornare all’infermeria, oltre la porta dell’Archivio.';

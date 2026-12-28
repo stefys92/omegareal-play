@@ -6,6 +6,12 @@ export const pi=Math.PI,tau=2*pi;
 export function obj(p,x=0,y=0,z=0){const s=new T.Group();p.add(s);s.position.set(x,y,z);return s}
 export function mesh(p,g,m,x=0,y=0,z=0){let s=new T.Mesh(g,m);p.add(s);s.position.set(x,y,z);return s}
 export const mat=(color,metalness=0,roughness=.65,emissive=0)=>new T.MeshStandardMaterial({color,metalness,roughness,emissive});
+import {bindNightlow} from './devlan-nightlow.mjs';
+export function antique(tint=0xd7b37a){
+ const bronze=mat(tint,.61,.52,0x211408);
+ bindNightlow(T,loadCaretakerTexture,bronze,'ch2-antique-brass',4,.012,true);
+ return bronze
+}
 export function grain(name,tint,roughness=.8,metalness=0){
  const m=mat(tint,metalness,roughness);
  for(const [suffix,slot] of [['','map'],['-rough','roughnessMap'],['-normal','normalMap']]){

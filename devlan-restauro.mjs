@@ -35,11 +35,11 @@ export function restoration(T,scene,hand,can,tools,inscription){
       float soaked=1.-smoothstep(wet*1.45-.28,wet*1.45+.03,length((p-vec2(.51,.72))*vec2(.82,1.))+.18*n);
       float wash=wiped(clamp(mark,0.,1.),p+.031*(n-.5));
       float dry=wiped(clamp(mark-1.,0.,1.),vec2(p.x,1.-p.y)+.014*(n-.5));
-      float rim=smoothstep(.0,.11,min(min(p.x,1.-p.x),min(p.y,1.-p.y))+.043*(n-.6));
+      float rim=smoothstep(.0,.23,min(min(p.x,1.-p.x),min(p.y,1.-p.y))+.14*(n-.58));
       vec4 gold=texture2D(nameMap,p),dirty=texture2D(oldMap,p);
       vec3 mud=mix(vec3(.109,.074,.034),vec3(.027,.036,.035),soaked)*(.43+n);
       float scum=wash*(1.-dry);
-      vec3 film=mix(mud,vec3(.52,.63,.61),scum*(.23+.72*smoothstep(.48,.77,n)));
+      vec3 film=mix(mud,vec3(.30,.32,.25),scum*(.14+.52*smoothstep(.48,.77,n)));
       vec4 ink=mix(dirty,gold,dry);
       float amount=rim*(1.-dry)*(.25+.43*soaked+.24*scum);
       gl_FragColor=vec4(mix(film,ink.rgb,ink.a),max(ink.a,amount));
@@ -47,11 +47,13 @@ export function restoration(T,scene,hand,can,tools,inscription){
     }`
   }));
   overlay.name='DevLAN • patina della lapide';overlay.visible=false;scene.add(overlay);
+  const stream=new T.Mesh(new T.CylinderGeometry(.0028,.006,1,7,1,true),new T.MeshBasicMaterial({color:0xa9d9e2,transparent:true,opacity:.45,depthWrite:false}));
+  const direction=new T.Vector3(),up=new T.Vector3(0,1,0);scene.add(stream);
   const helper=new T.Object3D(),target=new T.Vector3(),start=new T.Vector3(),point=new T.Vector3();
   const normal=new T.Vector3(),rotation=new T.Quaternion(),scale=new T.Vector3(),spin=new T.Quaternion();
   const axis=new T.Vector3(0,0,1),ease=(a,b,t)=>T.MathUtils.smoothstep(t,a,b);
   function reset(){
-    overlay.visible=drops.visible=false;can.rotation.z=0;
+    stream.visible=overlay.visible=drops.visible=false;can.rotation.z=0;
     pad.visible=cloth.visible=true;pad.scale.setScalar(1);cloth.scale.setScalar(1);
     pad.position.set(0,.012,.008);cloth.position.set(.007,-.021,.009);cloth.rotation.z=-.16;
     tools.rotation.set(.16,-.16,-.11);
@@ -69,17 +71,30 @@ export function restoration(T,scene,hand,can,tools,inscription){
     // The cloth starts at the end of the last wet stroke and travels upwards.
     const pass=f<.5?T.MathUtils.clamp((f-.07)/.39,0,1):1+T.MathUtils.clamp((f-.54)/.39,0,1);
     mark.value=pouring?0:pass;
-    drops.visible=pouring||f<.47;
+    drops.visible=pouring||f<.47;stream.visible=pouring;
     if(pouring){
-      can.rotation.z=1.09*ease(0,.16,f)*(1-ease(.74,1,f));can.updateWorldMatrix(true,true);
+      const tilt=ease(0,.16,f)*(1-ease(.74,1,f));
+      can.rotation.z=1.19*tilt;
+      // Move the spout above the letters. Keep the stream below the metal lip.
+      if(!hand.userData.tracked){
+        point.set(.006+.07*Math.sin(seconds*4.1),.406,.24).applyQuaternion(rotation).add(target);
+        can.updateWorldMatrix(true,false);
+        start.set(-.238,.102,0).applyMatrix4(can.matrixWorld).sub(hand.position);
+        hand.position.lerp(point.sub(start),tilt)
+      }
+      can.updateWorldMatrix(true,true);
       start.set(-.238,.102,0).applyMatrix4(can.matrixWorld);
       const pressure=ease(.03,.16,f)*(1-ease(.76,.97,f));
+      point.set(Math.sin(seconds*4.1)*.142,.066,.02).applyQuaternion(rotation).add(target);
+      direction.subVectors(point,start);stream.visible=pressure>.025&&direction.y<0;
+      stream.position.lerpVectors(start,point,.5);stream.scale.set(pressure,direction.length(),pressure);
+      stream.quaternion.setFromUnitVectors(up,direction.normalize());
       for(let j=0;j<36;j++){
-        const u=(seconds*2.35+j/36)%1;
-        point.set((Math.sin(seconds*4.1)*.142+.025*Math.cos(j*2.31))*u,.066+.024*Math.sin(j),.02);
+        const u=((seconds*1.72+j/36)%1)**1.62;
+        point.set((Math.sin(seconds*4.1)*.142+.012*Math.cos(j*2.31)),.066+.024*Math.sin(j),.02);
         point.applyQuaternion(rotation).add(target).lerp(start,1-u);
-        point.y+=.21*u*(1-u);
-        splash(j,point.x,point.y,point.z,.009*pressure,.018*pressure);
+        point.y+=.034*u*(1-u);
+        splash(j,point.x,point.y,point.z,.0024*pressure,.006*pressure);
       }
     }else{
       const dry=f>=.5,travel=(dry?pass-1:pass)*4,row=Math.min(3,Math.floor(travel)),u=travel-row;
@@ -95,7 +110,7 @@ export function restoration(T,scene,hand,can,tools,inscription){
       tools.rotation.set(0,0,0);pad.visible=f<.53;cloth.visible=f>.47;
       pad.position.set(.13*ease(.47,.53,f),0,0);
       cloth.position.set(-.13*(1-ease(.47,.53,f)),0,0);cloth.rotation.z=0;
-      pad.scale.set(1+.045*pressure,1+.06*pressure,1-.34*pressure).multiplyScalar(1-ease(.47,.53,f));
+      pad.scale.set(1.16+.045*pressure,1.13+.06*pressure,1-.34*pressure).multiplyScalar(1-ease(.47,.53,f));
       cloth.scale.setScalar(ease(.47,.53,f));
     }
     if(!drops.visible)return;

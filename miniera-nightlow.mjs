@@ -4,9 +4,9 @@ import {finishMaps} from './devlan-nightlow.mjs?v=307';
 
 // Same albedo and packed height (R) / roughness (G) as the six Nightlow modules.
 const surfaces = {
-  Rock:   ['mine-shale', 5.6, .47, .04, .14],
+  Rock:   ['mine-shale', 4.86, .73, .025, .078],
   Block:  ['castle-wall', 1.8, .72, .04, .061],
-  Pave:   ['crypt-pedestal-stone', 1.55, .44, .04, .05],
+  Pave:   ['mine-shale', 2.26, .92, .012, .026],
   Oak:    ['exp-oak', 1.5, .76, .02, .036],
   Grip:   ['exp-oak', .52, .69, .02, .036],
   Iron:   ['wrought-iron', .85, .53, .42, .022],
@@ -67,6 +67,35 @@ export function joinRigid(group){
 }
 const identity=new T.Matrix4();
 
+// The wood fibres of exp-oak run along V. GLB boxes have split normals at
+// board edges. Find each indexed island once, before cloning any sections.
+// A quarter-turn preserves texture density, handedness and shared edges.
+export function orientBoards(index,uv){
+  const n=uv.count,roots=new Uint32Array(n),bounds=new Float32Array(n*4);
+  for(let i=0;i<n;i++){roots[i]=i;bounds[i*4]=Infinity}
+  function find(a){
+    while(a!==roots[a]){roots[a]=roots[roots[a]];a=roots[a]}
+    return a
+  }
+  for(let k=0;k<(index?index.count:n);k+=3){
+    const a=index?find(index.getX(k)):k;
+    for(let j=1;j<=2;j++)roots[index?find(index.getX(k+j)):k+j]=a
+  }
+  for(let i=0;i<n;i++){
+    const j=4*(roots[i]=find(i)),u=uv.getX(i),v=uv.getY(i);
+    if(bounds[j]===Infinity){
+      bounds[j]=bounds[j+2]=u;bounds[j+1]=bounds[j+3]=v;
+    }else{
+      bounds[j]=Math.min(bounds[j],u);bounds[j+1]=Math.min(bounds[j+1],v);
+      bounds[j+2]=Math.max(bounds[j+2],u);bounds[j+3]=Math.max(bounds[j+3],v)
+    }
+  }
+  for(let i=0;i<n;i++){
+    const j=4*roots[i];
+    if(bounds[j+2]-bounds[j]>1.07*(bounds[j+3]-bounds[j+1]))uv.setXY(i,uv.getY(i),-uv.getX(i))
+  }
+}
+
 // Project in metres before the gallery is cloned and bent. The source GLB
 // has a separate unit UV square on every rail segment and every cliff face.
 export function mineUV(geometry,id){
@@ -94,6 +123,7 @@ export function mineUV(geometry,id){
     const side=ax>ay&&ax>az,top=ay>=ax&&ay>az;
     uv.setXY(i,(side?p.getZ(i):p.getX(i))*scale,(top?p.getZ(i):p.getY(i))*scale);
   }
+  if(id==='Oak')orientBoards(geometry.index,uv);
   uv.needsUpdate=true;
 }
 

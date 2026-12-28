@@ -1,8 +1,8 @@
 import {givens,crowned,clash} from './rules319.mjs';
 import {hitbox,plaque} from './focus.mjs';
 import * as T from 'three';
-import {obj,mesh,mat,grain,box,oval,cyl,ring,rod,path,lathe,bake,canvas,black,patina,gold,ivory,pi,tau} from './craft.mjs';
-import {seated} from './arthur.mjs';
+import {obj,mesh,mat,grain,box,oval,cyl,ring,rod,path,lathe,bake,canvas,black,patina,gold,ivory,pi,tau} from './craft.mjs?v=323';
+import {seated} from './arthur.mjs?v=323';
 import {candles} from './night-wick.mjs';
 const tile=.081,coord=i=>tile*(i-3.5);
 export function chessTable(group){
@@ -57,7 +57,8 @@ export function chessTable(group){
  bake(stand);
  const banks=[];
  for(const locked of [false,true]){
-  const o=obj(group),finish=locked?gold:ivory;
+  const o=obj(group),finish=locked?gold:mat(0xb99d73,.19,.46,0x110b04);
+  cyl(o,black,0,.001,0,.032,.004,.031,28);
   lathe(o,finish,0,0,0,[[0,0],[.03,.001],[.031,.005],[.026,.01],[.026,.015],[.019,.02],[.012,.03],[.008,.052],[.018,.056],[.018,.06],[.01,.064],[.016,.071],[.022,.08],[.015,.082],[0,.082]],24);
   for(const [y,r] of [[.009,.028],[.054,.016],[.072,.017]])ring(o,patina,0,y,0,r,.0018,20).rotation.x=pi/2;
   for(let i=0;i<8;i++){const a=i*pi/4,dx=Math.sin(a),dz=Math.cos(a);

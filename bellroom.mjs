@@ -1,5 +1,6 @@
+import {antique} from './craft.mjs?v=323';
 import * as T from 'three';
-import {obj,mesh,mat,grain,box,oval,cyl,ring,rod,path,lathe,bake,canvas,black,patina,gold,ivory,pi,tau} from './craft.mjs';
+import {obj,mesh,mat,grain,box,oval,cyl,ring,rod,path,lathe,bake,canvas,black,patina,gold,ivory,pi,tau} from './craft.mjs?v=323';
 import {candles} from './night-wick.mjs';
 import {hitbox} from './focus.mjs';
 import {engage,stopped,X,TOP} from './rules319.mjs';
@@ -13,8 +14,7 @@ export function bellRoom(scene){
   const fixed=obj(room),oak=grain('noce-220',0x945630),stone=grain('conci-220',0xbbafa4),steel=grain('metallo_arrugginito',0x664c39,.51,.5);
   for(const m of [stone,oak,steel]){m.emissiveMap=m.map;m.emissive.setHex(m===stone?0x514039:0x663e29)}
   const gunmetal=mat(0x252326,.32,.61,0x0b0908);
-  const machined=grain('calcare-220',0xc18a4d,.63,.54);
-  machined.emissiveMap=machined.map;machined.emissive.setHex(0x43260d);machined.normalScale.setScalar(.23);
+  const machined=antique();
   const verdigris=mat(0x355044,.46,.61,0x0c1713);
   for(const d of [-1,1]){
    box(fixed,stone,d*2.59,7.36,0,.2,15.2,7.42);
@@ -45,8 +45,10 @@ export function bellRoom(scene){
       oval(fixed,patina,x,y+1.295,z,.068,.088,.068)}
     }
     if(j%6===3){
-     box(fixed,steel,-d*2.17,y+1,z,.46,.05,.22);
-     bank.push({x:-2.116*d,y:y+1.027,z,h:.323,r:.046})
+     const sx=-d*2.39;
+     rod(fixed,patina,[sx,y+1.24,z],[sx+.26*d,y+1.42,z],.024);
+     box(fixed,steel,sx+d*.126,y+1.45,z,.31,.045,.22);
+     bank.push({x:sx+.17*d,y:y+1.473,z,h:.323,r:.046})
     }
    }
    for(let side of [-1,1])rod(fixed,oak,[xx+side*.817,i*3.3+1.02,1.94*d],[xx+side*.817,i*3.3+4.32,-1.94*d],.072);
@@ -77,7 +79,7 @@ export function bellRoom(scene){
     a.rotate(pi/30)
    }
   });
-  mesh(trim,new T.CircleGeometry(1.502,96),new T.MeshBasicMaterial({map:dial,color:0xdfbe93}),0,2.21,0);
+  mesh(trim,new T.CircleGeometry(1.502,96),new T.MeshBasicMaterial({map:dial,color:0xbca17e}),0,2.21,0);
   for(let r of [1.01,1.32,1.52,1.582])ring(trim,r>1.5?patina:steel,0,2.21,.016,r,r>1.5?.046:.016,80);
   box(trim,oak,0,.771,.39,3.026,.31,.628);
   for(let d of [-1,1]){

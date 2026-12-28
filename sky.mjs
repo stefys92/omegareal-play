@@ -33,7 +33,7 @@ export function spirits(parent,start,end){
   const t=i/96,u=new T.Vector3().lerpVectors(start,end,t);u.y+=8.7*4*t*(1-t);
   const tangent=new T.Vector3(end.x-start.x,end.y-start.y+34.8*(1-2*t),end.z-start.z).normalize();
   const normal=new T.Vector3(-tangent.y,tangent.x,0).normalize();
-  for(let d of [-1,1]){pts.push(...u.clone().addScaledVector(normal,d*(.63+2.53*Math.sin(Math.PI*t))).toArray());uv.push(t,(d+1)/2)}
+  for(let d of [-1,1]){pts.push(...u.clone().addScaledVector(normal,d*(.42+1.59*Math.sin(Math.PI*t))).toArray());uv.push(t,(d+1)/2)}
   if(i<96){const k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2)}
  }
  strip.setAttribute('position',new T.Float32BufferAttribute(pts,3));strip.setAttribute('uv',new T.Float32BufferAttribute(uv,2));strip.setIndex(indices);
@@ -51,10 +51,10 @@ export function spirits(parent,start,end){
     c=mix(c,vec3(1.,.06,.15),smoothstep(.83,1.,u));
     float glow=exp(-pow(abs(v.y-.5)*3.,2.));
     float edge=smoothstep(.0,.21,v.y)*(1.-smoothstep(.79,1.,v.y));
-    float travel=clamp((clock-9.2)/2.45,0.,1.12);
+    float travel=clamp((clock-9.2)/2.27,0.,1.12);
     float shimmer=pow(.5+.5*cos(212.*v.y+14.*v.x-3.*clock),6.);
     float a=(1.-smoothstep(travel-.09,travel,v.x))*(1.-smoothstep(12.,13.98,clock));
-    gl_FragColor=vec4(c*(.84+.06*shimmer)+glow*.076,edge*a*(.56+.31*glow));
+    gl_FragColor=vec4(c*(.84+.06*shimmer)+glow*.076,edge*a*(.47+.31*glow)*smoothstep(9.2,9.52,clock));
    }`
  }));arc.renderOrder=4;parent.add(arc);
  return {portrait,get ready(){return video.readyState>=2},update(t){arc.material.uniforms.clock.value=t;arc.visible=t>9.2&&t<14;if(t>11&&!video.paused)video.pause()},dispose(){video.pause();movie.dispose();video.removeAttribute('src');video.load()}}

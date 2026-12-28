@@ -1,11 +1,11 @@
 import * as T from 'three';
 import {shade,china,border,corners,fleuron} from './villa-details.mjs';
-import {obj,mesh,mat,grain,box,oval,cyl,ring,rod,path,lathe,bake,canvas,black,patina,gold,ivory,pi,tau} from './craft.mjs';
+import {obj,mesh,mat,grain,box,oval,cyl,ring,rod,path,lathe,bake,canvas,black,patina,gold,ivory,pi,tau} from './craft.mjs?v=323';
 import {plaque,hitbox} from './focus.mjs';
 import {payroll,deaths,falseShift,aligned,signs} from './rules319.mjs';
 import {fire} from './night-wick.mjs';
 const oak=grain('noce-220',0x966449),iron=grain('metallo_arrugginito',0x887465,.59,.31),velvet=grain('lino_trama_v8',0x861c34),bone=mat(0xbdb6a4,.06,.33),wine=mat(0x5d0917),gem=mat(0x278e68,.56,.14,0x094333);
-const damask=grain('velluto_damasco_v9',0xe8a68e,.86);
+const damask=grain('velluto_damasco_v9',0xb16e63,.9);
 const brass=grain('metallo_arrugginito',0xf3cb8b,.76,.35);
 const silk=mat(0xe4c68e,.27,.54);
 const flat=(p,m,x,y,z,w,h)=>{const a=mesh(p,new T.PlaneGeometry(w,h),m,x,y,z);a.rotation.x=-pi/2;return a};
@@ -90,7 +90,9 @@ export function registers(parent){
    const row=(d?deaths:payroll)[j];
    row.forEach((s,l)=>title(s,cols[l],y+77,l?52:47,'bold',l?(d?240:139):d?451:290));
   }
-  title('Folio   '+(page[d]+1)+'  /  '+(d?2:3),450,980,35,'italic');
+  a.strokeStyle=d?'#6c2f27':'#2f463c';a.lineWidth=12;
+  a.beginPath();a.moveTo(48,927);a.lineTo(852,927);a.stroke();
+  title((d?'Decessi':'Paghe')+'    ·    '+(page[d]+1)+'  /  '+(d?2:3),450,980,35,'italic');
   textures[d].needsUpdate=true
  }
  for(let d=0;d<2;d++){
@@ -98,7 +100,7 @@ export function registers(parent){
   const paper=flat(root,new T.MeshBasicMaterial({map:t}),x,.043,0,.636,.728);panels.push(paper);
   for(let k=0;k<5;k++)targets.push(hitbox(root,x,.052,((402+k*116)/1030-.5)*.728,.59,.01,.081));
  }
- for(let d=0;d<2;d++)for(let m of [-1,1])targets.push(plaque(root,m===-1?'‹   Prima':'Dopo   ›',.265,.071,(d-.5)*.68+m*.15,.051,.412,true));
+ for(let d=0;d<2;d++)for(let m of [-1,1])targets.push(plaque(root,(m<0?'‹  ':'')+(d?'Decessi':'Paghe')+(m>0?'  ›':''),.265,.071,(d-.5)*.68+m*.15,.051,.412,true));
  return {root,door,eye:[0,1.55,.14],at:[0,.017,.041],span:1.168,ratio:1.28,
   reset(){page.fill(0);selection.fill(-1);draw(0);draw(1)},
   begin(a){api=a;api.bind(targets);api.say('Chi ha iniziato il turno dopo la morte? Abbina la paga al decesso. Sfoglia i due libri.')},
@@ -251,7 +253,7 @@ export function blade(parent){
 }
 
 export function oven(parent){
- const root=obj(parent),stone=grain('calcare-220',0xb28e6c),set=obj(root),hinge=obj(root,0,.041,.217);
+ const root=obj(parent),stone=grain('calcare-220',0xb28e6c),set=obj(root),pivot=obj(root,-.372,.041,.217),hinge=obj(pivot,.372,0,0);
  const cast=mat(0x302a28,.46,.54),ember=mat(0xd76b21,.24,.53,0xab3107);
  box(hinge,cast,0,.215,0,.748,.409,.061);
  box(hinge,iron,0,.217,.032,.679,.332,.014);
@@ -329,6 +331,10 @@ export function oven(parent){
   bake(a);
   pads.push(hitbox(root,x,.052,.521,.347,.086,.344));plate.push(a)
  }
+ for(const y of [.123,.374])cyl(set,patina,-.374,y,.217,.024,.094);
+ lathe(set,iron,0,.057,.068,[[0,0],[.13,0],[.19,.027],[.201,.049],[.186,.053],[.13,.027],[0,.027]],40);
+ rim(set,patina,0,.106,.068,.194,.006);
+ shade(set,0,.086,.068,.31,.26);
  bake(set);bake(hinge);
  let pattern=[],step=0,round=3,watch=0,lit=-1,blink=0,api;
  const perform=()=>{watch=.001;step=0;api.say('Osserva i piatti · Brindisi '+(round-2)+' / 3')};
@@ -343,10 +349,10 @@ export function oven(parent){
     if(j>=round){watch=0;lit=-1;api.say('Ripeti i '+round+' bagliori nello stesso ordine.')}
     else{const k=j>=0&&b-j<.69?pattern[j]:-1;if(k>=0&&k!==lit)api.fx('click');lit=k}
    }else if(blink<=0)lit=-1;
-   lights.forEach((m,k)=>{m.emissiveIntensity=k===lit?1.86:0;m.color.setHex(k===lit?colors[k]:0xb19773);plate[k].position.y=k===lit?.033:.003})
+   lights.forEach((m,k)=>{m.emissiveIntensity=k===lit?1.12:0;m.color.setHex(k===lit?colors[k]:0xdbc39f);plate[k].position.y=k===lit?.033:.003})
   },
-  exit(){lights.forEach((m,i)=>{m.color.setHex(0xb19773);m.emissiveIntensity=0;plate[i].position.y=.003})},
-  reveal(f){hinge.rotation.x=1.44*f}
+  exit(){lights.forEach((m,i)=>{m.color.setHex(0xdbc39f);m.emissiveIntensity=0;plate[i].position.y=.003})},
+  reveal(f){pivot.rotation.y=-1.81*f}
  }
 }
 export function envy(parent){
@@ -381,7 +387,7 @@ export function envy(parent){
   oval(set,i%4?gold:gem,.885*Math.cos(a),.36+.362*Math.sin(a),-.123,.015,.015,.014,9)
  }
  for(let k=0;k<5;k++){
-  const x=(k-2)*.3,m=mat(0x183f30,.3,.28,0x11dd8b);m.emissiveIntensity=0;
+  const x=(k-2)*.3,m=mat(0x183f30,.3,.28,0x119965);m.emissiveIntensity=0;
   cyl(set,brass,x,0,.207,.142,.046,.15,8);
   rim(set,gold,x,.039,.207,.13,.004,8);
   for(let i=0;i<8;i++)stud(set,x+.114*Math.cos(i*pi/4),.052,.207+.114*Math.sin(i*pi/4));
@@ -395,7 +401,7 @@ export function envy(parent){
   reset(){seq=[];lamps.forEach(m=>m.emissiveIntensity=0)},
   begin(a){api=a;api.bind(tiles);a.say('Il riflesso mente. Segui la freccia e tocca i cinque intarsi del mosaico.')},
   select(i){if(i!==signs[seq.length]){seq=[];lamps.forEach(m=>m.emissiveIntensity=0);return api.say('La traccia si spegne. Cerca il verso della freccia nello specchio.')}
-   lamps[i].emissiveIntensity=.65;seq.push(i);if(seq.length===5)api.finish()},
+   lamps[i].emissiveIntensity=.42;seq.push(i);if(seq.length===5)api.finish()},
   reveal(f){root.position.y=-.48*f;root.visible=f<.96}
  }
 }

@@ -16,15 +16,16 @@ export const count=s=>s.mask.toString(2).split('1').length-1;
 export function record(raw){
  const v=raw?.version===317?raw:{}, asked=(v.asked|0)&127, solved=(v.solved|0)&asked,taken=(v.taken|0)&solved,mask=(v.mask|0)&taken;
  const open=mask===127&&!!v.open,legend=open&&!!v.legend,crystal=legend&&!!v.crystal;
- return {version:317,asked,solved,taken,mask,open,legend,crystal,complete:crystal&&!!v.complete,letters:!!raw?.letters,peek:!!v.peek,bread:v.bread===2?2:v.bread===1?1:0,candles:Math.max(0,Math.min(6,v.candles|0)),depth:open?{...v.depth}:{},run:v.run||Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+ return {version:317,asked,solved,taken,mask,open,legend,crystal,complete:crystal&&!!v.complete,letters:!!raw?.letters,portraitSeen:!!v.portraitSeen,bread:v.bread===2?2:v.bread===1?1:0,candles:Math.max(0,Math.min(6,v.candles|0)),depth:open?{...v.depth}:{},run:v.run||Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 }
 export function advance(s,i,field){
  const need={asked:127,solved:s.asked,taken:s.solved,mask:s.taken}[field],bit=1<<i;
  if(i<0||i>6||!(need&bit)||(s[field]&bit))return false;
  s[field]|=bit;return true
 }
-export function objective(s){
+export function objective(s,powered=false){
  if(s.complete)return 'Prima della firma del contratto  ·  Livello IV concluso';
+ if(s.crystal&&!powered)return 'Mulino · verifica che la ruota giri e attendi la carica del regolatore';
  if(s.crystal)return 'Al mulino  ·  inserisci il cristallo nel regolatore al piano superiore';
  if(s.legend){
   if(s.depth.ore!==3)return 'Pozzo XVII  ·  estrai i tre minerali al fronte di scavo';
@@ -33,7 +34,12 @@ export function objective(s){
  }
  if(s.open){
   const d=s.depth;
-  if(!d.found)return 'Raggiungi la miniera — Pozzo XVII';
+  if(!d.found){
+   if(!d.light)return 'Raggiungi la miniera — Pozzo XVII';
+   if(!(d.clues&4))return 'Archivio · cerca il capoturno nella sala turni';
+   if(!d.register)return 'Sala turni · apri il registro del capoturno';
+   return 'Scavo III · cerca Arthur nella galleria a ovest'
+  }
   if(!d.spent||!d.key)return 'Sala pompe · riattiva la dinamo con la piastrina';
   if(!d.free)return 'Archivio · aiuta l’anima sofferente';
   if(!d.plate)return 'Archivio · ascolta le testimonianze e cerca la lastra';
@@ -56,9 +62,9 @@ export function journal(state,items,close){
  for(const [i,[sin,name,line]] of souls.entries()){
  const b=1<<i,done=v.mask&b;
  sheet.insertAdjacentHTML('beforeend','<section style="border-top:1px solid #665547;padding:10px 0"><b style="color:#'+colors[i].toString(16).padStart(6,'0')+'">'+(done?'◆ ':'◇ ')+sin+'</b>　'+(v.asked&b?name:'Lapide da scoprire')+'<br><small>'+(done?line:v.taken&b?'Consegna · '+gifts[i]:v.solved&b?'Raccogli '+gifts[i]:v.asked&b?gifts[i]+' · «'+hints[i]+'»'+(i===4&&v.bread===2?' · «Pane freddo? Portami qualcosa di caldo… o la mia mela!»':'')+'<details><summary style="cursor:pointer;color:#deb77b">Aiuto · mostra il luogo</summary>'+places[i]+'</details>':'Bagna e pulisci la lapide.')+'</small></section>')}
- if(v.peek)sheet.insertAdjacentHTML('beforeend','<section style="border-top:1px solid #665547;padding:10px 0"><b>Dietro il ritratto</b><p>Dal cunicolo ho visto una tomba. Una piccola campana dorata è cucita sul bordo del velo.'+(v.letters?' È quella che Emily descrive nella lettera ad Arthur.':'')+'</p></section>');
+ if(v.portraitSeen)sheet.insertAdjacentHTML('beforeend','<section style="border-top:1px solid #665547;padding:10px 0"><b>Dietro il ritratto</b><p>Attraverso gli occhi del quadro ho visto la cripta. Sulla parete di fronte c’è una targa di ottone.</p></section>');
  if(v.depth.plate)sheet.insertAdjacentHTML('beforeend','<section><b>Lastra VIII</b><p>Sul vetro, dietro il velo di Emily, qualcuno ha raschiato via un volto.'+(v.legend?' Se tornassi a prima della firma, potrei impedire all’Innominato di legare i minatori alla maledizione.':'')+'</p></section>');
- if(v.letters)sheet.insertAdjacentHTML('beforeend','<article style="background:#d7bf96;color:#361d14;padding:16px"><b>Due fotografie · 1897</b><div><img width="42%" src="assets/photos/portrait-sposa.webp" alt="La sposa"><img width="42%" src="minatore283.png" alt="Arthur"></div><i>Arthur mio, ancora pochi giorni e siamo insieme. Ho cucito una campana nel velo, come quella che suonavi per dirmi che eri tornato. Ti aspetto alla cappella. Emily</i><hr>Emily, amore mio, non venire al pozzo. Stamattina il capoturno ha strappato una pagina dal registro. Sul banco è rimasto un solo chiodo vuoto. Ricordati del mio numero, il 17. Arthur</article>');
+ if(v.letters)sheet.insertAdjacentHTML('beforeend','<article style="background:#d7bf96;color:#361d14;padding:16px"><b>Due fotografie · 1897</b><div><img width="42%" src="assets/photos/portrait-sposa.webp" alt="La sposa"><img width="42%" src="minatore283.png" alt="Arthur"></div><i>Arthur mio, ancora pochi giorni e siamo insieme. Ti aspetto alla cappella. Emily</i><hr>Emily, amore mio, non venire al pozzo. Stamattina il capoturno ha strappato una pagina dal registro. Sul banco è rimasto un solo chiodo vuoto. Ricordati del mio numero, il 17. Arthur</article>');
  sheet.scrollTop=0;if(!sheet.open)sheet.showModal()
  }
  return {show,sheet}

@@ -22,8 +22,8 @@ export function updateForestLOD(T,entries,rig,pressure=false){
  for(const {mesh,near,far} of entries){
    let pos=forestPositions.get(mesh);if(!pos){pos=new T.Vector3();forestPositions.set(mesh,pos);}
    pos.copy(mesh.boundingSphere.center);mesh.localToWorld(pos);
-   const distance=pressure&&mesh.name.indexOf('vasi')<0?Math.hypot(pos.x-rig.position.x,pos.z-rig.position.z)-Math.min(5,mesh.boundingSphere.radius):pos.distanceTo(rig.position)-mesh.boundingSphere.radius;
-   const next=distance>(pressure?12:25)?far:distance<(pressure?9:20)?near:mesh.geometry;
+   const distance=mesh.name.indexOf('vasi')<0?Math.hypot(pos.x-rig.position.x,pos.z-rig.position.z)-Math.min(5,mesh.boundingSphere.radius):pos.distanceTo(rig.position)-mesh.boundingSphere.radius;
+   const next=distance>(pressure?10:17)?far:distance<(pressure?8:14)?near:mesh.geometry;
    if(next!==mesh.geometry){mesh.geometry=next;mesh.computeBoundingSphere();}
  }
 }
@@ -73,6 +73,9 @@ export function rearWallPass(T,scene,camera,renderer,entranceClosed=()=>false,un
  function blocked(bounds){
   if(tunnel)return bounds.min.y>-.15;
   if(behindRearWall(eye,bounds))return true;
+  if(eye.x>29.3&&bounds.max.x<28.75&&(
+   coveredByPlane(eye,bounds,true,29,5.2,31.9,.02,1.67)||
+   coveredByPlane(eye,bounds,true,29,-31.9,2.4,.02,1.67)))return true;
   if(coveredByPlane(eye,bounds,true,33,13.18,20.82,.15,5.85)||
      coveredByPlane(eye,bounds,true,47,13.18,20.82,.15,5.85))return true;
   if(eye.z>21.25||eye.z<20.75){
@@ -104,11 +107,22 @@ export function rearWallPass(T,scene,camera,renderer,entranceClosed=()=>false,un
   if(moved)c.geometryDirty=true;
   if(exterior){
    const b=c.bounds;
+   // The solid partitions and stair landing also occlude small furnishings
+   // through the front windows when the camera is on the long outside lane.
+   if(eye.z>27&&eye.y<2.1&&b.min.z>13.01&&b.max.z<20.98&&b.min.x>33.1&&b.max.x<46.9&&(
+       coveredByPlane(eye,b,true,42.65,13.07,19.61,.14,2.94)||
+       coveredByPlane(eye,b,false,21,35.99,38.78,.11,5.91)||
+       coveredByPlane(eye,b,false,21,41.22,43.97,.11,5.91)||
+       coveredByPlane(eye,b,false,21,44.08,45.68,.13,.98)||
+       coveredByPlane(eye,b,false,21,33.2,46.8,2.43,3.8)
+   )){hidden.push(o);o.visible=false;return}
    if(!frustum.intersectsBox(b)){hidden.push(o);o.visible=false;return}
-   if(o.material?.fog===true&&!o.material.emissiveMap&&o.material.emissive?.getHex()===0){
+   if(o.material?.fog===true&&!o.material.transparent&&o.material.emissiveIntensity<=1){
+    // Retain every silhouette. In dense exterior fog skip sub-pixel fittings,
+    // including the baked wood and brass materials used on distant buildings.
     const d=b.distanceToPoint(eye);
     const size=Math.max(b.max.x-b.min.x,b.max.y-b.min.y,b.max.z-b.min.z);
-    const range=size<.32?13:size<1.1?19:size<3?25:34;
+    const range=(size<.32?14:size<1.1?21:size<3?26:37)*(scene.fog?.density<.05?1.27:1);
     if(d>range){hidden.push(o);o.visible=false;return}
    }
   }
@@ -123,7 +137,8 @@ export function rearWallPass(T,scene,camera,renderer,entranceClosed=()=>false,un
   previous.apply(this,args);
   if(!enabled||args[2]!==camera||renderer.xr.isPresenting||renderer.shadowMap.needsUpdate)return;
   eye.setFromMatrixPosition(camera.matrixWorld);closed=entranceClosed();tunnel=enclosedTunnel(eye,underground());
-  exterior=outdoorMode&&!tunnel&&eye.y>0&&scene.fog?.density>=.055;
+  const inMill=eye.z<.99&&eye.z>-4.18&&eye.x>41.8&&eye.x<47.7;
+  exterior=outdoorMode&&!tunnel&&eye.y>0&&(scene.fog?.density>=.055||inMill);
   if(exterior)frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
   if(exterior||tunnel||(eye.z>12&&eye.z<30&&eye.x>30&&eye.x<50&&eye.y>0&&eye.y<6))scene.traverseVisible(test);
  };

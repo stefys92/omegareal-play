@@ -1,10 +1,11 @@
-import {grain} from './craft.mjs';
-import {timegate} from './timegate.mjs';
+import {objective} from './vows.mjs?v=323';
+import {grain} from './craft.mjs?v=323';
+import {timegate} from './timegate.mjs?v=323';
 import {fire,flameMaterial,FLAME_GEO} from './night-wick.mjs';
-import {spirits,prepare} from './sky.mjs';
-import {belfry} from './tower.mjs';
-import {quartz} from './quartz.mjs';
-import {colors,advance,count} from './vows.mjs';
+import {spirits,prepare} from './sky.mjs?v=323';
+import {belfry} from './tower.mjs?v=323';
+import {quartz} from './quartz.mjs?v=323';
+import {colors,advance,count} from './vows.mjs?v=323';
 const clamp=x=>Math.min(1,Math.max(0,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x)),tau=Math.PI*2;
 export function cinema(ctx,world){
  const {scene,rig,T,renderer,camera,notify,head}=ctx;
@@ -37,14 +38,14 @@ export function cinema(ctx,world){
   if(oldAudio){oldAudio[0].volume=oldAudio[1];oldAudio=null}
   if(screen){screen.removeFromParent();screen.geometry.dispose();screen.material.dispose();rt.dispose();screen=rt=null}
   layer.traverse(m=>{if(m.isInstancedMesh)m.dispose();if((m.isMesh||m.isPoints)&&m.geometry!==FLAME_GEO)m.geometry.dispose();if(m.material!==flameMaterial)m.material?.dispose()});
-  textures.forEach(a=>a.dispose());textures.clear();layer.clear();events.clear();dust=[];
-  document.body.classList.remove('spirit308');caption('');veil.style.opacity=0;
+  textures.forEach(a=>a.dispose());textures.clear();layer.clear();delete layer.userData.collet;events.clear();dust=[];
+  document.body.classList.remove('spirit308','v321-film');caption('');veil.style.opacity=0;
   if(kind==='end'&&!ctx.state().complete)ctx.mill.state.activated=false;
-  world.lamp.intensity=0;world.arm.rotation.z=0;ctx.view(view.yaw,view.pitch);ctx.reset();kind='';index=-1;t=0
+  world.lamp.intensity=0;world.tongue.rotation.z=world.arm.rotation.z=0;ctx.view(view.yaw,view.pitch);ctx.reset();kind='';index=-1;t=0
  }
  function start(name,i=-1,after=null){
   if(kind)return;
-  kind=name;index=i;t=0;last=performance.now();view=ctx.sample();ctx.reset();document.body.classList.add('spirit308');
+  kind=name;index=i;t=0;if(name==='end'&&ctx.state().complete)t=13.6;last=performance.now();view=ctx.sample();ctx.reset();document.body.classList.add('spirit308','v321-film');
   worldPos=camera.getWorldPosition(new T.Vector3());
   flash=world.lamp;flash.color.setHex(0xffe6ca);flash.intensity=0;
   echoes=[];
@@ -83,7 +84,7 @@ export function cinema(ctx,world){
       const r=j/13,l=.118*Math.sin(j*23.572+i*2.7)*Math.sin(j*9.37+i);
       path.push(new T.Vector3(40+Math.cos(a)*r*1.24-l*Math.sin(a),1.31+Math.sin(a)*r*.96+l*Math.cos(a),-11.584))
      }
-     const g=mesh(new T.TubeGeometry(new T.CatmullRomCurve3(path,false,'catmullrom',.05),40,.011,5,false),colors[i],layer,{fog:false});
+     const g=mesh(new T.TubeGeometry(new T.CatmullRomCurve3(path,false,'catmullrom',.05),40,.022,5,false),colors[i],layer,{fog:false});
      g.visible=false;cracks.push(g);
      for(const j of [4,8]){
       const arm=[path[j]],angle=a+(j===4?1:-1)*.84;
@@ -94,7 +95,10 @@ export function cinema(ctx,world){
     }
    }
    for(let k=0;k<7;k++){
-    const color=colors[k],star=add(new T.Group()),halo=light(color,6,star),wave=mesh(new T.RingGeometry(.978,1,112),color,layer,{transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,fog:false});
+    const color=colors[k],star=add(new T.Group()),halo=light(color,6,star),wave=mesh(new T.RingGeometry(.884,1,112,4),color,layer,{transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,fog:false});
+    const alpha=[];
+    for(const a of [0,.16,.99,.33,0])for(let n=0;n<113;n++)alpha.push(1,1,1,a);
+    wave.geometry.setAttribute('color',new T.Float32BufferAttribute(alpha,4));wave.material.vertexColors=true;
     const beam=mesh(new T.CylinderGeometry(1,1,1,7),color,layer,{transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false});
     if(kind==='bell'){
      const face=souls.portrait(star,k,color);star.userData.face=face;halo.scale.setScalar(7.5);halo.material.opacity=.84
@@ -122,7 +126,11 @@ export function cinema(ctx,world){
     focus.set(42.92,4.39,-.235);
     worldPos.set(42.92,4.52,-1.89);
     tunnel=timegate(layer,focus,worldPos,colors,textures,renderer.xr.isPresenting||innerWidth<820);
-    crystal=quartz(layer,.103);crystal.position.copy(focus)
+    crystal=quartz(layer,.103);crystal.position.copy(focus);
+    // One instanced draw for the sliding collet and its seven jaws.
+    const jaws=new T.InstancedMesh(new T.BoxGeometry(.061,.098,.067),new T.MeshStandardMaterial({color:0xba9251,metalness:.69,roughness:.43}),7);
+    jaws.position.copy(focus);jaws.position.z-=.127;jaws.frustumCulled=false;
+    layer.add(jaws);layer.userData.collet=jaws
    }else{
     const audio=ctx.audio().soundtrack;if(audio&&typeof audio.volume==='number'){oldAudio=[audio,audio.volume];audio.volume=0}
    }
@@ -137,17 +145,17 @@ export function cinema(ctx,world){
  function deliver(){
   const place=smooth(t/1.26),absorb=smooth((t-1.42)/.88),bread=kind==='bread';
   shot.position.set(focus.x+.34,1.66,focus.z+1.92);shot.lookAt(focus.x,1.01,focus.z-.31);
-  offering.position.set(focus.x+.48*(1-place),.695+.34*(1-place)+.17*Math.sin(place*Math.PI)+.73*absorb,focus.z+1.15*(1-place)-absorb*.44);
+  offering.position.set(focus.x+.087*(1-place),.735+.39*(1-place)+.17*Math.sin(place*Math.PI)+.73*absorb,focus.z+1.15*(1-place)-absorb*.44);
   offering.scale.setScalar((bread?1:.79)*(1-.995*absorb));offering.rotation.set(index===3?1.44:.12,.66*place+absorb*2,0);
-  flare.position.copy(offering.position);flare.material.opacity=.19+1.2*Math.sin(absorb*Math.PI);
-  flash.position.copy(offering.position);flash.position.y+=.36;flash.intensity=.36+1.3*Math.sin(absorb*Math.PI);
+  flare.position.copy(offering.position);flare.material.opacity=.12+.54*Math.sin(absorb*Math.PI);
+  flash.position.copy(offering.position);flash.position.y+=.36;flash.intensity=.26+.86*Math.sin(absorb*Math.PI);
   once(1.18,()=>ctx.fx('touch'));
   if(bread)once(1.31,()=>{const line='Pane freddo? Portami qualcosa di caldo… o la mia mela!';caption('«'+line+'»');speak(line,1.06)});
   if(t>=(bread?6.75:2.43)){const cb=next;if(bread){ctx.state().bread=2;ctx.save()}reset();cb?.()}
  }
  function freeing(){
   const lift=smooth((t-.85)/3.45);
-  shot.position.set(focus.x+.1,1.59+lift*.8,focus.z+2.42);shot.lookAt(focus.x,1.07+lift*2.83,focus.z-.21);
+  shot.position.set(focus.x+[.34,-.16,.19,-.27,-.54,.21,.17][index],1.59+lift*.8,focus.z+2.42);shot.lookAt(focus.x,1.07+lift*2.83,focus.z-.21);
   souls.update(t);face.visible=souls.ready;face.material.uniforms.clock.value=t;
   portrait.position.set(focus.x+.12*Math.sin(t*2),1.25+3.03*lift,focus.z-.36-lift*.27);
   portrait.scale.setScalar(.306*smooth((t-.66)/.9)*(1-smooth((t-3.68)/.62)));flare.material.opacity=.71;
@@ -172,20 +180,22 @@ export function cinema(ctx,world){
    once(12.18+2*j,()=>ctx.burst(937,.1+.013*j,.18))
   });
   if(t<9.24){
-   shot.position.set(-5+lift*6,2.5+lift*9.7,16-lift*2);shot.lookAt(-5+lift*6,1.4+lift*13.6,-3)
+   shot.position.set(1.25,3.8+lift*9.6,11.8+lift*2.2);shot.lookAt(1,1.4+lift*13.6,-3)
   }else if(t<12.5){
    shot.position.set(17.91,12.7,16.9);shot.lookAt(17.6,18.42,-12)
   }else if(t<26){
    const shake=Math.pow(1-(t-12)%2/2,9)*(.05+.32*hit);
-   if(t>=21.45){
-    shot.position.set(40.49+shake,2.1+shake*Math.cos(t*53),-6.33-.58*smooth((t-21.45)/4.5));shot.lookAt(40+shake*.35,1.49,-11.6)
+   if(t>=24.53){
+    shot.position.set(40.49+shake,2.1+shake*Math.cos(t*53),-6.33-.58*smooth((t-24.53)/1.47));shot.lookAt(40+shake*.35,1.49,-11.6)
    }else{
-    shot.position.set(26+hit*21,16.4+hit*6+shake*Math.sin(t*53),-10.43+hit*13.7);shot.lookAt(bell.x+shake*Math.cos(t*63),16.7-hit*6,bell.z)
+    shot.position.set(26+hit*21,15.33+hit*7.26+shake*Math.sin(t*53),-10.43+hit*13.7);shot.lookAt(bell.x+shake*Math.cos(t*63),16.7-hit*6,bell.z)
    }
   }else{
    shot.position.set(40.49-.49*smooth((t-26)/2),2.1,-6.91+1.71*smooth((t-26)/2));shot.lookAt(gate)
   }
-  world.arm.rotation.z=t<11?0:.85*Math.cos((t-12)*Math.PI/2)*smooth(t-11)*(1-smooth(t-26));
+  const swing=smooth(t-11)*(1-smooth(t-26));
+  world.arm.rotation.z=.79*Math.cos((t-12)*Math.PI/2)*swing;
+  world.tongue.rotation.z=.391*Math.cos((t-12)*Math.PI/2-.52)*swing;
   for(let k=0;k<7;k++){
    const {star,wave,beam}=echoes[k],a=(k/7)*tau+merge*5.6,delay=12+2*k,f=clamp((t-delay)/3.35);
    once(delay,()=>{ctx.bellNote(131,.6,0,3.8);ctx.bellNote(67,.29,0,3.1);ctx.burst(144,.22+.04*k,.8)});
@@ -202,13 +212,13 @@ export function cinema(ctx,world){
     star.position.set(40+Math.cos(a+t*4)*r,1.6+Math.sin(a+t*4)*r*.64,-10.9);star.scale.setScalar(.52)
    }
    wave.visible=f>0&&f<1;wave.rotation.x=-Math.PI*.5;wave.position.copy(bell);wave.position.y-=f*12;
-   wave.scale.setScalar(.8+77*f*f);wave.material.opacity=1-f
+   wave.scale.setScalar(.8+77*f*f);wave.material.opacity=.86*(1-smooth(f))
   }
   flash.position.copy(t<26?bell:gate);flash.position.z+=1;
   flash.color.setHex(colors[Math.max(0,Math.min(6,Math.floor((t-12)/2)))]);
-  flash.intensity=t<26?36*smooth((travel-.8)*5)*(1-(Math.max(0,t-12)%2)/2):burst*52*(1-smooth(t-27.5));
+  flash.intensity=t<26?36*smooth((travel-.8)*5)*(1-(Math.max(0,t-12)%2)/2):burst*22*(1-smooth(t-27.5));
   opening.position.copy(t<11.63?convergence:t<26?bell:gate);
-  opening.scale.setScalar(t<12?7*merge:t<26?3.7:2+6*burst);opening.material.opacity=1-smooth((t-27.4)/1.24);
+  opening.scale.setScalar(t<12?7*merge:t<26?3.7:1.9+3.1*burst);opening.material.opacity=(t>=26?.58:.83)*(1-smooth((t-27.4)/1.24));
   once(27.24,()=>{ctx.burst(172,.95,2.1);ctx.burst(1864,.49,1.27)});
   rubble.visible=t>=27.24;
   for(let i=0;i<dust.length;i++){
@@ -234,7 +244,7 @@ export function cinema(ctx,world){
   flash.position.set(.82,-1.14,-32);flash.color.setHex(0x9fe5ff);flash.intensity=.94+.15*Math.sin(t*2);
   once(0,()=>speak('Un cristallo piega il tempo. I suoi frammenti sono i tre minerali. Solo il sangue dei minatori può purificarli.',1.28));
   caption(t<2.34?'«Esiste un cristallo capace di piegare il tempo.':t<5.05?'I suoi frammenti somigliano ai minerali custoditi nelle profondità della miniera.':'Ma soltanto il sangue dei minatori potrà purificarli e restituire loro il potere perduto.»');
-  if(t>8){ctx.state().legend=true;reset();ctx.save();notify('Torna dall’infermiera con i tre minerali.')}
+  if(t>8){ctx.state().legend=true;reset();ctx.save();notify(objective(ctx.state()))}
  }
  function past(){
   const c=document.createElement('canvas');c.width=768;c.height=1024;
@@ -263,13 +273,23 @@ export function cinema(ctx,world){
   mesh(new T.PlaneGeometry(5,3),0xffffff,desk,{map:planks}).position.z=-.045;
   const shadow=mesh(new T.PlaneGeometry(1.54,2.035),0x100908,desk,{transparent:true,opacity:.61});shadow.rotation.z=-.08;shadow.position.set(.007,-.021,-.021);
   mesh(new T.PlaneGeometry(1.5,2),0xffffff,desk,{map}).rotation.z=-.08;
-  const pen=mesh(new T.CylinderGeometry(.013,.029,1.3,12),0xa17d4a,desk);pen.position.set(.98,-.1,.07);pen.rotation.z=-.3;
+  const pen=mesh(new T.CylinderGeometry(.013,.029,1.3,12),0x442619,desk);pen.position.set(.98,-.1,.07);pen.rotation.z=-.3;
   const well=mesh(new T.CylinderGeometry(.139,.19,.3,8),0x080508,desk);well.position.set(.98,.75,.03);well.rotation.x=1.39;
   for(let q=0;q<7;q++){
    const u=mesh(new T.CylinderGeometry(.017,.017,.024,12),q%2?0xa57431:0x432309,desk);
    u.rotation.z=-.3;u.position.set(.98+Math.sin(.3)*(.37+q*.029),-.1+Math.cos(.3)*(.37+q*.029),.07);
   }
   const tip=mesh(new T.ConeGeometry(.035,.141,5),0xd6ac60,desk);tip.rotation.z=Math.PI-.3;tip.position.set(.767,-.782,.07);
+  for(let i=0;i<4;i++){
+   const ferrule=mesh(new T.CylinderGeometry(.032,.032,.015,18),i%2?0x543014:0xd9ac63,desk);
+   ferrule.position.set(.98-Math.sin(.3)*(.57+i*.022),-.1-Math.cos(.3)*(.57+i*.022),.07);
+   ferrule.rotation.z=-.3
+  }
+  const slit=mesh(new T.PlaneGeometry(.003,.084),0x241709,desk);
+  slit.position.set(.768,-.784,.091);slit.rotation.z=-.3;
+  const ink=mesh(new T.CircleGeometry(.091,36),0x131320,desk);ink.position.set(.98,.772,.21);
+  const reflection=mesh(new T.TorusGeometry(.074,.004,6,14,1.21),0x797282,desk);reflection.position.set(.98,.772,.212);
+  reflection.rotation.z=1.17;
   for(let i=0;i<3;i++){
    const q=mesh(new T.TorusGeometry(.098+.014*i,.009,6,36),[0x886538,0x2d1f15,0x735033][i],desk);
    q.position.set(.98,.772,.21+i*.003)
@@ -281,6 +301,10 @@ export function cinema(ctx,world){
    }
    const candle=mesh(new T.CylinderGeometry(.087,.117,.29,32),0xaf8352,desk);candle.position.set(x,.44,.185);candle.rotation.x=1.36;
    const wax=mesh(new T.CircleGeometry(.088,32),0xffdc99,desk);wax.position.set(x,.474,.34);
+   for(let j=0;j<7;j++){
+    const a=2.4*j,bead=mesh(new T.SphereGeometry(.014+j*.002,9,6),0xdbb57d,desk);
+    bead.position.set(x+.083*Math.sin(a),.469+.081*Math.cos(a),.331);bead.scale.y=1+.8*Math.cos(2*a)
+   }
    const wick=mesh(new T.CylinderGeometry(.006,.009,.063),0x512d11,desk);wick.position.set(x,.496,.358);
    fire(desk,x,.518,.375,1.44);light(0xff982f,1.47,desk).position.set(x,.55,.384)
   }
@@ -291,9 +315,26 @@ export function cinema(ctx,world){
   flash.position.copy(focus);flash.position.y+=.36;flash.intensity=f*2.7;
   tunnel.update(t,vortex,pull);
   const energy=1-smooth((t-2.8)/1.21);
-  crystal.visible=t<4.2;crystal.position.z=focus.z-.113-.09*vortex;
-  crystal.rotation.y=t*4;crystal.scale.setScalar(.123*energy);
-  opening.position.copy(focus);opening.scale.setScalar(1+f*.42);opening.material.opacity=.29*energy;
+  const seat=smooth((t-.05)/1.44);
+  const collet=layer.userData.collet,aperture=.139+.112*smooth(t/.52)-.086*smooth((t-1.11)/.51);
+  collet.visible=t<3.12;
+  if(collet.visible){
+    for(let i=0;i<7;i++){
+      const a=i*tau/7;
+      dummy.position.set(Math.sin(a)*aperture,Math.cos(a)*aperture,0);
+      dummy.rotation.set(0,0,-a);dummy.scale.setScalar(1);
+      dummy.updateMatrix();collet.setMatrixAt(i,dummy.matrix)
+    }
+    collet.instanceMatrix.needsUpdate=true
+  }
+  crystal.visible=t<4.2;
+  crystal.position.lerpVectors(worldPos,focus,.31+.69*seat);
+  crystal.position.x+=.12*(1-seat);crystal.position.y-=.151*(1-seat);
+  crystal.position.z-=.118*seat;
+  crystal.rotation.y=t*(1.12+seat*1.93);crystal.scale.setScalar((.064+.059*seat)*energy);
+  flash.color.setHex(colors[Math.floor(t*3)%7]);
+  flash.intensity=seat*(1.24+vortex*2.7)*(.86+.14*Math.sin(t*13));
+  opening.position.copy(crystal.position);opening.scale.setScalar(.5+f*.42);opening.material.opacity=.18*energy*seat;
   for(let k=0;k<7;k++){
    let {star,wave,beam}=echoes[k],a=k*tau/7+t*(.8+f*1.6),r=vortex*(.34+.055*k);
    star.visible=wave.visible=t<3.96;wave.material.opacity=.19*energy;
@@ -304,10 +345,15 @@ export function cinema(ctx,world){
   once(.1,()=>ctx.burst(580,.41,3.8));once(4,()=>ctx.burst(1330,.65,4.4));
   fade=smooth((t-7)/.94)*(1-smooth((t-8)/1.06));
   if(t>=8){
-   once(8,past);shot.position.set(.03,59.94,2.22-.26*smooth((t-8)/5));shot.lookAt(0,60,0);
+   once(8,past);shot.position.set(.03,59.94,2.53-.18*smooth((t-8)/5));shot.lookAt(0,60,0);
    caption('1897   ·   Prima della firma del contratto')
   }
-  if(t>13.5){ctx.state().complete=true;reset();ctx.save();notify('Il contratto è ancora senza firma.  ·  Fine del livello IV')}
+  if(t>13.5){
+   t=13.6;flash.intensity=0;
+   if(!ctx.state().complete){ctx.state().complete=true;ctx.save()}
+   document.body.classList.remove('spirit308','v321-film');
+   caption('1897  ·  Il contratto è ancora senza firma  ·  Fine del capitolo IV')
+  }
  }
  function tick(now){
   if(!kind)return;
@@ -341,5 +387,5 @@ export function cinema(ctx,world){
    return false
   }finally{scene.fog=fog;if(fog)fog.density=density}
  }
- return {get kind(){return kind},get active(){return !!kind},start,tick,render,reset,extinguished:i=>kind==='free'&&i===index&&t>.09,fading:i=>kind==='free'&&i===index?.001+.999*smooth((t-2.7)/1.5):0}
+ return {get bellView(){return kind==='bell'?shot:null},get kind(){return kind},get active(){return !!kind},start,tick,render,reset,extinguished:i=>kind==='free'&&i===index&&t>.09,fading:i=>kind==='free'&&i===index?.001+.999*smooth((t-2.7)/1.5):0}
 }

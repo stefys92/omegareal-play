@@ -71,7 +71,7 @@ export function workshop(mats){
     `);
   };
   palette.Labels=new T.MeshStandardMaterial({map:markings(),color:new T.Color(1.53,1.53,1.53),vertexColors:true,metalness:.19,roughness:.82});
-  palette.Lens=new T.MeshStandardMaterial({color:0xb8c6ba,roughness:.19,metalness:.18,emissive:0x37291b});
+  palette.Lens=new T.MeshStandardMaterial({color:0x8c9789,roughness:.32,metalness:.26,emissive:0x201a0e});
   palette.Glass=new T.MeshStandardMaterial({color:0xffe6bc,transparent:true,opacity:.145,depthWrite:false,roughness:.29});
   palette.Flame=new T.MeshBasicMaterial({color:new T.Color(2.4,1.43,.47)});
   const library=new Map();
@@ -137,6 +137,20 @@ export function workshop(mats){
   }
   function archive(parent,lights){
     const rack=place(parent,'Rack',-1.22,0,-12,Math.PI/2);
+    // A linen remnant looped over the empty seventeenth peg.
+    const cloth=rack.children.find(o=>o.material===palette.Cloth);
+    if(cloth){
+      cloth.visible=false;
+      const web=palette.Cloth.clone();web.vertexColors=false;web.side=T.DoubleSide;
+      web.color.setHex(0xb19c85);web.roughness=.95;
+      const g=new T.PlaneGeometry(1,1,12,22),v=g.attributes.position;
+      for(let j=0;j<v.count;j++){
+        const u=v.getX(j),q=.5-v.getY(j);
+        v.setXYZ(j,.383+u*(.043+.014*q)+.012*Math.sin(7*q),
+          1.432-.202*q+.012*Math.sin(57*u)*q**9,.268+.018*Math.sin(q*7)+.008*Math.cos(17*u+q*3)-.045*q)
+      }
+      g.computeVertexNormals();rack.add(new T.Mesh(g,web));
+    }
     const hues=[0xc28543,0x48716c,0x97452e,0x564835];
     const helmets=repeat(rack,'Helmet',[0,1,2,4].map((n,i)=>[
       (n-2)*.386,1.427,.233,[.19,-.09,.035,-.23][i],hues[i]

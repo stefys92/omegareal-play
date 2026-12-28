@@ -1,5 +1,7 @@
+import {casting} from './fonderia322.mjs';
+import {antique} from './craft.mjs?v=323';
 import * as T from 'three';
-import {obj,mesh,mat,grain,box,oval,cyl,ring,rod,path,lathe,bake,canvas,black,patina,gold,ivory,pi,tau} from './craft.mjs';
+import {obj,mesh,mat,grain,box,oval,cyl,ring,rod,path,lathe,bake,canvas,black,patina,gold,ivory,pi,tau} from './craft.mjs?v=323';
 import {candles} from './night-wick.mjs';
 export const church=[33.6,0,-15.07];
 export const belfry=[church[0],16.87,church[2]];
@@ -7,7 +9,14 @@ export function tower({scene}){
  const root=obj(scene,...church),m=obj(root),arm=obj(root,0,18,0),details=obj(root);
  const stone=grain('conci-220',0xb4ada4),mould=grain('calcare-220',0xd1c4ab),damp=grain('pietra_muschio',0x827d68);
  for(const m of [stone,mould]){m.emissiveMap=m.map;m.emissive.setHex(0x706256)}
- const slates=grain('tegole_v8',0x586677,.83,.14),oak=grain('legno_porta_verticale',0x92603e),alloy=grain('metallo_arrugginito',0xe8c992,.45,.61);
+ const slates=grain('tegole_v8',0x586677,.83,.14),oak=grain('legno_porta_verticale',0x92603e),alloy=antique(0xe4c79e);
+ // Soft baked bounce, kept on the same PBR maps. No local shadow lights.
+ for(const [surface,tint] of [[oak,0xcc9b70],[damp,0x897f72],[slates,0x564f4b]]){
+  surface.emissiveMap=surface.map;surface.emissive.setHex(tint)
+ }
+ const wrought=grain('metallo_arrugginito',0x907b69,.73,.4);
+ wrought.emissiveMap=wrought.map;wrought.emissive.setHex(0xc3a080);
+ const bead=mat(0xb78d57,.48,.5,0x503217);
  const light=mat(0x110d09,.2,.3,0x6f3a12),shadow=mat(0x110e0a),lead=mat(0x2d312f,.33,.68);
  function arch(parent,x,y,z,w,h,finish,trim=mould,r=.12){
   const u=obj(parent,x,y,z),k=h-w*.68;
@@ -31,7 +40,13 @@ export function tower({scene}){
   oval(p,patina,x,y+.655*r,z,r*.078)
  }
  box(m,stone,0,7.14,0,4.76,14.61,4.76);
- for(const [y,w,h] of [[.26,5.28,.6],[.63,5.14,.16],[5.98,5.12,.155],[9.84,5.02,.16],[10.02,5.21,.17],[14.13,5.09,.17],[14.34,5.44,.22],[14.56,5.23,.16],[19.65,5.42,.28],[19.9,5.62,.21]])box(m,y<1?damp:mould,0,y,0,w,h,w);
+ for(const [y,w,h] of [[.26,5.28,.6],[.63,5.14,.16],[5.98,5.12,.155],[9.84,5.02,.16],[10.02,5.21,.17],[14.13,5.09,.17],[14.34,5.44,.22],[14.56,5.23,.16],[19.65,5.42,.28],[19.9,5.62,.21]]){
+  if(y<1){
+   box(m,damp,0,y,-.235,w,h,w-.47);
+   for(const d of [-1,1])box(m,damp,d*(w/4+.68),y,w/2-.234,w/2-1.36,h,.47)
+  }else box(m,mould,0,y,0,w,h,w)
+ }
+ // Footings terminate at each jamb, never across the doorway.
  const dial=canvas(1024,1024,(a,W)=>{
   a.translate(512,512);const bg=a.createRadialGradient(0,0,32,0,0,512);
   bg.addColorStop(0,'#fff7d2');bg.addColorStop(.79,'#f3d9ac');bg.addColorStop(1,'#b59268');a.fillStyle=bg;a.fillRect(-512,-512,W,W);
@@ -45,16 +60,20 @@ export function tower({scene}){
   a.fillStyle='#966731';a.font='38px Georgia';a.fillText('A · D   1 7 8 9',0,225);
   for(let j=0;j<12;j++){a.strokeStyle='#6b46253d';a.lineWidth=1.6;a.beginPath();a.moveTo(0,-503);a.lineTo(-17,-362);a.lineTo(22,-312);a.lineTo(-15,-160);a.stroke();a.rotate(3.12+j*.7)}
  });
- const dialM=new T.MeshBasicMaterial({map:dial,color:0xffe6c6,fog:false});
+ const dialM=new T.MeshBasicMaterial({map:dial,color:0xdbc699,fog:true});
  const hands=obj(root);
  for(let i=0;i<4;i++){
   const w=obj(m);w.rotation.y=i*pi/2;
   for(let d of [-1,1]){
    const x=d*2.235;
    box(w,stone,x,7.38,2.38,.575,14.47,.646);
-   box(w,damp,x,1.9,2.51,.79,3.8,.896);
+   for(let k=0;k<8;k++){
+    const width=.826-.009*k;
+    box(w,k<2?damp:stone,x,.236+k*.475,2.51,width,.469,.91-.008*k);
+   }
+   for(const [h,r,v] of [[.11,.977,.21],[.29,.91,.144],[.417,.851,.088],[3.745,.84,.114]])box(w,h<.35?damp:mould,x,h,2.513,r,v,r+.04);
    box(w,mould,x,4.39,2.75,.744,1.33,.24).rotation.x=-.26;
-   for(let y of [.42,3.81,5.96,9.96,14.35])box(w,mould,x,y,2.49,.85,.138,.895);
+   for(let y of [5.96,9.96,14.35])box(w,mould,x,y,2.49,.85,.138,.895);
    const win=arch(w,.598*d,6.53,2.392,.73,2.87,light,mould,.092);
    for(let j=0;j<4;j++)box(win,lead,0,.39+j*.562,.033,.69,.038,.045);
    for(let j=-1;j<2;j++)box(win,lead,j*.171,1.144,.029,.03,2.246,.04);
@@ -80,16 +99,34 @@ export function tower({scene}){
   if(!i){
    arch(w,0,.15,2.411,2.27,5.14,oak,mould,.182);
    arch(w,0,.15,2.572,2.53,5.45,null,stone,.105);
-   box(w,black,0,2.695,2.435,.035,5.054,.067);
+   // Recessed plank seams, forged iron, edging and studs.
+   for(let n=-4;n<=4;n++){
+    const X=n*.218,H=5.093-1.29*Math.abs(X)**1.39;
+    box(w,black,X,.15+H/2,2.416,n===0?.025:.009,H,.014)
+   }
    for(let d of [-1,1]){
     for(let y of [1.01,3.21]){
-     box(w,lead,.661*d,y,2.47,.851,.096,.053);
-     for(const q of [-1,1])ring(w,lead,.284*d,y+q*.087,2.48,.094,.021,16);
-     for(let j=0;j<4;j++)oval(w,patina,d*(.441+.17*j),y,2.505,.025)
+     box(w,wrought,.559*d,y,2.446,.946,.082,.043);
+     box(w,wrought,.95*d,y,2.456,.104,.34,.059);
+     cyl(w,wrought,.984*d,y,2.504,.039,.249,.039,12);
+     for(const q of [-1,1]){
+      path(w,wrought,.019,[[.88*d,y,2.464],[.715*d,y+.042*q,2.476],[.571*d,y+.192*q,2.477],[.445*d,y+.192*q,2.48],[.425*d,y+.141*q,2.479],[.487*d,y+.123*q,2.476]],12,5);
+      oval(w,bead,.487*d,y+.123*q,2.48,.027,.027,.027,8)
+     }
+     for(const q of [-1,1])ring(w,wrought,.284*d,y+q*.087,2.48,.094,.021,16);
+     for(let j=0;j<4;j++)oval(w,bead,d*(.27+.21*j),y,2.474,.018,.018,.018,8)
     }
-    ring(w,patina,d*.19,1.716,2.54,.114,.024);oval(w,gold,d*.19,1.817,2.537,.049)
+    cyl(w,wrought,d*.19,1.817,2.441,.106,.05,.106,12).rotation.x=pi/2;
+    ring(w,bead,d*.19,1.817,2.478,.086,.009,20);
+    ring(w,bead,d*.19,1.716,2.54,.114,.024);
+    for(let k=0;k<4;k++)box(w,wrought,d*.558,.528+k*.128,2.433,1.04,.022,.021);
+    for(let k=0;k<3;k++)box(w,oak,d*.56,.42+.14*k,2.426,1.011,.108,.018);
+    oval(w,gold,d*.19,1.817,2.537,.049)
    }
-   for(let i=0;i<3;i++)box(w,stone,0,.045+i*.054,2.85-.193*i,3.1-i*.167,.107,1.45-i*.29)
+   for(let i=0;i<3;i++){
+    box(w,i?stone:damp,0,.036+i*.063,2.903-.183*i,3.16-i*.21,.086,1.36-i*.334);
+    box(w,mould,0,.075+i*.063,3.572-.35*i,3.192-i*.21,.032,.069)
+   }
   }
  }
  for(const x of [-2.204,2.204])for(const z of [-2.204,2.204]){
@@ -101,27 +138,73 @@ export function tower({scene}){
  const uv=spire.geometry.attributes.uv;for(let j=0;j<uv.count;j++)uv.setXY(j,uv.getX(j)*9,uv.getY(j)*7);
  for(let i=0;i<8;i++){const a=i*pi/4+pi/8;rod(m,lead,[3.127*Math.sin(a),19.94,3.127*Math.cos(a)],[0,28.76,0],.059,.024)}
  oval(m,patina,0,28.72,0,.219);cross(m,0,29.88,0,1.79);
- box(m,oak,0,18.16,0,.436,.364,4.918);
- box(arm,oak,0,0,0,2.61,.326,.33);
- const bell=lathe(arm,alloy,0,0,0,[[0,-.165],[.354,-.19],[.481,-.275],[.548,-.448],[.578,-.74],[.63,-1.126],[.752,-1.452],[1.018,-1.729],[1.056,-1.83],[.961,-1.882],[.679,-1.551],[.55,-1.143],[.471,-.536],[0,-.34]],52);
- bell.material.emissive.setHex(0x532e13);
- for(let [y,r] of [[-.43,.55],[-.512,.566],[-1.309,.703],[-1.451,.765],[-1.752,1.043]])ring(arm,patina,0,y,0,r,.032,44).rotation.x=pi/2;
- cyl(arm,lead,0,-1.141,0,.055,1.736);oval(arm,patina,0,-1.996,0,.166,.231,.166);
- const lights=[];for(let d of [-1,1]){lights.push({x:d*.586,y:6.571,z:2.564,h:.332},{x:d*1.246,y:14.656,z:2.445,h:.413})}
+ // A-frame on two sleepers. Fixed trunnions run on Z, the clapper has its own pivot.
+ const frame=obj(root,0,14.64,0),tongue=obj(arm,0,-.353,0);
+ for(const d of [-1,1]){
+  const z=d*1.434;
+  box(frame,oak,0,.126,z,4.2,.252,.36);
+  box(frame,oak,0,3.119,z,2.19,.248,.291);
+  for(const q of [-1,1]){
+   const x=q*1.688;
+   box(frame,wrought,x,.258,z,.421,.092,.424);
+   rod(frame,oak,[x,.255,z],[q*.436,3.129,z],.184,.152,8);
+   box(frame,wrought,.681*q,3.126,z,.101,.31,.351);
+   for(const y of [.61,2.61])cyl(frame,wrought,q*(1.688-(y-.255)*.435),y,z,.198,.117,.198,8).rotation.z=q*.411
+  }
+  box(frame,wrought,0,3.291,z,.498,.14,.395);
+  cyl(frame,wrought,0,3.36,z,.203,.347,.203,24).rotation.x=pi/2;
+  cyl(frame,bead,0,3.36,z+.174*d,.132,.066,.132,20).rotation.x=pi/2;
+  cyl(frame,wrought,0,3.36,d*.701,.089,1.29,.089,16).rotation.x=pi/2;
+  box(frame,oak,1.75*d,.23,0,.23,.22,3.15);
+ }
+ bake(frame);
+ 
+ box(arm,oak,0,0,0,1.696,.324,.41);
+ cyl(arm,wrought,0,-.179,0,.187,.178,.249,24);
+ const bell=mesh(arm,casting('Ambrosiana'),alloy);
+ alloy.side=T.DoubleSide;alloy.roughness=.49;
+ for(let j=0;j<20;j++){
+  const a=j*tau/20;const x=Math.sin(a),z=Math.cos(a);
+  oval(arm,bead,.559*x,-.571,.559*z,.024,.044,.024,8)
+ }
+ for(const a of [0,pi/2,pi,pi*1.5]){
+  const plaque=obj(arm,.596*Math.sin(a),-1.016,.596*Math.cos(a));plaque.rotation.y=a;
+  plaque.rotation.x=-.19;box(plaque,bead,0,0,0,.044,.47,.031);box(plaque,bead,0,.082,0,.265,.042,.032)
+ }
+ bell.material.emissive.setHex(0x332014);
+ for(const d of [-1,1]){
+  box(arm,wrought,.593*d,0,0,.103,.371,.435);
+  cyl(arm,bead,.593*d,0,.225,.037,.021,.037,10).rotation.x=pi/2;
+  for(const z of [-.179,.179])box(arm,patina,d*.47,0,z,.113,.382,.036)
+ }
+ for(let [y,r] of [[-.417,.526],[-.496,.531],[-.658,.55],[-1.387,.744],[-1.572,.891],[-1.723,1.049]])ring(arm,bead,0,y,0,r,.014,44).rotation.x=pi/2;
+ cyl(tongue,wrought,0,-.987,0,.052,1.998);
+ oval(tongue,bead,0,-1.766,0,.182,.237,.182,20);
+ ring(tongue,wrought,0,-1.77,0,.177,.017,20).rotation.x=pi/2;
+ cyl(tongue,bead,0,-2.059,0,.06,.231,.083,14);bake(tongue);
+ const lights=[];for(let d of [-1,1]){lights.push({x:d*.586,y:6.571,z:2.51,h:.332})}
  candles(root,lights);
  for(let i=0;i<3;i++){
   arch(m,-4.59-i*3.79,.2,-.54,3.61,5.43-i*.61,null,damp,.257);
   box(m,stone,-2.712-i*3.79,1.68,-.54,.82,3.47-i*.32,.94)
  }
- for(let i=0;i<42;i++)box(details,i%2?stone:damp,-2.84-(i*1.862)%11,.096,-.92+Math.cos(i*25.63)*1.41,.4,.32,.54).rotation.set(i*.3,i,i*2.816);
- bake(m);bake(details);bake(arm);bake(hands);
+ for(let i=0;i<42;i++){
+  const scale=.62+.46*Math.cos(i*13.7);
+  const piece=box(details,i%2?stone:damp,-2.84-(i*1.862)%11,.055,-.92+Math.cos(i*25.63)*1.41,.51*scale,.214+.127*Math.sin(i),.42*scale+.117);
+  const v=piece.geometry.attributes.position;
+  for(let n=0;n<v.count;n++)v.setY(n,v.getY(n)+.053*Math.sin(i+v.getX(n)*13+v.getZ(n)*5));
+  piece.geometry.computeVertexNormals();piece.rotation.set(i*.3,i,i*2.816)
+ }
+ tongue.name='Battaglio';arm.remove(tongue);bake(m);bake(details);bake(arm);arm.add(tongue);bake(hands);
+ // Bell detail can be culled inside the tower or behind the roof line.
+ root.userData.frame=frame;
  // Keep the tower silhouette readable through the cemetery fog.
- for(const material of [stone,mould,damp,slates,oak,alloy,light,shadow,lead]){
+ for(const material of [stone,mould,damp,slates,oak,alloy,light,shadow,lead,wrought,bead]){
   material.onBeforeCompile=shader=>{
    shader.vertexShader=shader.vertexShader.replace('#include <fog_vertex>',[
     '#include <fog_vertex>','#ifdef USE_FOG','vFogDepth *= 0.39;','#endif'
    ].join('\n'));
   };
  }
- return {root,arm,details}
+ return {root,arm,tongue,details,frame}
 }

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {obj,mesh,mat,grain,box,oval,cyl,ring,rod,bake,canvas,pi} from './craft.mjs';
+import {obj,mesh,mat,grain,box,oval,cyl,ring,rod,bake,canvas,pi} from './craft.mjs?v=323';
 import {projectBox} from './surfaces.mjs';
 
 // Keep the entrance, animated barricade and the cut-scene origin in the V319 frame.
@@ -68,7 +68,20 @@ export function pithead(root){
  for(let j=0;j<9;j++)box(frame,wood,0,.027,-1.57+j*.545,1.46,.074,.168).rotation.y=(random()-.5)*.032;
  outcrop(0,3.073,-1.31,2.46,.717,1.38);
  for(let i=-1;i<2;i++)outcrop(i*1.22,3.568,-1.9,.989,.502,1.224);
- box(frame,black,0,1.336,-1.954,2.67,2.85,.216);
+ // Nested shoring bays taper towards the unlit bend.
+ box(frame,black,0,1.34,-5.62,3.1,3.1,.17);
+ for(let i=0;i<3;i++){
+  const z=-2.25-1.36*i,u=1.07-.113*i;
+  for(const d of [-1,1]){
+   box(frame,wood,d*u,1.24,z,.162,2.56,.145);
+   rod(frame,wood,[d*u,1.75,z],[d*(u-.42),2.45,z],.081);
+   box(frame,stone,d*1.32,1.34,z, .34,2.85,1.49);
+   box(frame,iron,d*.421,.115,z,.065,.09,1.38)
+  }
+  box(frame,wood,0,2.48,z,2.25,.182,.162);
+  box(frame,wood,0,.032,z,1.37,.083,.192);
+  box(frame,stone,0,2.74,z,2.67,.27,1.45)
+ }
  for(let z of [.04,-.81,-1.66])box(frame,wood,0,2.72,z,3.32,.42,.85);
  box(frame,iron,0,2.72,.505,2.47,.412,.088);
  bake(rocks);bake(frame);

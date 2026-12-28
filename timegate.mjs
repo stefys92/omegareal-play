@@ -21,10 +21,10 @@ export function timegate(scene,focus,eye,palette,maps,small){
   a.fillStyle='#ffeab0';a.fillRect(-2,-610,4,8);a.rotate(tau/180)
  }
  const nums=new T.CanvasTexture(c);nums.colorSpace=T.SRGBColorSpace;maps.add(nums);
- const dial=new T.Mesh(new T.PlaneGeometry(1.71,1.71),new T.MeshBasicMaterial({map:nums,transparent:true,depthWrite:false,depthTest:false,fog:false}));
+ const dial=new T.Mesh(new T.PlaneGeometry(1.71,1.71),new T.MeshBasicMaterial({map:nums,transparent:true,depthWrite:false,depthTest:true,fog:false}));
  root.add(dial);dial.position.z=.19;dial.renderOrder=23;
  const mist=new T.Mesh(new T.PlaneGeometry(3,3),new T.ShaderMaterial({
-  transparent:true,depthTest:false,depthWrite:false,uniforms:{clock,fade,travel,ink:{value:ink}},
+  transparent:true,depthTest:true,depthWrite:false,uniforms:{clock,fade,travel,ink:{value:ink}},
   vertexShader:`varying vec2 v;void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`uniform float clock,fade,travel;uniform vec3 ink[7];varying vec2 v;
    float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -68,7 +68,7 @@ export function timegate(scene,focus,eye,palette,maps,small){
  for(let i=0;i<n;i++)seed.set([(i*.61803398875)%1,Math.random(),Math.random()],i*3);
  geo.setAttribute('seed',new T.InstancedBufferAttribute(seed,3));geo.instanceCount=n;
  const embers=new T.Mesh(geo,new T.ShaderMaterial({
-  uniforms:{clock,fade,travel},transparent:true,depthTest:false,depthWrite:false,blending:T.AdditiveBlending,
+  uniforms:{clock,fade,travel},transparent:true,depthTest:true,depthWrite:false,blending:T.AdditiveBlending,
   vertexShader:`attribute vec3 seed;uniform float clock,travel;varying vec2 v;varying float strength;
    void main(){
     float t=clock,u=fract(seed.x-.136*t-.24*travel);
@@ -86,7 +86,8 @@ export function timegate(scene,focus,eye,palette,maps,small){
  embers.renderOrder=24;embers.frustumCulled=false;root.add(embers);
  return {update(t,vortex,pull){
   root.visible=t>1.6&&t<8;clock.value=t;travel.value=pull;fade.value=vortex;
-  root.scale.setScalar(.23+.65*vortex-.52*pull);
+  root.scale.setScalar(.21+.65*vortex-.48*pull);
+  root.position.copy(focus).lerp(eye,.07*(1-pull));
   dial.rotation.z=.11*t+.05*t*t;dial.material.opacity=vortex*(1-pull);
   root.rotation.z=.16*pull
  }}

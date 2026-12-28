@@ -62,8 +62,15 @@ mini('straccio',4,g=>{
  for(const g of Object.values(miniature)){g.traverse(o=>{if(!o.isMesh)return;if(o.material===miniIron)o.material=darkMetal;else if(o.material===miniGold||o.material===gold)o.material=bronze;else if(o.material===miniCloth)o.material=fabric;});}
  function normalize(g){const parent=g.parent;parent?.remove(g);const pos=g.position.clone();g.position.set(0,0,0);g.rotation.set(0,0,0);g.scale.setScalar(1);const b=new T.Box3().setFromObject(g),size=b.getSize(new T.Vector3()),center=b.getCenter(new T.Vector3());g.worldToLocal(center);for(const ch of g.children)ch.position.sub(center);g.scale.setScalar(.105/Math.max(size.x,size.y,size.z,.001));g.position.copy(pos);parent?.add(g);}
  for(const g of Object.values(miniature))normalize(g);
- // Load the same textured bolt cutters as the world, once, in the background.
- import('three/addons/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().load(new URL('../models/Meshy_AI_Rusty_bolt_cutters_20260430_texture.glb',import.meta.url).href,asset=>{const g=miniature.tenaglie;const model=asset.scene;model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});while(g.children.length)g.remove(g.children[0]);g.add(model);normalize(g);brighten(model);},undefined,()=>{})).catch(()=>{});
+ // The thumbnail never needs the full close-up mesh or its 4K textures.
+ import('three/addons/loaders/GLTFLoader.js').then(({GLTFLoader})=>{
+  new GLTFLoader().load(new URL('../models/tenaglie-lod.glb',import.meta.url).href,asset=>{
+   const g=miniature.tenaglie,model=asset.scene;
+   const oxidized=new T.MeshStandardMaterial({color:0x93603d,roughness:.65,metalness:.37});
+   model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;o.material=oxidized}});
+   g.clear();g.add(model);normalize(g);brighten(model)
+  },undefined,()=>{})
+ }).catch(()=>{});
  const ownedIds=new Set();let previousIds='';
  function setOwned(ids){const signature=ids.join('|');if(signature===previousIds)return;previousIds=signature;ownedIds.clear();for(const id of ids)ownedIds.add(id);for(const [i,id] of ids.slice(0,8).entries()){const g=miniature[id];if(g){slots[i].add(g);g.position.set(0,0,.105);}}}
  function warm(on){root.visible=on;for(const m of Object.values(miniature))m.visible=on;}

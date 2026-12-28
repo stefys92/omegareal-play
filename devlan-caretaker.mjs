@@ -1,5 +1,5 @@
 import {projectBox} from './surfaces.mjs';
-import {dressKitchen} from './villa-details.mjs';
+import {dressKitchen,shade} from './villa-details.mjs';
 import {fire as nightFire} from './night-wick.mjs';
 import {bowlWater,fireVolume,bridgeBlocked,bridgeFloor} from './devlan-ambienti.mjs?v=307';
 import {bindNightlow} from './devlan-nightlow.mjs?v=307';
@@ -21,11 +21,13 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
  const box=new T.BoxGeometry(1,1,1),cyl=new T.CylinderGeometry(1,1,1,10),wheel=new T.TorusGeometry(1,.085,6,24),dummy=new T.Object3D();
  const staticBark=treeBark.clone();staticBark.onBeforeCompile=()=>{};
  materials.floor.userData.dlFloor=true;
+ materials.floor.roughness=.92;
+ if(materials.floor.normalScale)materials.floor.normalScale.multiplyScalar(.64);
  materials.glass.userData.dlGlass=true;
  const mats=materials, colliders=[],trees=[],batches=new Map(),items={}, cellarSolids=[]; const playerRadius=.22;
  // Metric UVs: preserve texel scale on each face instead of stretching a unit cube.
  const metricCache=new Map(),metricGeometries=new WeakSet(),treeLods=[],occlusionStatic=[];let treeSlice=3,lastTreeLod=-Infinity;const lodCenter=new T.Vector3();
- const tileSizes=new Map([[mats.wall,18],[mats.damp,18],[mats.floor,1.65],[mats.wood,.95],[mats.stone,1.25],[mats.roof,1.5],[mats.iron,.65],[mats.cloth,.85],[mats.carriage,1.4],[mats.velvet,.85]]);
+ const tileSizes=new Map([[mats.wall,18],[mats.damp,18],[mats.floor,1.92],[mats.wood,.95],[mats.stone,1.25],[mats.roof,1.5],[mats.iron,.65],[mats.cloth,.85],[mats.carriage,1.4],[mats.velvet,.85]]);
  function metricBox(w,h,d,tile,x=0,y=0,z=0,layout=''){const key=[w,h,d,tile,x,y,z,layout].join('/');if(metricCache.has(key))return metricCache.get(key);const divisions=v=>layout==='lime'?Math.max(1,Math.round(v*5)):1;
  const g=new T.BoxGeometry(w,h,d,divisions(w),divisions(h),divisions(d)),uv=g.attributes.uv,n=g.attributes.normal;if(layout!=='lime')projectBox(g,w,h,d,x,y,z,tile,layout==='rail'?'u':'');
  else for(let i=0;i<uv.count;i++){const pos=g.attributes.position,px=pos.getX(i)+x,py=pos.getY(i)+y,pz=pos.getZ(i)+z;
@@ -161,7 +163,7 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
  }
  function finish(m,file,tile,profile={}){tileSizes.set(m,tile);return configureCaretakerMaterial(T,m,'assets/devlan-materials/'+file+'.webp',anisotropy,profile);}
  finish(wornTrim,'legno_vecchio',1.2);finish(bedIron,'metallo_arrugginito',.8);
- const waterMat=new T.MeshStandardMaterial({color:0x526d69,roughness:.22,metalness:.05,transparent:true,opacity:.83,depthWrite:false});
+ const waterMat=new T.MeshStandardMaterial({color:0x38504a,roughness:.33,metalness:.09,transparent:true,opacity:.62,depthWrite:false});
  const moving=[],movingTargets=[]; const ray=new T.Raycaster(),aimCenter=new T.Vector2(),aimObjectPos=new T.Vector3();
  function aimed(objects,max=3,controller){
   const camera=getViewCamera();
@@ -315,7 +317,7 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
  // Bedroom doors open directly from the wide rear landing.
  for(const x of [-2.65,2.65]){wall(upper,x,.9,.18,5.9,level);wall(upper,x,-3.85,.18,.3,level);local(upper,mats.damp,x,level+2.65,-2.875,.18,.7,1.65);}
  // Static Blender details stay grouped by room and material.
- const walnut220=heritage('noce',0xffffff,.93,.6,true);
+ const walnut220=heritage('noce',0xa29082,.95,.53,true);
  const bronze220=new T.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.68});
  const opal220=new T.MeshStandardMaterial({color:0xffe6bc,emissive:0xffb664,emissiveIntensity:2.1});
  const joinMaterials={Oak:walnut220,Brass:bronze220,Glow:opal220};
@@ -657,30 +659,40 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
   const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=anisotropy;return t;
  }
  const tableGrain=kitchenSurface('wood'),breadGrain=kitchenSurface('bread'),ironGrain=kitchenSurface('iron'),clayGrain=kitchenSurface('clay');
- const tableFinish=new T.MeshStandardMaterial({map:tableGrain,bumpMap:tableGrain,bumpScale:.0018,roughness:.89});
+ tableGrain.wrapS=tableGrain.wrapT=T.RepeatWrapping;
+ const tableFinish=new T.MeshStandardMaterial({color:0xb59372,map:tableGrain,bumpMap:tableGrain,bumpScale:.0035,roughness:.89});
  const crockery=new T.MeshStandardMaterial({map:clayGrain,roughness:.71,metalness:0});
  const rimClay=new T.MeshStandardMaterial({color:0x655343,roughness:.78});
  const pewter=new T.MeshStandardMaterial({map:ironGrain,color:0xb8b3a5,metalness:.22,roughness:.65,bumpMap:ironGrain,bumpScale:.0005});
  const potIron=finish(new T.MeshStandardMaterial({color:0x867a6b,metalness:.36,roughness:.87}),'metallo_arrugginito',.47,{relief:false});
- const crust=new T.MeshStandardMaterial({map:breadGrain,bumpMap:breadGrain,bumpScale:.003,roughness:1});
- const flour=new T.MeshStandardMaterial({color:0xc9a16d,roughness:1});
+ const crust=new T.MeshStandardMaterial({color:0xbca080,map:breadGrain,bumpMap:breadGrain,bumpScale:.008,roughness:1});
+ const flour=new T.MeshStandardMaterial({color:0x885230,roughness:1});
  const kitchenLathe=(p)=>new T.LatheGeometry(p.map(([r,y])=>new T.Vector2(r,y)),32);
  const plateProfile=kitchenLathe([[0,.008],[.075,.008],[.112,.018],[.136,.032],[.139,.043],[.133,.049],[.119,.038],[.102,.024],[.072,.018],[0,.018]]);
  const mugProfile=kitchenLathe([[0,0],[.052,0],[.065,.009],[.065,.105],[.061,.12],[.054,.122],[.051,.114],[.052,.017],[0,.017]]);
  kitchenTable.traverse(o=>{if(o.isMesh)o.material=tableFinish;});
  const topY=.905;
+ const contactGroup=new T.Group();house.add(contactGroup);contactGroup.position.set(hx,0,hz);
+ for(const [x,z,r,y] of [[-5.89,-.12,.34,.002],[-5.28,-.49,.18,.002],[-5.43,-.10,.28,.027]]){
+  const shadow=shade(contactGroup,x,topY+y,z,r,r*.79);
+  if(y>.01){shadow.removeFromParent();shadow.position.add(contactGroup.position);shadow.name='crosta';contactGroup.userData.loafShadow=shadow}
+ }
+ for(const dz of [-1,1])shade(contactGroup,-5.45,.105,dz,.85,.85);
+ shade(contactGroup,-5.65,.105,-.35,1.91,1.54);
+ L(house,new T.CircleGeometry(.051,24),new T.MeshStandardMaterial({color:0x261206,roughness:.24}),-5.28,topY+.075,-.49,1,1,1,-Math.PI/2);
+
  L(house,plateProfile,crockery,-5.89,topY+.004,-.12,1,1,1);
  L(house,new T.TorusGeometry(.129,.0025,6,32),rimClay,-5.89,topY+.045,-.12,1,1,1,Math.PI/2);
  L(house,mugProfile,pewter,-5.28,topY+.004,-.49,1,1,1);
  L(house,new T.TorusGeometry(.044,.007,8,24),pewter,-5.207,topY+.067,-.49,.77,1,1);
  // Chestnut cutting board and irregular, flattened loaf.
- L(house,new T.BoxGeometry(.30,.024,.20),tableFinish,-5.43,topY+.014,-.10,1,1,1);
+ L(house,new T.ExtrudeGeometry(new T.Shape().moveTo(-.137,-.1).lineTo(.137,-.1).quadraticCurveTo(.15,-.1,.15,-.087).lineTo(.15,.087).quadraticCurveTo(.15,.1,.137,.1).lineTo(-.137,.1).quadraticCurveTo(-.15,.1,-.15,.087).lineTo(-.15,-.087).quadraticCurveTo(-.15,-.1,-.137,-.1),{depth:.018,bevelSize:.003,bevelThickness:.003,bevelSegments:2,curveSegments:4}).translate(0,0,-.009).rotateX(-Math.PI/2),tableFinish,-5.43,topY+.014,-.10,1,1,1);
  const loaf=new T.SphereGeometry(1,32,20),lpv=loaf.attributes.position;
  for(let j=0;j<lpv.count;j++){let x=lpv.getX(j),y=lpv.getY(j),z=lpv.getZ(j);const k=1+.031*Math.sin(x*13+z*9)*Math.cos(y*11);
   const slit=Math.max(0,1-Math.abs(x-.221*z-Math.round((x-.221*z)/.48)*.48)*9)*Math.max(0,1-z*z*2.35);
   lpv.setXYZ(j,x*.125*k,Math.max(-.030,y*.065*k-(y>0?slit*.009:0)),z*.079*k);}
  loaf.computeVertexNormals();
- const bread=new T.Group();scene.add(bread);const breadY=topY+.059;L(bread,loaf,crust,-5.43,breadY,-.10,1,1,1);
+ const bread=new T.Group();scene.add(bread);bread.add(contactGroup.userData.loafShadow);delete contactGroup.userData.loafShadow;const breadY=topY+.059;L(bread,loaf,crust,-5.43,breadY,-.10,1,1,1);
  for(const dx of [-.060,0,.060]){const pts=[];for(let j=0;j<=12;j++){const t=j/12,z=(t-.5)*.090,x=dx+z*.35;const y=.065*Math.sqrt(Math.max(0,1-(x/.125)**2-(z/.079)**2))-.004;pts.push(new T.Vector3(x,y,z));}L(bread,new T.TubeGeometry(new T.CatmullRomCurve3(pts),12,.0034,6,false),flour,-5.43,breadY,-.10,1,1,1);}
  // Rounded cast-iron stockpot with a distinct lid, knob, two open handles and raised rim.
  const px=-5.87,pz=-.51,py=topY+.004;
@@ -731,7 +743,7 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
  fallbackTub.material=glaze;fallbackTub.rotation.y=Math.PI/2;
  const bathWater=new T.CircleGeometry(1,32);
  bathWater.rotateX(-Math.PI/2);
- mesh(house,bathWater,waterMat,hx+4.84,.56,hz-3.10,.47,1,.75).rotation.y=Math.PI/2;
+ mesh(house,bathWater,waterMat,hx+4.84,.404,hz-3.10,.39,1,.635).rotation.y=Math.PI/2;
  new GLTFLoader().load(new URL('assets/models/vasca-vittoriana.glb?v=220',import.meta.url).href,({scene:tub})=>{
   tub.position.set(hx+4.84,0,hz-3.10);
   tub.rotation.y=Math.PI/2;
@@ -968,7 +980,7 @@ const rightBed=bed.clone(true);
  new GLTFLoader().load(new URL('assets/models/carrozza-custode.glb?v=216',import.meta.url).href,({scene:coach})=>{
   const shell=coach.getObjectByName('Cassa'),leaf=coach.getObjectByName('Sportello');
   if(!shell||!leaf)return;
-  const lacquer=finish(new T.MeshStandardMaterial({color:0x767670,metalness:.12,roughness:.49}),'legno_vecchio',.95,{relief:false});
+  const lacquer=finish(new T.MeshStandardMaterial({color:0x8c827d,metalness:.1,roughness:.64,emissive:0x0d0703}),'legno_vecchio',.95,{relief:false});
   const coachPane=new T.MeshStandardMaterial({
     color:0xb8c6c7,roughness:.29,metalness:.06,transparent:true,opacity:.27,
     depthWrite:false,side:T.DoubleSide
@@ -993,11 +1005,11 @@ const rightBed=bed.clone(true);
     if(/Lacca/.test(material.name))piece.material=lacquer;
     if(/Vetro/.test(material.name))piece.material=coachPane;
     if(/Noce vissuto/.test(material.name)){
-     material.roughness=.54;material.color.setHex(0xffedda);
+     material.roughness=.68;material.color.setHex(0xbca48e);material.emissive?.setHex(0x0b0603);
     }
     if(/Ferro patinato/.test(material.name))material.roughness=.46;
     if(/Ferro_e_bronzo_216|Stemma_e_maniglia_216/.test(material.name)){
-     material.envMapIntensity=1.28;
+     material.envMapIntensity=1.12;material.emissive?.setHex(0x301b09);
      material.roughness=.39;
     }
    }
@@ -1067,28 +1079,44 @@ const rightBed=bed.clone(true);
  const flame=nightFire(g,0,.055,.001),core=new T.Group();flame.visible=core.visible=false;flames.push({g,flame,core,hatch});}
  item('lanterna',cx,1.346,cz-.05,buildLantern);
  const carriedLantern=new T.Group();rig.add(carriedLantern);buildLantern(carriedLantern);carriedLantern.scale.setScalar(.68);carriedLantern.position.set(.37,1.08,-.78);carriedLantern.visible=false;
- item('tenaglie',hx-5.25,level+1.175,hz-3.46,g=>{const fallback=new T.Group();g.add(fallback);for(const d of [-1,1]){p(fallback,box,mats.iron,0,.03,d*.055,.35,.035,.045,0,0);}boltCutters(T).then(model=>{model.scale.multiplyScalar(.48);model.updateMatrixWorld(true);const b=new T.Box3().setFromObject(model);model.position.y-=b.min.y;g.add(model);fallback.visible=false;
-  // Share the original surface and textures. Swap geometry at the original local origin.
-  new GLTFLoader().load(new URL('assets/models/tenaglie-lod.glb',import.meta.url).href,({scene:reduced})=>{
-   let full,low;
-   model.traverse(o=>{if(o.isMesh)full=o;});
-   reduced.traverse(o=>{if(o.isMesh)low=o;});
-   if(!full||!low)return;
-   onCutter?.(low.geometry,full.material);
-   const owner=full.parent,lod=new T.LOD();
-   lod.position.copy(full.position);lod.rotation.copy(full.rotation);lod.scale.copy(full.scale);
-   full.position.set(0,0,0);full.rotation.set(0,0,0);full.scale.set(1,1,1);
-   const proxy=new T.Mesh(low.geometry,full.material);
-   owner.add(lod);lod.addLevel(full,0);lod.addLevel(proxy,1.65,.14);
-   proxy.visible=false;
-  },undefined,()=>console.warn('LOD tenaglie non disponibile'));
- }).catch(console.warn);});
+ let refineCutter=null;
+ item('tenaglie',hx-5.25,level+1.175,hz-3.46,g=>{
+  let low=null;
+  const preview=new GLTFLoader().loadAsync(new URL('assets/models/tenaglie-lod.glb',import.meta.url).href)
+   .then(({scene})=>{
+    scene.traverse(o=>{if(o.isMesh)low=o});
+    if(!low)return;
+    const steel=mats.iron.clone();steel.color.setHex(0x674331);
+    low.material=steel;low.scale.setScalar(.48/1.899);low.position.y=.021;
+    g.add(low);onCutter?.(low.geometry,steel)
+   }).catch(()=>console.warn('Tenaglie · anteprima non disponibile'));
+  refineCutter=async()=>{
+   try{
+    const [model]=await Promise.all([boltCutters(T),preview]);
+    model.scale.multiplyScalar(.48);model.updateMatrixWorld(true);
+    model.position.y-=new T.Box3().setFromObject(model).min.y;
+    let full;model.traverse(o=>{if(o.isMesh)full=o});
+    if(!full)return;
+    if(low){
+     low.removeFromParent();low.material.dispose();
+     const parent=full.parent,lod=new T.LOD();
+     lod.position.copy(full.position);lod.rotation.copy(full.rotation);lod.scale.copy(full.scale);
+     full.position.set(0,0,0);full.rotation.set(0,0,0);full.scale.set(1,1,1);
+     const proxy=new T.Mesh(low.geometry,full.material);
+     parent.add(lod);lod.addLevel(full,0);lod.addLevel(proxy,.79,.13);proxy.visible=false
+    }
+    onCutter?.(low?.geometry||full.geometry,full.material);g.add(model)
+   }catch(e){console.warn('Tenaglie · mantenuto il modello leggero',e.message)}
+  }
+ });
  item('straccio',hx+5.64,level+.816,hz-.15,g=>{
   g.name='Spugna e panno';const set=decor221.group('Tools');
   set.rotation.set(-Math.PI/2,.01,.32);set.getObjectByName('Tools_Rag').position.set(.029,-.014,.016);
   g.add(set);
  });
- item('innaffiatoio',hx+4.84,.49,hz-3.10,g=>{
+ // Dry timber bath bridge. The well remains the only source of fresh water.
+ mesh(house,metricBox(.4,.046,1.14,1.34,0,0,0,'rail'),timber,hx+4.67,.684,hz-3.10);
+ item('innaffiatoio',hx+4.67,.711,hz-3.10,g=>{
   const shell=agedFixture('latta-zincata',.5);shell.side=T.DoubleSide;
   mesh(g,lathe([[0,0],[.112,0],[.128,.016],[.147,.17],[.125,.23],[.086,.246],[.083,.235]]),shell,0,0,0);
   for(const [radius,y] of [[.123,.013],[.143,.165],[.086,.245]]){
@@ -1220,8 +1248,8 @@ const rightBed=bed.clone(true);
   rugRoll.rotation.x=roll*Math.PI*4;
  }
 
- const hatchWood=finish(new T.MeshStandardMaterial({color:0xbba790,roughness:.88}),'legno_porta_verticale',1.45,{bump:.007,strength:.012,variation:.08});
- const cellarWall=finish(new T.MeshStandardMaterial({color:0xb8b4a8,roughness:.96}),'pietra_muschio',1.15,{relief:false,bump:0,variation:.10});
+ const hatchWood=finish(new T.MeshStandardMaterial({color:0x857162,roughness:.94}),'legno_porta_verticale',1.45,{bump:.007,strength:.012,variation:.08});
+ const cellarWall=finish(new T.MeshStandardMaterial({color:0x978981,roughness:.96}),'pietra_muschio',1.64,{relief:false,bump:.009,variation:.18});
  const cellarFloor=mats.cellarPaving||finish(new T.MeshStandardMaterial({color:0xb0a99a,roughness:.96}),'pietra_muschio',1.8,{bump:.012,strength:.019,variation:.10});tileSizes.set(cellarFloor,1.5);
  const barrelWood=finish(new T.MeshStandardMaterial({color:0xffffff,roughness:.93}),'legno_porta_verticale',.85,{bump:.006,strength:.011,variation:.08});
  const grateMat=mats.gateIron||mats.iron;tileSizes.set(grateMat,.70);
@@ -1231,6 +1259,11 @@ const rightBed=bed.clone(true);
  mesh(hatch,metricBox(3.415,.12,1.982,1.2),hatchWood,0,0,.991);
  const hatchRing=mesh(hatch,new T.TorusGeometry(.09,.014,8,24),brass,0,.073,1.79);
  hatchRing.rotation.x=-Math.PI/2;
+ for(const d of [-1,1]){
+  mesh(hatch,metricBox(.085,.012,1.89,.8),grateMat,d*1.41,.066,.991);
+  for(const z of [.22,1.04,1.77])mesh(hatch,new T.CylinderGeometry(.025,.025,.014,6),grateMat,d*1.41,.076,z);
+ }
+ mesh(hatch,new T.CylinderGeometry(.129,.136,.011,24),grateMat,0,.066,1.79);
 
  setRugProgress(0);
  let rugOpen=false,hatchOpen=false,below=false;
@@ -1490,7 +1523,7 @@ const rightBed=bed.clone(true);
   if(a===front&&leafBlocked(a,2*hx-x,z))return true;
   return leafBlocked(a,x,z);
  }
- function leafBlocked(a,x,z){const angle=a.g.rotation.y,dx=x-a.g.position.x,dz=z-a.g.position.z,lx=(a.reverse?-1:1)*(Math.cos(angle)*dx-Math.sin(angle)*dz),lz=Math.sin(angle)*dx+Math.cos(angle)*dz;const gapX=lx-T.MathUtils.clamp(lx,a.slide?-a.w/2:0,a.slide?a.w/2:a.w),gapZ=Math.max(0,Math.abs(lz)-a.d/2);return gapX*gapX+gapZ*gapZ<playerRadius*playerRadius&&rig.position.y<a.y+a.h/2&&rig.position.y+1.6>a.y-a.h/2;}
+ function leafBlocked(a,x,z){const angle=a.g.rotation.y,dx=x-a.g.position.x,dz=z-a.g.position.z,lx=(a.reverse?-1:1)*(Math.cos(angle)*dx-Math.sin(angle)*dz),lz=Math.sin(angle)*dx+Math.cos(angle)*dz;const gapX=lx-T.MathUtils.clamp(lx,a.slide?-a.w/2:0,a.slide?a.w/2:a.w),gapZ=Math.max(0,Math.abs(lz)-a.d/2);return gapX*gapX+gapZ*gapZ<(playerRadius+.045)**2&&rig.position.y<a.y+a.h/2&&rig.position.y+1.6>a.y-a.h/2;}
  function undergroundBlocked(x,z){if(nearRamp(x)&&z>=ramp.lip-playerRadius&&z<=ramp.lip+playerRadius)return false;const r=playerRadius;return ![[0,0],[r,0],[-r,0],[0,r],[0,-r],[r*.707,r*.707],[-r*.707,r*.707],[r*.707,-r*.707],[-r*.707,-r*.707]].every(([a,b])=>inZone(x+a,z+b))||cellarSolids.some(c=>Math.abs(x-c.x)<c.w+r&&Math.abs(z-c.z)<c.d+r)||moving.some(a=>a.cellar&&panelBlocked(a,x,z));}
 
  // DevLAN conservative room occlusion: an entire static object's AABB must lie
@@ -1557,7 +1590,7 @@ const rightBed=bed.clone(true);
    if(!cinematicLantern)return Math.sin(time*.008);
    return .58*Math.sin(time*.008)+.31*Math.sin(time*.0173+1.6)+.19*Math.sin(time*.0271+.7);
  }
- const lanternLightProfile={intensity:mode==='vr'?48:27,range:mode==='vr'?13:11,flicker:1.0};
+ const lanternLightProfile={intensity:mode==='vr'?11:8.8,range:mode==='vr'?11:9,flicker:.36};
  const light=new T.PointLight(0xffbd73,0,lanternLightProfile.range,2);light.castShadow=false;light.userData.lightBudgetPriority=true;scene.add(light);
  const drawer=new T.Group();drawer.position.set(hx-5.45,.68,hz-2.68);house.add(drawer);
  const tray220=new T.Group();drawer.add(tray220);
@@ -1578,7 +1611,7 @@ const rightBed=bed.clone(true);
   if(!table||!door||!drawerFace)return;
   // The Blender top runs along X; its turned legs run along Y.
   table.position.set(0,0,0);
-  const oldOak=heritage('noce',0xbca783,.91,.72);
+  const oldOak=heritage('noce',0x907b68,.88,.57);
   table.traverse(piece=>{
    if(!piece.isMesh)return;
    piece.material=oldOak;
@@ -1677,7 +1710,7 @@ hearthFire.add(fireVolume(T,hearthClock,decor221.lite));
 
  function inside(x,z){return Math.abs(x-hx)<6.88&&Math.abs(z-hz)<3.88;}
  function stair(x,z){return Math.abs(x-hx-stairX)<.76&&z<=hz+2.65&&z>=hz-1.85;}
- function blocked(x,z,previousZ){if(below)return undergroundBlocked(x,z);if(bridgeBlocked(x,z)||shed.blocked(x,z))return true;if(hatchOpen&&rig.position.y<level-.5&&withinRamp(x,z)&&(!hatchClear()||!nearRamp(x)||previousZ<ramp.lip||rig.position.y>.5))return true;if(wellModel.children.length&&rig.position.y<1.6&&Math.hypot(x-wellPos.x,z-wellPos.z)<wellRadius+playerRadius)return true;/* V126: the low matchbox drawer is interactive, not a player obstacle. The fixed cabinet footprint remains solid. */if(moving.some(a=>!a.cellar&&!a.slide&&panelBlocked(a,x,z)))return true;if(Math.abs(x-29)<.45&&z>=-32.5&&z<=32.45)return true;if(rig.position.y>=-.3&&Math.abs(z+32)<.45&&Math.abs(x)<29)return true;if(Math.abs(z-30)<.45&&Math.abs(x)<29&&!(state.gate&&Math.abs(x)<2.12))return true;if(stair(x,z)&&rig.position.y<.35&&rig.position.x<hx+stairX-.76&&z>hz-.725&&z<hz+2.4)return true;if(stair(x,z)&&!state.lit&&z<hz+2.0)return true;
+ function blocked(x,z,previousZ){if(below)return undergroundBlocked(x,z);if(bridgeBlocked(x,z)||shed.blocked(x,z))return true;if(hatchOpen&&rig.position.y<level-.5&&withinRamp(x,z)&&(!hatchClear()||!nearRamp(x)||previousZ<ramp.lip||rig.position.y>.5))return true;if(wellModel.children.length&&rig.position.y<1.6&&Math.hypot(x-wellPos.x,z-wellPos.z)<wellRadius+playerRadius)return true;/* V126: the low matchbox drawer is interactive, not a player obstacle. The fixed cabinet footprint remains solid. */if(moving.some(a=>!a.cellar&&!a.slide&&panelBlocked(a,x,z)))return true;if(Math.abs(x-29)<.54&&z>=-32.5&&z<=32.45)return true;if(rig.position.y>=-.3&&Math.abs(z+32)<.45&&Math.abs(x)<29)return true;if(Math.abs(z-30)<.45&&Math.abs(x)<29&&!(state.gate&&Math.abs(x)<2.12))return true;if(stair(x,z)&&rig.position.y<.35&&rig.position.x<hx+stairX-.76&&z>hz-.725&&z<hz+2.4)return true;if(stair(x,z)&&!state.lit&&z<hz+2.0)return true;
  if(rig.position.y>.38&&rig.position.y<2.8&&Math.abs(z-hz-.4)<2.25&&Math.abs(x-hx-stairX)>.76&&Math.abs(x-hx-stairX)<1.22)return true;
  if(rig.position.y>2.65&&Math.abs(z-hz-2.70)<.18&&Math.abs(x-hx-stairX)<1.12)return true;
  if(rig.position.y>2.65&&Math.abs(z-hz-.4)<2.25&&Math.abs(x-hx-stairX)>.88&&Math.abs(x-hx-stairX)<1.24)return true;
@@ -1707,28 +1740,33 @@ hearthFire.add(fireVolume(T,hearthClock,decor221.lite));
  }
  if(!below&&y<1.6&&!state.bathCandlesLit&&state.fiammiferi&&bathCandles.some(c=>Math.hypot(x-c.g.position.x,z-c.g.position.z)<=.5)){state.bathCandlesLit=true;dirty();}
  if(!below&&y>2.6&&near(hx+5.80,hz+1.8,level,1.45)&&aim([lensDrawer],2.7)){
- if(state.lensDrawer&&!state.lente&&lensDrawer.position.z>lensCabinet.z+.12)return {object:items.lente.g,label:'Raccogli la lente — E / tocca / grilletto VR',action:()=>{state.lente=true;items.lente.g.visible=false;dirty();}};
+ if(state.lensDrawer&&!state.lente&&lensDrawer.position.z>lensCabinet.z+.19&&aim([items.lente.g],2.7)&&!aim(movingTargets,1.1))return {object:items.lente.g,label:'Raccogli la lente — E / tocca / grilletto VR',action:()=>{state.lente=true;items.lente.g.visible=false;dirty();}};
  return {object:lensDrawer,label:(state.lensDrawer?'Chiudi':'Apri')+' il cassetto — E / tocca / grilletto VR',action:()=>{state.lensDrawer=!state.lensDrawer;lensCabinet.open=state.lensDrawer;dirty();}};
  }
  // Broken bathroom plumbing: proximity feedback independent of interaction targets.
- if(!below){const eligible=Object.entries(items).filter(([id,it])=>it.g.visible&&!state[id]&&(id!=='lente'||state.lensDrawer&&y>2.6)&&(id!=='lanterna'||state.coachOpen)&&(id!=='straccio'||state.lit&&y>2.6)&&(id!=='fiammiferi'||state.drawer)&&(id!=='tenaglie'||state.lit&&y>2.6&&moving.some(a=>a.label==='armadio'&&a.x<hx&&a.open&&Math.abs(a.g.rotation.y)>.7)));const hit=aim(eligible.map(([id,it])=>it.g),2.6);if(hit){const pair=eligible.find(([id,it])=>{for(let o=hit.object;o;o=o.parent)if(o===it.g)return true;return false;});if(pair){const [id,it]=pair;return {object:it.g,label:'Raccogli '+(id==='straccio'?'la spugna e il panno':id)+' — E / grilletto VR / tocca',action:()=>{state[id]=true;it.g.visible=false;glow(null);dirty();}};}}}
+ if(!below){const eligible=Object.entries(items).filter(([id,it])=>it.g.visible&&!state[id]&&(id!=='lente'||state.lensDrawer&&lensDrawer.position.z>lensCabinet.z+.19&&y>2.6)&&(id!=='lanterna'||state.coachOpen)&&(id!=='straccio'||state.lit&&y>2.6)&&(id!=='fiammiferi'||state.drawer)&&(id!=='tenaglie'||state.lit&&y>2.6&&moving.some(a=>a.label==='armadio'&&a.x<hx&&a.open&&Math.abs(a.g.rotation.y)>.7)));const hit=aim(eligible.map(([id,it])=>it.g),2.6);if(hit){const pair=eligible.find(([id,it])=>{for(let o=hit.object;o;o=o.parent)if(o===it.g)return true;return false;});if(pair){const [id,it]=pair;
+  if(id==='tenaglie'||id==='lente'){
+   const front=aim(moving.filter(a=>a.label==='armadio'&&!a.slide).map(a=>a.g),hit.distance);
+   if(front&&front.distance<hit.distance-.015)return {label:'Apri bene l’anta o avvicinati di lato'};
+  }return {object:it.g,label:'Raccogli '+(id==='straccio'?'la spugna e il panno':id)+' — E / grilletto VR / tocca',action:()=>{state[id]=true;it.g.visible=false;glow(null);dirty();}};}}}
  // Collect by gaze OR proximity once the drawer is physically open; don't require hitting a 17 cm box.
  if(!below&&state.drawer&&!state.fiammiferi&&near(hx-5.45,drawer.position.z,0,1.75)&&drawer.position.z>hz-2.45)return {object:items.fiammiferi.g,label:'Raccogli i fiammiferi — E / grilletto VR / tocca',action:()=>{state.fiammiferi=true;items.fiammiferi.g.visible=false;dirty();}};
  if(!below&&state.drawer&&!state.fiammiferi&&near(hx-5.45,drawer.position.z,0,1.75))return {label:'Apertura del cassetto…'};
  if(mode!=='vr'&&!controller&&inCoach(x,z)&&y>.92&&z>cz-.92)return {label:'Siediti sulla panca — E / tocca',action:()=>{seated=true}};
+ if(ignitionElapsed>=0)return null;
  if(state.lanterna&&state.fiammiferi&&!state.lit)return {label:'Accendi la lanterna — E / grilletto VR / tocca',action:igniteLantern};
  if(!below&&near(hx-.2,hz-1.25,0,2.8)){if(!rugOpen&&aim([rug],3.5))return {label:"Sposta il tappeto — E",action:()=>{rugOpen=true;}};if(rugOpen&&rugProgress===1&&!hatchOpen&&aim([hatch],3.5)){
    if(withinRamp(x,z))return {label:'Spostati sul bordo per aprire la botola'};
    return {label:'Apri la botola — E / grilletto VR / tocca',action:()=>{hatchOpen=true;}};
   }}
- if(below){if(withinRamp(x,z)&&z>ramp.foot+.4)return {label:'Scala del sotterraneo · risali verso la casa'};if(z>-35.4&&z<-34.11&&x>.1&&x<2.5)return {label:"Osserva la stanza attraverso gli occhi del ritratto"};const hit=aim(moving.filter(a=>a.cellar).map(a=>a.g),2.6);const a=hit&&moving.find(a=>a.cellar&&hit.object.parent===a.g);if(a)return {label:(a.open?'Chiudi ':'Apri ')+a.label+' — E',action:()=>{a.open=!a.open;}};return null;}
+ if(below){if(withinRamp(x,z)&&z>ramp.foot+.4)return {label:'Scala del sotterraneo · risali verso la casa'};if(z>-35.4&&z<-34.11&&x>.1&&x<2.5)return {label:"Avvicinati ai due fori e guarda nella cripta"};const hit=aim(moving.filter(a=>a.cellar).map(a=>a.g),2.6);const a=hit&&moving.find(a=>a.cellar&&hit.object.parent===a.g);if(a)return {label:(a.open?'Chiudi ':'Apri ')+a.label+' — E',action:()=>{a.open=!a.open;}};return null;}
  if(performance.now()<fillNoticeUntil)return {label:'Hai riempito l’innaffiatoio'};
  if(!below&&wellBucket&&wellAction&&!wellPlaying&&wellModel.visible&&Math.hypot(x-wellPos.x,z-wellPos.z)<wellReach){
    wellBucket.updateWorldMatrix(true,true);const hit=aim([wellBucket],wellReach);const bounds=new T.Box3().setFromObject(wellBucket).expandByScalar(.18);const point=ray.ray.intersectBox(bounds,new T.Vector3());
    if(hit||(point&&point.distanceTo(ray.ray.origin)<wellReach))return {object:wellBucket,range:wellReach,hitPadding:.18,yellow:true,showRay:true,label:!state.innaffiatoio?'Manca l’innaffiatoio':state.waterAmount>=100?'Innaffiatoio già pieno':'Cala il secchio — E / grilletto VR / tocca',action:state.innaffiatoio&&state.waterAmount<100?playWell:null};
  }
  if(!below&&near(hx-5.45,drawer.position.z,0,2.0)&&aim([drawer],2.7))return {object:drawer,label:(state.drawer?'Chiudi':'Apri')+' il cassetto — E / clic',action:()=>{state.drawer=!state.drawer;dirty();}};
- if(!below&&!state.tenaglie&&state.lit&&y>2.6&&near(hx-5.25,hz-3.46,level,1.9)&&moving.some(a=>a.label==='armadio'&&a.x<hx&&a.open&&Math.abs(a.g.rotation.y)>.7)){return {object:items.tenaglie.g,label:'Raccogli le tenaglie — E / grilletto VR / tocca',action:()=>{state.tenaglie=true;items.tenaglie.g.visible=false;dirty();}};}
+ // Closed doors occlude the pickup. No proximity-only path through a panel.
  if(!below){const hit=aim(movingTargets,2.6);const a=hit&&moving.find(a=>{let o=hit.object;while(o){if(o===a.g||(a===front&&o===rightLeaf))return true;o=o.parent;}return false;});if(a&&!a.cellar)return {object:a.g,label:(a.open?"Chiudi ":"Apri ")+a.label+" — E",action:()=>{a.open=!a.open;}};}
  if(near(cx,cz-1.4,0,1.6)&&!state.coachOpen)return {object:coachDoor,label:'Apri lo sportello della carrozza — E',action:()=>{state.coachOpen=true;dirty();}};
  for(const [id,it] of Object.entries(items))if(id!=='lente'&&id!=='fiammiferi'&&id!=='tenaglie'&&!state[id]&&(id!=='lanterna'||state.coachOpen)&&(id!=='tenaglie'&&id!=='straccio'||state.lit&&y>2.6)&&near(it.x,it.z,id==='tenaglie'||id==='straccio'?level:0)){return {object:it.g,label:'Raccogli '+(id==='straccio'?'la spugna e il panno':id)+' — E / grilletto VR / tocca',action:()=>{state[id]=true;it.g.visible=false;dirty();}};}
@@ -1766,7 +1804,7 @@ hearthFire.add(fireVolume(T,hearthClock,decor221.lite));
   const swing=S(t,.07,.63)*(1-S(t,2.77,3.38));
   for(const f of flames)if(f.g===carriedLantern)f.hatch.rotation.y=-2.06*swing;
   carriedLantern.updateWorldMatrix(true,true);
-  carriedLantern.localToWorld(matchWick.set(0,.063,.001));
+  carriedLantern.localToWorld(matchWick.set(0,.065,.001));
   // Fixed contact at the front striker, then an arc to the actual candle wick.
   const strike=S(t,.43,.603),reach=S(t,.723,1.71),draw=S(t,1.98,2.77);
   const raise=S(t,.09,.38),sink=S(t,.74,1.32);
@@ -1778,7 +1816,7 @@ hearthFire.add(fireVolume(T,hearthClock,decor221.lite));
   ignitionBox.visible=t<1.32;ignitionBox.scale.setScalar(Math.max(.001,raise*(1-sink)));
   ignitionStrikePos.copy(matchStart).add(offset212.set(.064-.134*strike,.032*(1-raise),.004+.028*(1-raise)).applyQuaternion(matchViewQ));
   ignitionMatch.position.copy(ignitionStrikePos).lerp(matchWick,reach);
-  ignitionMatch.position.add(offset212.set(.007*Math.sin(reach*Math.PI),.069*Math.sin(Math.PI*reach)-.013*reach,.036*Math.sin(Math.PI*reach)).applyQuaternion(matchViewQ));
+  ignitionMatch.position.add(offset212.set(.007*Math.sin(reach*Math.PI),.069*Math.sin(Math.PI*reach)-.001*reach,.036*Math.sin(Math.PI*reach)).applyQuaternion(matchViewQ));
   ignitionMatch.position.lerp(matchStart,draw);
   ignitionMatch.position.add(offset212.set(.075*draw,-.052*draw,.04*draw).applyQuaternion(matchViewQ));
   ignitionMatch.quaternion.copy(matchViewQ).multiply(matchRot.setFromEuler(matchEuler.set(0,-.28-.28*draw,-.12-.26*reach+.36*draw)));
@@ -1853,7 +1891,15 @@ hearthFire.add(fireVolume(T,hearthClock,decor221.lite));
   lanternSafe.copy(lanternProbe);
  }
  const clearance=lanternSafe.distanceTo(lanternHead);carriedLantern.scale.setScalar((mode==='cel'?.47:mode==='pc'?.575:.68)*T.MathUtils.smoothstep(clearance,.16,.43));carriedLantern.position.copy(rig.worldToLocal(lanternSafe));rig.getWorldQuaternion(rigQ);const heading=new T.Vector3(0,0,-1).applyQuaternion(lanternQ);lanternQ.setFromAxisAngle(new T.Vector3(0,1,0),Math.atan2(-heading.x,-heading.z));carriedLantern.quaternion.copy(rigQ.invert().multiply(lanternQ));}
- let previousTime;let darkRefresh=-Infinity; function update(time){if(time-darkRefresh>1000){darkRefresh=time;upper.traverse(o=>{if(o.isMesh){for(const m of Array.isArray(o.material)?o.material:[o.material])darkenUpperMaterial(m);}});}updateRoomOcclusion(time);if(time-lastTreeLod>100){lastTreeLod=time;treeSlice=(treeSlice+1)%4;for(let j=treeSlice;j<treeLods.length;j+=4){const e=treeLods[j];lodCenter.copy(e.center);e.m.localToWorld(lodCenter);const d=lodCenter.distanceTo(rig.position);const geo=d>(mode==='vr'?18:24)?e.low:d<(mode==='vr'?14:19)?e.high:e.m.geometry;if(geo!==e.m.geometry){e.m.geometry=geo;e.m.computeBoundingSphere();}}}const elapsed=previousTime===undefined?1/60:Math.max(0,Math.min(.1,(time-previousTime)/1000));previousTime=time;if(wellPlaying){if(pourTime<0)wellMixer.update(elapsed);else updatePour(elapsed);}wellModel.visible=Math.hypot(rig.position.x-wellPos.x,rig.position.z-wellPos.z)<26;for(const a of moving){const goal=a.slide?a.z+(a.open?a.travel:0):(a.open?(a.openRotation??-1.5):(a.baseRotation??0));if(Math.abs((a.slide?a.g.position.z:a.g.rotation.y)-goal)<.0005)continue;const oldAngle=a.g.rotation.y,oldZ=a.g.position.z,wasTouching=panelBlocked(a,rig.position.x,rig.position.z);const blend=1-Math.exp(-(a.slide?4.8:3.2)*elapsed);if(a.slide){a.g.position.z=T.MathUtils.lerp(a.g.position.z,a.z+(a.open?a.travel:0),blend);}else a.g.rotation.y=T.MathUtils.lerp(a.g.rotation.y,a.open?(a.openRotation??-1.5):(a.baseRotation??0),blend);if(!a.slide&&!wasTouching&&panelBlocked(a,rig.position.x,rig.position.z)){a.g.rotation.y=oldAngle;a.g.position.z=oldZ;}}syncEntrance();if(rugOpen&&rugProgress<1)setRugProgress(Math.min(1,rugProgress+elapsed*2.4));hatch.rotation.x=T.MathUtils.lerp(hatch.rotation.x,hatchOpen?hatchOpenAngle:0,1-Math.exp(-2.6*elapsed));cellar.visible=below||hatchOpen;updateCellarLights(time);updateHearth(time);const bathDistance=Math.hypot(rig.position.x-(hx+4.78),rig.position.z-(hz-2.95));const bathActive=!below&&rig.position.y<1.6&&rig.position.x>hx+2.6&&rig.position.x<hx+7&&Math.abs(rig.position.z-hz)<4.0;bathLight.userData.lightBudgetPriority=bathActive;bathFill.userData.lightBudgetPriority=bathActive;chandelierFlame.scale.y=1+.12*Math.sin(time*.011)+.07*Math.sin(time*.023);bathLight.intensity=bathActive?2.8+.28*Math.sin(time*.011)+.14*Math.sin(time*.023):0;bathFill.intensity=bathActive&&state.bathCandlesLit?3.5+.25*Math.sin(time*.009):0;for(const c of bathCandles){c.g.visible=state.bathCandlesLit;if(!c.g.visible)continue;c.f.scale.y=1+.09*Math.sin(time*.013+c.g.position.x);for(let i=0;i<c.smoke.length;i++){const p=c.smoke[i],t=(time*.00045+i/c.smoke.length)%1;p.position.set(Math.sin(t*5+i)*.035*t,.08+t*.32,Math.cos(t*4+i)*.025*t);p.scale.setScalar(.025+.085*t);p.material.opacity=.24*Math.sin(Math.PI*t);}}const {x,y,z}=rig.position;const showSurface=!below||(x>=ramp.left-.5&&x<=ramp.right+.5&&z>=ramp.foot-4&&z<=ramp.lip+.5);approach.visible=showSurface;shed.update(rig.position,state.pala,showSurface,elapsed);detailVisibility(time);outside.visible=showSurface&&x>12;house.visible=showSurface&&x>22;upper.visible=showSurface&&x>22;const nearHouse=Math.hypot(x-hx,z-hz)<12; const fade=1-Math.exp(-5*elapsed),lower=1-T.MathUtils.smoothstep(y,.65,2.85),boost=mode==='pc'?1:mode==='vr'?.6:0;kitchenLight.intensity=T.MathUtils.lerp(kitchenLight.intensity,nearHouse&&!below? (4.65+.8*boost)*lower:0,fade);kitchenFlame.scale.y=1+.09*Math.sin(time*.011);landingLight.userData.lightBudgetPriority=!below&&inside(x,z)&&y>.55;landingLight.intensity=0;stairLantern.value=T.MathUtils.lerp(stairLantern.value,state.lit&&!lanternStowed?1:0,1-Math.exp(-elapsed*9));entryLight.intensity=T.MathUtils.lerp(entryLight.intensity,nearHouse&&!below?(11.9+1.8*boost)*(1-.98*T.MathUtils.smoothstep(y,.65,2.85)):0,fade);porchLight.intensity=T.MathUtils.lerp(porchLight.intensity,nearHouse?12+2*boost:0,fade);drawer.position.z=T.MathUtils.lerp(drawer.position.z,hz-2.68+(state.drawer?.397:0),1-Math.exp(-4.8*elapsed));state.lensDrawer=lensCabinet.open;coachDoor.rotation.y=T.MathUtils.lerp(coachDoor.rotation.y,state.coachOpen?1.5:0,1-Math.exp(-3.2*elapsed));carriedLantern.visible=state.lanterna&&!lanternStowed&&!wellPlaying;if(carriedLantern.visible)placeCarriedLantern();lanternWorld.set(0,.085,0);carriedLantern.localToWorld(lanternWorld);light.position.copy(lanternWorld).lerp(lanternHead,.12);for(const f of flames){f.flame.visible=f.core.visible=state.lit&&f.g===carriedLantern;f.flame.scale.y=1*(1+.12*Math.sin(time*.015));}light.intensity=state.lit&&!lanternStowed?(lanternLightProfile.intensity+wick(time)*lanternLightProfile.flicker)*(inside(rig.position.x,rig.position.z)&&rig.position.y>-.25&&rig.position.y<2.35?.34:1)*(below?.074+.926*T.MathUtils.smoothstep(Math.hypot(x-42.73,z+5.51),1.4,3.62):1):0;lanternGlass.emissiveIntensity=state.lit&&!lanternStowed?1.15+.09*wick(time):0;animateIgnition(elapsed,time);for(const [id,it] of Object.entries(items))it.g.visible=!state[id]&&x>20&&(id!=='tenaglie'||(y>2.2&&moving.some(a=>a.label==='armadio'&&a.x<hx&&Math.abs(a.g.rotation.y)>.02)))&&(id!=='lente'||state.lensDrawer)&&(id!=='fiammiferi'||state.drawer||drawer.position.z>hz-2.73);}
+ let previousTime;let darkRefresh=-Infinity; function update(time){
+  // The mill loft shares the house's elevation. Only stream the full model
+  // near its cupboard, or for the pending gate animation after a restore.
+  if(refineCutter&&(state.tenaglie?!state.gate:
+    rig.position.y>1.3&&Math.hypot(rig.position.x-items.tenaglie.x,rig.position.z-items.tenaglie.z)<4.4)){
+   refineCutter();refineCutter=null
+  }
+  if(time-darkRefresh>1000){darkRefresh=time;upper.traverse(o=>{if(o.isMesh){for(const m of Array.isArray(o.material)?o.material:[o.material])darkenUpperMaterial(m);}});}updateRoomOcclusion(time);if(time-lastTreeLod>100){lastTreeLod=time;treeSlice=(treeSlice+1)%4;for(let j=treeSlice;j<treeLods.length;j+=4){const e=treeLods[j];lodCenter.copy(e.center);e.m.localToWorld(lodCenter);const d=lodCenter.distanceTo(rig.position);const geo=d>(mode==='vr'?15:19)?e.low:d<(mode==='vr'?12:16)?e.high:e.m.geometry;if(geo!==e.m.geometry){e.m.geometry=geo;e.m.computeBoundingSphere();}}}const elapsed=previousTime===undefined?1/60:Math.max(0,Math.min(.1,(time-previousTime)/1000));previousTime=time;if(wellPlaying){if(pourTime<0)wellMixer.update(elapsed);else updatePour(elapsed);}wellModel.visible=Math.hypot(rig.position.x-wellPos.x,rig.position.z-wellPos.z)<26;for(const a of moving){const goal=a.slide?a.z+(a.open?a.travel:0):(a.open?(a.openRotation??-1.5):(a.baseRotation??0));if(Math.abs((a.slide?a.g.position.z:a.g.rotation.y)-goal)<.0005)continue;const oldAngle=a.g.rotation.y,oldZ=a.g.position.z,wasTouching=panelBlocked(a,rig.position.x,rig.position.z);const blend=1-Math.exp(-(a.slide?4.8:3.2)*elapsed);if(a.slide){a.g.position.z=T.MathUtils.lerp(a.g.position.z,a.z+(a.open?a.travel:0),blend);}else a.g.rotation.y=T.MathUtils.lerp(a.g.rotation.y,a.open?(a.openRotation??-1.5):(a.baseRotation??0),blend);if(!a.slide&&!wasTouching&&panelBlocked(a,rig.position.x,rig.position.z)){a.g.rotation.y=oldAngle;a.g.position.z=oldZ;}}syncEntrance();if(rugOpen&&rugProgress<1)setRugProgress(Math.min(1,rugProgress+elapsed*2.4));hatch.rotation.x=T.MathUtils.lerp(hatch.rotation.x,hatchOpen?hatchOpenAngle:0,1-Math.exp(-2.6*elapsed));cellar.visible=below||hatchOpen;updateCellarLights(time);updateHearth(time);const bathDistance=Math.hypot(rig.position.x-(hx+4.78),rig.position.z-(hz-2.95));const bathActive=!below&&rig.position.y<1.6&&rig.position.x>hx+2.6&&rig.position.x<hx+7&&Math.abs(rig.position.z-hz)<4.0;bathLight.userData.lightBudgetPriority=bathActive;bathFill.userData.lightBudgetPriority=bathActive;chandelierFlame.scale.y=1+.12*Math.sin(time*.011)+.07*Math.sin(time*.023);bathLight.intensity=bathActive?2.8+.28*Math.sin(time*.011)+.14*Math.sin(time*.023):0;bathFill.intensity=bathActive&&state.bathCandlesLit?3.5+.25*Math.sin(time*.009):0;for(const c of bathCandles){c.g.visible=state.bathCandlesLit;if(!c.g.visible)continue;c.f.scale.y=1+.09*Math.sin(time*.013+c.g.position.x);for(let i=0;i<c.smoke.length;i++){const p=c.smoke[i],t=(time*.00045+i/c.smoke.length)%1;p.position.set(Math.sin(t*5+i)*.035*t,.08+t*.32,Math.cos(t*4+i)*.025*t);p.scale.setScalar(.025+.085*t);p.material.opacity=.24*Math.sin(Math.PI*t);}}const {x,y,z}=rig.position;const showSurface=!below||(x>=ramp.left-.5&&x<=ramp.right+.5&&z>=ramp.foot-4&&z<=ramp.lip+.5);approach.visible=showSurface;shed.update(rig.position,state.pala,showSurface,elapsed);detailVisibility(time);outside.visible=showSurface&&x>12;const enclosed=x>41.92&&x<47.57&&z>-4.05&&z<.84;
+ house.visible=showSurface&&x>22&&!enclosed;upper.visible=showSurface&&x>22&&!enclosed;const nearHouse=Math.hypot(x-hx,z-hz)<12; const fade=1-Math.exp(-5*elapsed),lower=1-T.MathUtils.smoothstep(y,.65,2.85),boost=mode==='pc'?1:mode==='vr'?.6:0;kitchenLight.intensity=T.MathUtils.lerp(kitchenLight.intensity,nearHouse&&!below? (4.65+.8*boost)*lower:0,fade);kitchenFlame.scale.y=1+.09*Math.sin(time*.011);landingLight.userData.lightBudgetPriority=!below&&inside(x,z)&&y>.55;landingLight.intensity=0;stairLantern.value=T.MathUtils.lerp(stairLantern.value,state.lit&&!lanternStowed?1:0,1-Math.exp(-elapsed*9));entryLight.intensity=T.MathUtils.lerp(entryLight.intensity,nearHouse&&!below?(11.9+1.8*boost)*(1-.98*T.MathUtils.smoothstep(y,.65,2.85)):0,fade);porchLight.intensity=T.MathUtils.lerp(porchLight.intensity,nearHouse?12+2*boost:0,fade);drawer.position.z=T.MathUtils.lerp(drawer.position.z,hz-2.68+(state.drawer?.397:0),1-Math.exp(-4.8*elapsed));state.lensDrawer=lensCabinet.open;coachDoor.rotation.y=T.MathUtils.lerp(coachDoor.rotation.y,state.coachOpen?1.5:0,1-Math.exp(-3.2*elapsed));carriedLantern.visible=state.lanterna&&!lanternStowed&&!wellPlaying;if(carriedLantern.visible)placeCarriedLantern();lanternWorld.set(0,.085,0);carriedLantern.localToWorld(lanternWorld);light.position.copy(lanternWorld).lerp(lanternHead,.51);for(const f of flames){f.flame.visible=f.core.visible=state.lit&&f.g===carriedLantern;f.flame.scale.y=1*(1+.12*Math.sin(time*.015));}light.intensity=state.lit&&!lanternStowed?(lanternLightProfile.intensity+wick(time)*lanternLightProfile.flicker)*(inside(rig.position.x,rig.position.z)&&rig.position.y>-.25&&rig.position.y<2.35?.55:1)*(below?.074+.926*T.MathUtils.smoothstep(Math.hypot(x-42.73,z+5.51),1.4,3.62):1):0;lanternGlass.emissiveIntensity=state.lit&&!lanternStowed?1.15+.09*wick(time):0;animateIgnition(elapsed,time);for(const [id,it] of Object.entries(items))it.g.visible=!state[id]&&x>20&&(id!=='tenaglie'||(y>2.2&&moving.some(a=>a.label==='armadio'&&a.x<hx&&Math.abs(a.g.rotation.y)>.02)))&&(id!=='lente'||state.lensDrawer)&&(id!=='fiammiferi'||state.drawer||drawer.position.z>hz-2.73);}
  metricCache.clear();
  function snapshot(){
   return {...state,shedDrawers:shed.snapshot(),lanternStowed,rugOpen,hatchOpen,below,doors:moving.map(door=>door.open)};

@@ -1,20 +1,21 @@
-import {church as towerBase} from './tower.mjs';
+import {grain as clothFinish} from './craft.mjs?v=323';
+import {church as towerBase} from './tower.mjs?v=323';
 const [towerX,,towerZ]=towerBase;
 const towerExit=()=>[towerX,0,towerZ+5.11];
-import {X,TOP,stairHeight,stairBlock} from './bellroom.mjs';
+import {X,TOP,stairHeight,stairBlock} from './bellroom.mjs?v=323';
 import {votives} from './rules319.mjs';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {advance,gifts,objective} from './vows.mjs';
+import {advance,gifts,objective} from './vows.mjs?v=323';
 import {inspection} from './focus.mjs';
-import {buildWorld} from './relics.mjs';
-import {cinema} from './ceremony.mjs';
+import {buildWorld} from './relics.mjs?v=323';
+import {cinema} from './ceremony.mjs?v=323';
 
 export const sites=[
  [42.73,-2.62,-5.51,2.52,'Il prigioniero · Scacchiera'],
  [26.65,1.14,10.8,2.32,'Registro delle paghe'],
  [34,1.43,25.64,2.3,'Cuscino della carrozza'],
  [11,1.26,-25.15,2.4,'Le sei candele'],
- [44.35,1.052,-3.84,1.58,'Forno · i quattro piatti'],
+ [44.35,1.052,-3.84,2.09,'Forno · i quattro piatti'],
  [78,1.4,0,1.97,'Gli occhi dello specchio'],
  [X+.91,TOP+1.53,2.34,2.04,'L’orologio di Lucien']
 ];
@@ -50,10 +51,31 @@ export function campaign(ctx){
  }
  for(const {gift:i,root} of tokens){root.position.set(...sites[i].slice(0,3));root.position.y+=.23;root.visible=false;scene.add(root)}
  load('doni-lod.glb',[1,2]).then(()=>load('doni.glb',[0]));
+ // A padded damask rest with a sewn brass cord. Share the carriage maps.
+ const velvet=new T.Group();
+ const textile=clothFinish('velluto_damasco_v9',0xb4928b,.94);
+ textile.normalScale.setScalar(.32);
+ const signed=(v,p)=>Math.sign(v)*Math.pow(Math.abs(v),p);
+ const cushion=new T.SphereGeometry(1,48,22),verts=cushion.attributes.position;
+ for(let i=0;i<verts.count;i++){
+  const u=signed(verts.getX(i),.43),v=signed(verts.getZ(i),.43),y=signed(verts.getY(i),.54);
+  const crease=Math.exp(-((u*u+v*v)*8));
+  verts.setXYZ(i,.347*u,.067*y-.008*crease+.0018*Math.sin(v*27+u*5)*u*u,.448*v);
+  cushion.attributes.uv.setXY(i,.5+.485*u,.5+.485*v)
+ }
+ cushion.computeVertexNormals();velvet.add(new T.Mesh(cushion,textile));
+ const cord=[];
+ for(let n=0;n<64;n++){
+  const a=2*Math.PI*n/64;
+  cord.push(new T.Vector3(.348*signed(Math.cos(a),.43),0,.449*signed(Math.sin(a),.43)))
+ }
+ const piping=new T.TubeGeometry(new T.CatmullRomCurve3(cord,true),88,.0047,6,true);
+ velvet.add(new T.Mesh(piping,new T.MeshStandardMaterial({color:0xa27541,roughness:.62,metalness:.42})));
+ velvet.position.set(11.18,.813,-25.99);scene.add(velvet);velvet.visible=false;
  function enter(on){
   if(on)world.build();room=on;world.room.visible=on;
   rig.position.set(...(on?[78,0,15]:[44.35,3,18.3]));
-  ctx.view(on?-Math.PI/2:1.55,0);ctx.reset();arrived=performance.now()+800;
+  ctx.view(on?-Math.PI/2:0,0);ctx.reset();arrived=performance.now()+800;
   notify(on?'Isolde · Cerca l’occhio al centro del mosaico. Lo specchio ovale è l’uscita.':'Sei di nuovo nella camera del custode.')
  }
  function tower(on){
@@ -61,7 +83,22 @@ export function campaign(ctx){
   rig.position.set(...(on?[X-1.42,0,2.63]:towerExit()));ctx.view(on?0:Math.PI,0);arrived=performance.now()+700;
   notify(on?'Sali le tre rampe fino all’orologio.':'Sei ai piedi del campanile.')
  }
- function target(){
+ const eye=new T.Vector3(),forward=new T.Vector3(),delta=new T.Vector3(),aimAt=new T.Vector3();
+ function score(x,y,z,controller){
+  const view=controller||(renderer.xr.isPresenting?renderer.xr.getCamera():ctx.camera);
+  view.getWorldPosition(eye);view.getWorldDirection(forward);
+  if(controller)forward.negate();
+  return forward.dot(delta.set(x,y,z).sub(eye).normalize())
+ }
+ function follow(point,dt){
+  if(renderer.xr.isPresenting)return;
+  ctx.camera.getWorldPosition(eye);ctx.camera.getWorldDirection(forward);
+  delta.subVectors(point,eye);
+  const a=Math.atan2(-forward.x,-forward.z),b=Math.asin(T.MathUtils.clamp(forward.y,-1,1)),
+   da=Math.atan2(-delta.x,-delta.z)-a,f=1-Math.exp(-dt*5.2);
+  ctx.view(a+Math.atan2(Math.sin(da),Math.cos(da))*f,T.MathUtils.lerp(b,Math.atan2(delta.y,Math.hypot(delta.x,delta.z)),f))
+ }
+ function target(controller){
   const s=state(),{x,y,z}=rig.position,near=(u,v,r)=>Math.hypot(x-u,z-v)<r;
   if(s.complete||performance.now()<arrived)return null;
   if(reward>=0||cin.active||puzzle.active)return null;
@@ -71,7 +108,7 @@ export function campaign(ctx){
   if(s.asked&16&&!(s.taken&16)&&!s.bread&&y>=0&&y<.95&&near(34.57,16.9,1.56)){
    return {label:'Prendi il pane · E',action:()=>{s.bread=1;save();notify('Pane del custode · Offrilo a Balthazar.')}}
   }
-  if(y>2.65&&near(43,.24,2.15)){
+  if(y>2.65&&near(43,.24,2.8)&&mill.target(controller)?.object===mill.regulator){
    if(mill.canActivateTimeMachine())return s.crystal?{label:'Inserisci il cristallo · E',action(){mill.state.activated=true;cin.start('end')}}:{label:'Regolatore carico · Manca il cristallo purificato',action:()=>notify(objective(s))}
   }
   if(room&&near(78,15.845,1.38))return {label:'Torna nella camera · E',action:()=>enter(false)};
@@ -79,9 +116,13 @@ export function campaign(ctx){
    return {label:'Attraversa lo specchio · E',action:()=>enter(true)};
   if(s.asked&8&&!(s.solved&8)&&y>=0&&y<1&&near(11,-25.15,3.8)&&z< -22.66){
    if(s.candles<6){
-    let best=1.28,j=-1;
-    ctx.ceri.forEach(({g},k)=>{const d=Math.hypot(g.position.x-x,g.position.z-z);if(d<best){j=k;best=d}});
-    if(j<0)return {label:'Accendi i sei ceri dal più corto al più alto. Avvicinati a un cero.'};
+    let best=.963,j=-1;
+    ctx.ceri.forEach(({g},k)=>{
+     if(Math.hypot(g.position.x-x,g.position.z-z)>1.56)return;
+     const dot=score(g.position.x,g.position.y+.22+.088*votives.indexOf(k),g.position.z,controller);
+     if(dot>best){j=k;best=dot}
+    });
+    if(j<0)return {label:'Punta un cero · accendili dal più corto al più alto'};
     const c=ctx.ceri[j];
     if(c.lit)return {label:'Cero acceso · '+s.candles+'/6'};
     return {object:c.g,label:'Accendi il cero · '+s.candles+'/6 · dal più corto al più alto',action:()=>{
@@ -100,7 +141,11 @@ export function campaign(ctx){
    if(i===2&&!caretaker.state.coachOpen||i===0&&!caretaker.underground()||i===3&&z> -22.74)continue;
    if(i===0&&x<41.23)return null;
    if(i===4&&(!mill.inside(x,z)||z< -3.58))continue;
-   if(s.solved&b)return {label:'Raccogli '+gifts[i]+' · E',action:()=>{
+   if(s.solved&b){
+     const point=tokens.find(o=>o.gift===i).root.position;
+     if(score(point.x,point.y,point.z,controller)<.925)return {label:'Guarda '+gifts[i]+' per raccogliere'}
+    }
+    if(s.solved&b)return {label:'Raccogli '+gifts[i]+' · E',action:()=>{
     if(!advance(s,i,'taken'))return;
     if(room)enter(false);
     save();fx('touch');notify(gifts[i]+' nello zaino · Torna alla lapide.')
@@ -110,11 +155,12 @@ export function campaign(ctx){
   return null
  }
  return {
-  get frozen(){return world.inside.frozen},get cinematic(){return cin.active},get room(){return room||climbing},get busy(){return reward>=0||puzzle.active||cin.active},
+  get frozen(){return world.inside.frozen},get bellView(){return cin.bellView},get cinematic(){return cin.active},get room(){return room||climbing},get busy(){return reward>=0||puzzle.active||cin.active},
   target,press(e){if(puzzle.active)puzzle.press(e)},
   floor(x,z,h,f){return climbing?stairHeight(x-X,z,h):f},
   block(x,z){
    if(climbing)return stairBlock(x-X,z,rig.position.y);
+   if(!state().open&&rig.position.y>=0&&Math.abs(x-40)<1.42&&z< -10.51&&z> -12.1)return true;
    if(rig.position.y<1.6&&Math.abs(x-44.35)<.99&&z< -2.94&&z> -4.18)return true;
    if(rig.position.y>=0&&rig.position.y<1.6&&Math.abs(x-26.65)<.36&&Math.abs(z-10.8)<.5)return true;
    if(caretaker.underground()&&Math.abs(z+5.51)<.64&&x>42.13&&x<43.97)return true;
@@ -130,19 +176,22 @@ export function campaign(ctx){
   frame(t,dt){
    const s=state(),p=rig.position,active=ctx.active();
    if(active&&!cin.active&&!puzzle.active&&reward<0){
-    if(s.mask===127&&!s.open)cin.start('bell');
+    const wheel=mill.watchWheel(dt);if(wheel)follow(wheel,dt);
+    if(s.complete)cin.start('end');
+    else if(s.mask===127&&!s.open)cin.start('bell');
     else if(s.open&&!s.legend&&ctx.gate()&&!caretaker.underground()&&p.y< -2.42&&Math.hypot(Math.max(0,Math.abs(p.x-.15)-.855),Math.max(0,Math.abs(p.z+32.05)-1.425))<.66)cin.start('bride')
    }
    world.update(t,s,cin);puzzle.tick(t);cin.tick(t);
    caretaker.bread.visible=!s.bread&&p.y>=0&&p.distanceToSquared(world.points[4].position)<1300;
    world.inside.tick(dt,!!(s.solved&64));
-   if(climbing){world.lamp.position.set(p.x,p.y+2.32,p.z);world.lamp.color.setHex(0xffcc88);world.lamp.intensity=8.5;world.lamp.distance=6}
-   if(reward>=0&&active){elapsed+=dt;if(elapsed>=1.55){if(reward===0)advance(s,0,'taken');notify(reward===0?'Corona nello zaino · Torna da Valerian.':'Raccogli '+gifts[reward]);reward=-1;save()}}
+   if(climbing){world.lamp.position.set(p.x,p.y+2.32,p.z);world.lamp.color.setHex(0xffcc88);world.lamp.intensity=3.6;world.lamp.distance=6}
+   if(reward>=0&&active){elapsed+=dt;if(elapsed>=(reward===0?2.36:1.75)){if(reward===0)advance(s,0,'taken');notify(reward===0?'Corona nello zaino · Torna da Valerian.':'Raccogli '+gifts[reward]);reward=-1;save()}}
 
    for(const {gift:i,root} of tokens){
-    const flag=1<<i,solved=!!(s.solved&flag),taken=!!(s.taken&flag),f=reward===i?T.MathUtils.smoothstep(elapsed,.04,1.41):solved?1:0;
+    const flag=1<<i,solved=!!(s.solved&flag),taken=!!(s.taken&flag),f=reward===i?T.MathUtils.smoothstep(elapsed,.04,i===0?2.26:1.48):solved?1:0;
     const device=world.devices[i];if(f!==device.progress){device.reveal?.(f);device.progress=f}
-    root.visible=!taken&&(solved||i===0)&&!cin.active;
+    root.visible=!taken&&(solved||i===0)&&!cin.active&&(!room||i===5)&&(!climbing||i===6);
+    if(i===3)velvet.visible=root.visible&&p.distanceToSquared(velvet.position)<100;
     if(!root.visible)continue;
     root.rotation.set(0,0,0);root.scale.setScalar([.615,.41,.53,.98,.44,.67,.91][i]);
     if(i===0){
@@ -151,19 +200,20 @@ export function campaign(ctx){
      root.scale.multiplyScalar(1-.94*T.MathUtils.smoothstep(f,.84,1));
      if(solved&&reward!==0){root.position.set(42.71,-2.46,-5.51);root.scale.setScalar(.615)}
     }else if(i===1){root.position.set(26.56,1.133,10.8);root.visible=f>.47;root.rotation.y=-Math.PI/2}
-    else if(i===2){root.position.set(34,1.536,25.64);root.rotation.x=1.22;root.visible=f>.22}
+    else if(i===2){root.position.set(34,1.536+.115*f,25.64);root.rotation.x=1.22;root.visible=f>.22}
     else if(i===3){root.position.set(11.18,.898,-25.99);root.rotation.set(.16,-.28,0);root.scale.setScalar(1.33)}
-    else if(i===4){root.position.set(44.35,1.203,-3.772);root.visible=f>.28}
+    else if(i===4){root.position.set(44.35,1.214,-3.772);root.visible=f>.28}
     else if(i===5){root.position.set(78,1.57,0);root.rotation.y=t*.00078}
     else{root.position.set(X+1.77,TOP+1.19,2.32);root.scale.multiplyScalar(f)}
     const d=p.distanceToSquared(root.position);root.visible=root.visible&&d<125;
+    if(reward===i&&root.visible&&elapsed<1.53)follow(root.position,dt);
     if(!root.visible)continue;
     const lod=d<16?0:d<64?1:2;
     const best=root.children.find(m=>m.userData.detail===lod)||root.children[0];
     for(const m of root.children)m.visible=m===best
    }
    goal.hidden=reward>=0||!active||cin.active||puzzle.active||renderer.xr.isPresenting||(!caretaker.state.gate&&!s.asked&&!s.open);
-   if(!goal.hidden&&t-lastNotice>300){lastNotice=t;const line=climbing?(s.taken&64?'Torna al portone in fondo alle scale':s.asked&64?'Lucien · il quadrante è in cima alle scale':'Il campanile · cerca Lucien nel cimitero'):room?'Isolde  ·  Raggiungi il mosaico ottagonale':objective(s);if(line!==last){goal.textContent=last=line}}
+   if(!goal.hidden&&t-lastNotice>300){lastNotice=t;const line=climbing?(s.taken&64?'Torna al portone in fondo alle scale':s.asked&64?'Lucien · il quadrante è in cima alle scale':'Il campanile · cerca Lucien nel cimitero'):room?'Isolde  ·  Raggiungi il mosaico ottagonale':objective(s,mill.canActivateTimeMachine());if(line!==last){goal.textContent=last=line}}
   }
  }
 }

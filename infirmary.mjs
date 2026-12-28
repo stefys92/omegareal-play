@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {obj,mesh,mat,grain,box,oval,cyl,ring,rod,path,lathe,bake,canvas,black,patina,gold,ivory,pi,tau} from './craft.mjs';
+import {obj,mesh,mat,grain,box,oval,cyl,ring,rod,path,lathe,bake,canvas,black,patina,gold,ivory,pi,tau} from './craft.mjs?v=323';
 import {candles} from './night-wick.mjs';
 const oak=grain('noce-220',0x896650),enamel=mat(0xc9c9b4,.12,.43),iron=mat(0x47483e,.46,.54),cloth=grain('lino_trama_v8',0xd6c6ab),glass=mat(0x402619,.24,.14,0x250e04);
 export function article(p,i){
@@ -11,7 +11,12 @@ export function article(p,i){
    for(let k=1;k<7;k++)ring(p,m,x,.051,.056+j*.07,.008*k,.0027);
    cyl(p,black,x,.051,.057+j*.07,.008,.003).rotation.x=pi/2
   }
-  box(p,m,.109,.004,.046,.183,.007,.117)
+  const tail=new T.PlaneGeometry(.17,.117,16,6),v=tail.attributes.position;
+  for(let k=0;k<v.count;k++){
+   const x=v.getX(k)+.085,y=v.getY(k);
+   v.setXYZ(k,x,.006+.017*Math.exp(-32*x)+.004*Math.sin(62*x+y*13),y+.013*Math.sin(20*x))
+  }
+  tail.computeVertexNormals();m.side=T.DoubleSide;mesh(p,tail,m,.028,.002,.048);
  }else if(i===1){
   const watch=obj(p,0,.088,.022);watch.rotation.x=-.48;
   const dial=canvas(256,256,g=>{g.fillStyle='#ffedcd';g.fillRect(0,0,256,256);g.translate(128,128);g.textAlign='center';g.fillStyle='#21160c';g.font='23px Georgia';
@@ -22,6 +27,7 @@ export function article(p,i){
   for(let j=0;j<19;j++){let a=j*.18;ring(p,patina,.097*Math.sin(a),.007,.086-.091*Math.cos(a),.011,.002,10).rotation.x=pi/2}
  }else{
   lathe(p,glass,0,0,0,[[0,0],[.054,0],[.058,.01],[.058,.128],[.052,.137],[.024,.149],[.023,.18],[.03,.181],[.03,.2],[0,.2]]);
+  ring(p,glass,0,.185,0,.027,.005,24).rotation.x=pi/2;
   cyl(p,oak,0,.208,0,.022,.031);cyl(p,enamel,0,.075,0,.059,.073);
   box(p,patina,0,.075,.059,.011,.04,.003);box(p,patina,0,.075,.059,.04,.011,.003)
  }
@@ -59,25 +65,33 @@ export function infirmary(parent){
    box(rack,oak,x,.502,.207,.536,.691,.1);box(rack,trim,x,.502,.259,.414,.52,.021);box(rack,oak,x,.502,.272,.361,.474,.021);oval(rack,patina,x+.16,.5,.299,.028);ring(rack,gold,x+.16,.475,.314,.028,.004,16)
   }
   for(let j=0;j<12;j++){
-   const h=.116+.069*Math.sin(j*3.71)**2,x=(j%6-2.5)*.167,y=j<6?.928:1.26;
+   if((j+3*d+9)%5===0)continue;
+   const h=.11+.081*Math.sin(j*3.71+d)**2,x=(j%6-2.5)*.167+.023*Math.sin(7*j+d),y=j<6?.928:1.26;
    lathe(rack,j%3===0?enamel:glass,x,y,.137,[[0,0],[.046,0],[.049,.01],[.049,h*.78],[.047,h*.87],[.021,h],[.021,h+.027],[.026,h+.03],[.026,h+.037],[0,h+.037]],12);
-   const k=(j*5+(j<6?0:3))%6;
+   const k=(j*5+(j<6?0:3)+(d>0?2:0))%6;
    const page=new T.CylinderGeometry(.0505,.0505,.062,10,1,true,-.94,1.88);
    const v=page.attributes.uv;
    for(let a=0;a<v.count;a++)v.setXY(a,(k%3+.025+.95*v.getX(a))/3,(1-Math.floor(k/3)+.025+.95*v.getY(a))/2);
-   mesh(rack,page,label,x,y+h*.51,.137).rotation.y=Math.sin(j*31)*.17;
+   mesh(rack,page,label,x,y+h*.51,.137).rotation.y=Math.sin(j*31+d)*.47;
    ring(rack,patina,x,y+h+.031,.137,.026,.004,12).rotation.x=pi/2;
    cyl(rack,oak,x,y+h+.046,.137,.019,.022,.017,10)
   }
  }
  const cot=obj(set,-.058,0,-.724);
  box(cot,iron,0,.554,0,2.13,.052,.656);
- box(cot,cloth,0,.64,0,2.05,.136,.627);
+ const ticking=new T.BoxGeometry(2.05,.146,.627,24,4,8),corners=ticking.attributes.position;
+ for(let j=0;j<corners.count;j++){
+   const x=corners.getX(j),y=corners.getY(j),z=corners.getZ(j);
+   const roll=Math.max(Math.abs(x)-.97,Math.abs(z)-.26,0);
+   corners.setXYZ(j,x*(1-.013*(y/.073)**2),y*(1-roll*5.2)+.004*Math.sin(x*16+z*13),z*(1-.053*(y/.073)**2))
+ }
+ ticking.computeVertexNormals();mesh(cot,ticking,cloth,0,.641,0);
+ for(let d of [-1,1])path(cot,cloth,.006,[[-.99,.656,d*.308],[-.39,.66,d*.316],[.43,.661,d*.315],[.986,.654,d*.308]]);
  oval(cot,cloth,-.76,.736,-.05,.252,.071,.237);
  const blanket=new T.PlaneGeometry(1,1,18,20),p=blanket.attributes.position;
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),z=p.getY(i),drop=Math.max(0,Math.abs(z)-.31);
-  p.setXYZ(i,.539+x*.85,.735-drop+.006*Math.sin(28*x+6*z)+.003*Math.cos(21*z),T.MathUtils.clamp(z,-.324,.324)+drop*.135)
+  p.setXYZ(i,.478+x*.942+.037*Math.sin(7*z),.738-drop*1.14+.012*Math.sin(28*x+6*z)+.008*Math.cos(21*z+3*x),T.MathUtils.clamp(z,-.324,.324)+Math.sign(z)*drop*(.097+.081*Math.sin(39*x)))
  }
  blanket.computeVertexNormals();lining.side=T.DoubleSide;mesh(cot,blanket,lining);
  for(let s of [-1,1]){
