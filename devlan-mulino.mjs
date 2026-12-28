@@ -76,7 +76,27 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   const brass=surface(0xffdfae,'nightlow/ch2-antique-brass',.59), dark=mat(0x243829,.94);
   const slate=surface(0x88868a,'tegole_v8.webp',0,.044), moss=mat(0x414d32,.99), debrisMat=rotten;
   const cleanWood=surface(0xffe6c6,'nightlow/exp-oak',0,.019);
-  const glass=mat(0x52686a,.3,.2,{transparent:true,opacity:.32,side:T.DoubleSide}), glow=mat(0x33564b,.37,.45,{emissive:0x16352d,emissiveIntensity:.1});
+  const glass=mat(0x52686a,.3,.2,{transparent:true,opacity:.32,side:T.DoubleSide}), glow=new T.ShaderMaterial({
+    uniforms:{power:{value:0}},toneMapped:false,
+    vertexShader:`varying vec3 N,V;
+      void main(){
+        vec4 p=modelViewMatrix*vec4(position,1.);
+        N=normalMatrix*normal;V=-p.xyz;
+        gl_Position=projectionMatrix*p;
+      }`,
+    fragmentShader:`varying vec3 N,V;uniform float power;
+      void main(){
+        vec3 n=normalize(N);
+        float face=clamp(dot(n,normalize(V)),0.,1.);
+        float edge=smoothstep(.35,.91,face);
+        float gleam=pow(max(0.,dot(n,normalize(vec3(-.29,.35,.92)))),95.);
+        vec3 glass=vec3(.001,.022,.009)+vec3(.021,.11,.056)*gleam;
+        vec3 light=mix(vec3(.001,.052,.014),vec3(.008,.53,.105),edge);
+        light+=vec3(.095,.33,.13)*pow(face,17.)+vec3(.13,.21,.13)*gleam;
+        gl_FragColor=vec4(mix(glass,light,power),1.);
+        #include <colorspace_fragment>
+      }`
+  });
   const unit=new T.BoxGeometry(1,1,1), tmp=new T.Object3D();
   // Batch non-interactive blocks into InstancedMeshes, preserving single draw calls per material.
   const batches=new Map();
@@ -173,8 +193,175 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     const a=(i+.5)*Math.PI/4;cylinder(dialFallback,iron,.382*Math.sin(a),.382*Math.cos(a),.069,.013,.017,'z',6);
   }
   const needle=new T.Group();dial.add(needle);const needleFallback=new T.Group();needle.add(needleFallback);block(needleFallback,brass,0,.12,.14,.022,.26,.035);cylinder(dialFallback,brass,0,0,.16,.055,.05,'z');
+  // Light spills from the glass onto the selector and the walnut case.
+  const ledLight=new T.PointLight(0x10ff58,0,1.05,2);
+  ledLight.position.set(.51,1.39,.54);
+  regulator.add(ledLight);
+  // Bake the LED spill into the stationary chronometer meshes once, in regulator space.
+  const ledBake=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0,
+    blending:T.AdditiveBlending,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+  function bakeLight(mesh,offset){
+    const src=mesh.geometry,positions=src.attributes.position,normals=src.attributes.normal;
+    const c=new Float32Array(positions.count*3),v=new T.Vector3(),n=new T.Vector3();
+    const weights=new Float32Array(positions.count);
+    for(let i=0;i<positions.count;i++){
+      v.fromBufferAttribute(positions,i).add(offset).sub(ledLight.position);
+      const d=v.length(),facing=Math.max(0,-v.normalize().dot(n.fromBufferAttribute(normals,i)));
+      const a=weights[i]=Math.max(0,1-d/.62)**2*(.32+1.9*facing);
+      c[3*i]=.014*a;c[3*i+1]=a;c[3*i+2]=.23*a;
+    }
+    const idx=src.index.array,lit=[];
+    for(let i=0;i<idx.length;i+=3){
+      const a=idx[i],b=idx[i+1],d=idx[i+2];
+      if(weights[a]+weights[b]+weights[d]>.012)lit.push(a,b,d);
+    }
+    if(!lit.length)return;
+    const g=new T.BufferGeometry();g.setAttribute('position',positions);
+    g.setAttribute('color',new T.BufferAttribute(c,3));g.setIndex(lit);
+    mesh.add(new T.Mesh(g,ledBake));
+  }
+  const lens=document.createElement('canvas');lens.width=lens.height=128;
+  const lc=lens.getContext('2d'),halo=lc.createRadialGradient(64,64,0,64,64,64);
+  for(const [u,color] of [[0,'#08ff4288'],[.22,'#07ff40ab'],[.35,'#03ff3380'],[.58,'#00ff392e'],[1,'#00ff3500']])halo.addColorStop(u,color);
+  lc.fillStyle=halo;lc.fillRect(0,0,128,128);
+  const lensMap=new T.CanvasTexture(lens);lensMap.colorSpace=T.SRGBColorSpace;
+  const bloom=new T.Sprite(new T.SpriteMaterial({map:lensMap,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
+  bloom.position.set(.51,1.39,.443);bloom.scale.setScalar(.54);regulator.add(bloom);
+  const smokeCanvas=document.createElement('canvas');
+  smokeCanvas.width=smokeCanvas.height=96;
+  const smokeCtx=smokeCanvas.getContext('2d');
+  for(let i=0;i<32;i++){
+    const a=2.4*i,r=21*Math.sqrt(i/32),x=48+r*Math.cos(a),y=48+r*Math.sin(a);
+    const g=smokeCtx.createRadialGradient(x,y,0,x,y,14+9*Math.sin(i*.72)**2);
+    g.addColorStop(0,'rgba(255,255,255,.25)');g.addColorStop(1,'rgba(255,255,255,0)');
+    smokeCtx.fillStyle=g;smokeCtx.fillRect(0,0,96,96);
+  }
+  const smokeMap=new T.CanvasTexture(smokeCanvas);
+  const smoke=Array.from({length:9},()=>{
+    const sprite=new T.Sprite(new T.SpriteMaterial({map:smokeMap,color:0x42ff88,transparent:true,depthWrite:false,toneMapped:false}));
+    sprite.visible=false;regulator.add(sprite);return sprite;
+  });
+  // One ribbon per winding, with a thin electric core and a soft blue fringe.
+  const windings=[-1,1].map(side=>{
+    const geo=new T.BufferGeometry(),count=144,indices=[];
+    const position=new T.BufferAttribute(new Float32Array((count+1)*6),3);
+    const uv=new T.BufferAttribute(new Float32Array((count+1)*4),2);
+    for(let i=0;i<=count;i++){
+      const k=i*2;
+      uv.setXY(k,-1,i/count);uv.setXY(k+1,1,i/count);
+      if(i<count)indices.push(k,k+1,k+2,k+2,k+1,k+3);
+    }
+    geo.setIndex(indices);geo.setAttribute('position',position);geo.setAttribute('uv',uv);
+    const mat=new T.ShaderMaterial({
+      transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,
+      uniforms:{power:{value:0}},
+      vertexShader:`varying vec2 arcUV;
+        void main(){arcUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader:`varying vec2 arcUV;uniform float power;
+        void main(){
+          float d=abs(arcUV.x),core=1.-smoothstep(.04,.23,d);
+          float fade=smoothstep(0.,.055,min(arcUV.y,1.-arcUV.y));
+          vec3 blue=mix(vec3(.015,.083,.82),vec3(.13,.53,1.),core);
+          gl_FragColor=vec4(blue,power*fade*(.75*core+.25*pow(1.-d,2.)));
+          #include <colorspace_fragment>
+        }`
+    });
+    const arc=new T.Mesh(geo,mat);arc.visible=false;arc.frustumCulled=false;
+    arc.position.set(side*.585,1.5,-.155);regulator.add(arc);
+    // A broad zigzag and two fine branches outside each porcelain insulator.
+    const bolts=[];
+    function bolt(points,width){
+      const shape=new T.BufferGeometry(),verts=[],tex=[],faces=[];
+      for(let j=0;j<points.length;j++){
+        const [x,y]=points[j],k=2*j;
+        const w=j===0||j===points.length-1?.001:width;
+        verts.push(side*x-w,y,.132,side*x+w,y,.132);
+        tex.push(-1,j/(points.length-1),1,j/(points.length-1));
+        if(j)faces.push(k-2,k-1,k,k,k-1,k+1);
+      }
+      shape.setIndex(faces);shape.setAttribute('position',new T.Float32BufferAttribute(verts,3));
+      shape.setAttribute('uv',new T.Float32BufferAttribute(tex,2));
+      const spark=new T.Mesh(shape,mat.clone());
+      spark.material.fragmentShader=spark.material.fragmentShader.replace('smoothstep(.04,.23,d)','smoothstep(.11,.46,d)').replace('vec3(.13,.53,1.)','vec3(.055,.34,1.)');
+      spark.material.forceSinglePass=true;
+      arc.add(spark);bolts.push({spark,initial:verts});
+    }
+    bolt([[0,.39],[.105,.438],[.089,.384],[.206,.426],[.124,.277],[.214,.31],[.128,.162],[.191,.191],[.085,.024],[.018,0]],.031);
+    bolt([[.151,.322],[.238,.372],[.216,.324],[.29,.35]],.014);
+    bolt([[.149,.199],[.231,.232],[.21,.17],[.275,.111]],.013);
+    return {arc,side,position,count,bolts};
+  });
+  function coilEffect(age){
+    for(const {arc,side,position,count,bolts} of windings){
+      const t=age-.17-(side>0?.11:0);
+      arc.visible=t>0&&t<3.65;
+      if(!arc.visible)continue;
+      arc.material.uniforms.power.value=clamp(Math.min(t*5,(3.65-t)*2),0,1)*(.89+.07*Math.sin(t*21+side));
+      const tick=Math.floor(t*13);
+      for(const {spark,initial} of bolts){
+        spark.material.uniforms.power.value=arc.material.uniforms.power.value;
+        const pos=spark.geometry.attributes.position;
+        for(let k=2;k<pos.count-2;k+=2){
+          const dx=.009*Math.sin(k*17+side*tick*7.7);
+          pos.setX(k,initial[k*3]+dx);pos.setX(k+1,initial[k*3+3]+dx);
+        }
+        pos.needsUpdate=true;
+      }
+      arc.material.uniforms.power.value*=.55;
+      for(let i=0;i<=count;i++){
+        const u=i/count,a=side*(u*20.8-t*5.7);
+        const noise=Math.sin(i*47.13+tick*3.1+side)*Math.cos(i*13.9-tick);
+        const radius=.133+.016*noise-.108*clamp((u-.69)/.31,0,1);
+        const x=radius*Math.cos(a),z=radius*Math.sin(a);
+        const y=.44*u+.018*noise+.008*Math.sin(i*3.56+tick);
+        position.setXYZ(i*2,x,y-.024,z);
+        position.setXYZ(i*2+1,x,y+.024,z);
+      }
+      position.needsUpdate=true;
+    }
+  }
+  function ledEffect(age,power){
+    if(!power&&!bloom.visible)return;
+    coilEffect(age);
+    ledLight.intensity=.024*power;
+    bloom.visible=ledBake.visible=power>0;
+    bloom.material.opacity=.115*power;
+    ledBake.opacity=.055*power;
+    for(let i=0;i<smoke.length;i++){
+      const puff=smoke[i],u=(age-.44-i*.17)/1.82;
+      puff.visible=u>0&&u<1;
+      if(!puff.visible)continue;
+      puff.position.set(.51+.055*Math.sin(7*u+i*.55)*u,1.445+.44*u,.432+.034*u);
+      puff.scale.set(.075+.18*u,.12+.205*u,1);
+      puff.material.rotation=i*.6+u*1.35;
+      puff.material.opacity=.41*Math.sin(Math.PI*u)*(1-.55*u);
+    }
+  }
+  let enamel=null;
+  function setRegulator(progress,light,lever=0){
+    needle.rotation.z=4.66*progress-2.33;
+    // The selector hinges at the brass collar. Its mounting plate stays fixed.
+    const shift=lever+.065*Math.sin(Math.PI*lever)*lever;
+    selector.rotation.x=.62*shift;
+    selector.rotation.z=-.22*Math.sin(Math.PI*lever);
+    glow.uniforms.power.value=light;
+    if(enamel){enamel.emissive.setHex(0x0ccd59);enamel.emissiveIntensity=.018+.14*light}
+  }
+  function windRegulator(seconds){
+    const ease=v=>v*v*(3-2*v);
+    const sweep=ease(clamp(seconds/1.45,0,1));
+    const light=ease(clamp((seconds-1.5)/.32,0,1));
+    const lever=.32*ease(clamp((seconds-2.03)/.31,0,1))+.68*ease(clamp((seconds-2.46)/.28,0,1));
+    setRegulator(.12+.38*sweep,light,lever);
+    ledEffect(Math.max(0,seconds-1.5),light);
+  }
   const powerLamp=new T.Mesh(new T.SphereGeometry(.10,12,8),glow);powerLamp.position.set(.51,1.39,.33);regulatorFallback.add(powerLamp);
-  const switcher=new T.Group();switcher.position.set(.47,1.10,.34);regulator.add(switcher);const switchFallback=new T.Group();switcher.add(switchFallback);block(switchFallback,iron,0,0,0,.22,.17,.12);block(switchFallback,brass,0,.16,.05,.05,.29,.05,.50,0,0);block(switchFallback,rotten,0,.28,.13,.19,.07,.07);
+  const switcher=new T.Group();switcher.position.set(.47,1.10,.34);regulator.add(switcher);const selector=new T.Group();switcher.add(selector);selector.position.set(0,.02,.05);
+  const switchFallback=new T.Group(),gripFallback=new T.Group();
+  switcher.add(switchFallback);selector.add(gripFallback);
+  block(switchFallback,iron,0,0,0,.22,.17,.12);
+  block(gripFallback,brass,0,.14,0,.05,.29,.05,.50,0,0);
+  block(gripFallback,rotten,0,.26,.08,.19,.07,.07);
 
   // Cabinet mouldings, copper contacts, inspection plates and insulated feed on the rear wall.
   for(const y of [.09,.19,.94,1.02])block(regulatorFallback,walnut,0,y,0,1.62,.065,.93);
@@ -280,7 +467,8 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
       rubber:mat(0x2d2924,.89,.02,{vertexColors:true}),
       glow
     };
-    const parents={body:regulator,dial,needle,switch:switcher,lamp:regulator},groups={};
+    enamel=materials.enamel;
+    const parents={body:regulator,dial,needle,switch:switcher,grip:selector,lamp:regulator},groups={};
     for(const key of Object.keys(parents)){const g=new T.Group();g.name='DevLAN · Blender cronomeccanica '+key;groups[key]=g;}
     for(const {part,mat:key,v,i} of data.entries){
       if(!parents[part]||!materials[key]||!Array.isArray(v)||v.length%9||!Array.isArray(i)||i.length%3)throw Error('Invalid chronometer mesh');
@@ -295,10 +483,17 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
       const geo=new T.BufferGeometry();geo.setIndex(i);
       for(const [name,arr,size] of [['position',pos,3],['normal',normal,3],['uv',uv,2],['color',color,3]])geo.setAttribute(name,new T.BufferAttribute(arr,size));
       geo.normalizeNormals();geo.computeBoundingSphere();geo.computeBoundingBox();
-      const mesh=new T.Mesh(geo,materials[key]);mesh.name='DevLAN · Cronometro '+part+' '+key;mesh.receiveShadow=!low;groups[part].add(mesh);
+      const mesh=new T.Mesh(geo,materials[key]);mesh.name='DevLAN · Cronometro '+part+' '+key;mesh.receiveShadow=!low;
+      if(part==='switch'&&(key==='brass'||key==='rubber')){
+        mesh.position.copy(selector.position).multiplyScalar(-1);
+        groups.grip.add(mesh);
+      }else{
+        groups[part].add(mesh);
+        if(part==='body'||part==='dial'||part==='switch')bakeLight(mesh,parents[part]===regulator?new T.Vector3():parents[part].position);
+      }
     }
     for(const [part,g] of Object.entries(groups))parents[part].add(g);
-    for(const f of [regulatorFallback,dialFallback,needleFallback,switchFallback])f.visible=false;
+    for(const f of [regulatorFallback,dialFallback,needleFallback,switchFallback,gripFallback])f.visible=false;
     level=-1;return true;
   }).catch(e=>{console.warn('Cronometro V254 · modello di riserva',e);return false;});
   const baked=boundary291.then(()=>import('./devlan-mulino-bake249.mjs?v=307')).then(async({default:packed})=>{
@@ -466,7 +661,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     speed=T.MathUtils.lerp(speed,powered?(s.activated?3.29:waterMotion.velocity*.87/1.98):0,1-Math.exp(-dt*1.3));phase+=dt*speed;waterMotion.phase=phase;waterMotion.speed=speed;
     wheel.rotation.z=phase;gearA.rotation.z=phase;repairedGear.rotation.z=-phase*26/18+Math.PI/18;gearC.rotation.z=phase*26/12+Math.PI/12;
     handle.rotation.z=T.MathUtils.lerp(handle.rotation.z,s.sluiceOpen?.48:-.42,1-Math.exp(-dt*2));
-    needle.rotation.z=2.33-4.66*s.charge;glow.emissiveIntensity=s.activated?1.85:millCanActivate(s)?.9:.12+.45*s.charge;
+    if(!s.activated){setRegulator(.12*s.charge,0);ledEffect(0,0)}
     const near=rig.position.y>-.3&&dist<24;
     root.visible=rig.position.y>-.3;spray(before,dt,near);
   }
@@ -477,6 +672,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     if(!s.paddleFixed||!s.gearFixed||!s.cleared)s.sluiceOpen=false;
     s.charge=millPowered(s)&&Number.isFinite(v.charge)?clamp(v.charge,0,1):0;
     if(!millCanActivate(s))s.activated=false;
+    if(s.activated)windRegulator(7);else ledEffect(0,0);
     sparePaddles.visible=!s.paddleFound;brokenPaddles.visible=!s.paddleFixed;newPaddles.forEach(o=>o.visible=s.paddleFixed);
     spareGear.visible=!s.gearFound;gearB.visible=!s.gearFixed;repairedGear.visible=s.gearFixed;driftwood.visible=!s.cleared;
     handle.rotation.z=s.sluiceOpen?.48:-.42;speed=0;phase=0;spray(0,0,false);waterMotion.phase=waterMotion.speed=0;
@@ -486,7 +682,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     if(p.y<-.3||Math.abs(p.x-MILL_ORIGIN.x)>W+.39||Math.abs(p.z-MILL_ORIGIN.z)>D+.4||!millBlocked(p.x,p.z,p.y))return;
     p.set(MILL_ORIGIN.x-.55,p.y>1.55?MILL_LEVEL:.12,MILL_ORIGIN.z);
   }
-  return {root,regulator,watchWheel(dt){
+  return {root,regulator,windRegulator,watchWheel(dt){
     if(wheelReveal<=0)return null;
     wheelReveal-=dt;
     return wheel.getWorldPosition(world)

@@ -22,16 +22,49 @@ export function cinema(ctx,world){
  const add=(o,p=layer)=>{p.add(o);return o};
  const light=(color,size,p)=>{const a=add(new T.Sprite(new T.SpriteMaterial({map:world.soft,color,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false})),p);a.scale.setScalar(size);return a};
  const mesh=(g,color,p,extra)=>add(new T.Mesh(g,new T.MeshBasicMaterial({color,...extra})),p);
- function caption(s){if(words.textContent!==s){words.textContent=s;if(renderer.xr.isPresenting&&s)notify(s)}}
- function speak(line,rate=.8){
-  if(ctx.muted()||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
-  voice=new SpeechSynthesisUtterance(line);voice.lang='it-IT';voice.rate=rate;voice.volume=.67;
+ function caption(s){words.hidden=!s;if(words.textContent!==s){words.textContent=s;if(renderer.xr.isPresenting&&s)notify(s)}}
+ function speak(line,rate=.8,prisonerVoice=false){
+  if(ctx.voiceLevel()<=0||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
+  voice=new SpeechSynthesisUtterance(line);voice.lang='it-IT';voice.rate=rate;voice.volume=ctx.voiceLevel();
   const it=speechSynthesis.getVoices().filter(a=>a.lang.startsWith('it'));
-  voice.voice=it.find(a=>/elsa|alice|isabella|femmina|giulia/i.test(a.name))||it[0]||null;
+  const preferred=prisonerVoice?/cosimo|luca|diego|marco/i:/elsa|alice|isabella|femmina|giulia/i;
+  voice.voice=it.find(a=>preferred.test(a.name))||it[0]||null;
+  if(prisonerVoice)voice.pitch=.73;
+  if(kind==='bride'){
+   const current=voice;
+   current.addEventListener('start',()=>{if(current===voice){talking=true;beat=t}});
+   current.addEventListener('boundary',()=>{if(current===voice)beat=t});
+   current.addEventListener('end',()=>{if(current===voice)talking=false});
+   current.addEventListener('error',()=>{if(current===voice)voice=null});
+  }
   speechSynthesis.speak(voice)
+ }
+ let sob=null;
+ const crying=fetch('./assets/audio/emily-sob.wav').then(r=>{
+  if(!r.ok)throw Error('Emily audio '+r.status);
+  return r.arrayBuffer()
+ }).catch(e=>{console.warn(e);return null});
+ async function playCrying(){
+  const {ac,master}=ctx.audio();
+  if(!ac||!master||ctx.muted())return;
+  try{
+   const bytes=await crying;if(!bytes)return;
+   const buffer=await ac.decodeAudioData(bytes.slice(0));
+   if(kind!=='bride'||ctx.muted()||t>=buffer.duration)return;
+   const source=ac.createBufferSource(),gain=ac.createGain();
+   source.buffer=buffer;
+   gain.gain.setValueAtTime(1.48,ac.currentTime);
+   gain.gain.linearRampToValueAtTime(.73,ac.currentTime+3);
+   source.connect(gain);gain.connect(master);
+   sob=source;
+   source.onended=()=>{source.disconnect();gain.disconnect();if(sob===source)sob=null};
+   source.start(0,t);
+  }catch(e){console.warn('Emily audio',e)}
  }
  function reset(){
   if(!kind)return;
+  talking=false;
+  if(sob){sob.stop();sob=null}
   offering?.removeFromParent();offering=null;portrait=face=flare=next=null;cracks=[];
   souls?.dispose();souls=null;
   if(voice&&window.speechSynthesis?.speaking)speechSynthesis.cancel();voice=null;
@@ -39,13 +72,13 @@ export function cinema(ctx,world){
   if(screen){screen.removeFromParent();screen.geometry.dispose();screen.material.dispose();rt.dispose();screen=rt=null}
   layer.traverse(m=>{if(m.isInstancedMesh)m.dispose();if((m.isMesh||m.isPoints)&&m.geometry!==FLAME_GEO)m.geometry.dispose();if(m.material!==flameMaterial)m.material?.dispose()});
   textures.forEach(a=>a.dispose());textures.clear();layer.clear();delete layer.userData.collet;events.clear();dust=[];
-  document.body.classList.remove('spirit308','v321-film');caption('');veil.style.opacity=0;
+  document.body.classList.remove('spirit308','v321-film');caption('');words.style.background='';words.style.padding='';veil.style.opacity=0;
   if(kind==='end'&&!ctx.state().complete)ctx.mill.state.activated=false;
   world.lamp.intensity=0;world.tongue.rotation.z=world.arm.rotation.z=0;ctx.view(view.yaw,view.pitch);ctx.reset();kind='';index=-1;t=0
  }
  function start(name,i=-1,after=null){
   if(kind)return;
-  kind=name;index=i;t=0;if(name==='end'&&ctx.state().complete)t=13.6;last=performance.now();view=ctx.sample();ctx.reset();document.body.classList.add('spirit308','v321-film');
+  kind=name;index=i;t=0;if(name==='end'&&ctx.state().complete)t=13.6+mechanismDelay;last=performance.now();view=ctx.sample();ctx.reset();document.body.classList.add('spirit308','v321-film');
   worldPos=camera.getWorldPosition(new T.Vector3());
   flash=world.lamp;flash.color.setHex(0xffe6ca);flash.intensity=0;
   echoes=[];
@@ -65,6 +98,17 @@ export function cinema(ctx,world){
     loaf.position.sub(center);offering=new T.Group();offering.add(loaf);layer.add(offering)
    }
    flare=light(colors[i],.79);flash.color.setHex(colors[i]);
+  }
+  if(kind==='bride'){lineIndex=0;vanishedAt=fadeAt=-1;caption('');playCrying()}
+  if(kind==='bride'||kind==='challenge'||kind==='crown'){
+   words.hidden=true;
+   words.style.background='linear-gradient(90deg,transparent,#100915db 24%,#100915db 76%,transparent)';
+   words.style.padding='9px 0';
+  }
+  if(kind==='challenge'||kind==='crown'){
+   next=after;prepare();souls=spirits(layer,convergence,bell);
+   portrait=add(new T.Group());face=souls.portrait(portrait,0,colors[0]);
+   flare=light(colors[0],6,portrait);flash.color.setHex(0xad82ff)
   }
   if(kind==='free'){
    souls=spirits(layer,convergence,bell);portrait=add(new T.Group());
@@ -238,13 +282,44 @@ export function cinema(ctx,world){
   fade=smooth((t-29.18)/.78);
   if(t>=30){ctx.state().open=true;ctx.seal.visible=false;reset();ctx.save();notify('Raggiungi la miniera — Pozzo XVII')}
  }
+ const brideLines=[
+  ['Il mio amore non è più tornato…',3.3],
+  ['Solo con il cristallo purificato col sangue dei minatori',4.4],
+  ['potrai aprire un vortice temporale,',2.9],
+  ['viaggiare nel tempo e spezzare la maledizione.',4.2]
+ ];
+ let lineIndex=0,saidAt=0,talking=false,beat=0,vanishedAt=-1,fadeAt=-1;
+ const fadeSeconds=3.2;
+ const brideOpacity=()=>fadeAt<0?1:1-smooth((t-fadeAt)/fadeSeconds);
+ const brideRise=()=>vanishedAt<0?0:smooth((t-vanishedAt)/2.3);
+ function mouth(){
+  if(kind!=='bride'||fadeAt>=0||!lineIndex||(!talking&&voice))return 0;
+  const u=t-beat;
+  return smooth(Math.abs(Math.sin(10.6*u+.24*Math.sin(16*u)))*1.17)*(.84+.16*Math.cos(8.9*u));
+ }
  function bride(){
-  const f=smooth(t/8);
-  shot.position.set(1.81-.19*f,-.84,-29.68-.71*f);shot.lookAt(.15,-1.46+.47*f,-32.42);
-  flash.position.set(.82,-1.14,-32);flash.color.setHex(0x9fe5ff);flash.intensity=.94+.15*Math.sin(t*2);
-  once(0,()=>speak('Un cristallo piega il tempo. I suoi frammenti sono i tre minerali. Solo il sangue dei minatori può purificarli.',1.28));
-  caption(t<2.34?'«Esiste un cristallo capace di piegare il tempo.':t<5.05?'I suoi frammenti somigliano ai minerali custoditi nelle profondità della miniera.':'Ma soltanto il sangue dei minatori potrà purificarli e restituire loro il potere perduto.»');
-  if(t>8){ctx.state().legend=true;reset();ctx.save();notify(objective(ctx.state()))}
+  const f=smooth((t-.85)/2.05);
+  const up=brideRise(),wide=vanishedAt<0?0:smooth((t-vanishedAt)/.92)*(1-smooth((t-vanishedAt-2.4)/1.6));
+  shot.position.set(1.81-.61*f,-.84-.18*f+.245*up,-29.68-1.84*f+.09*up+.98*wide);
+  shot.lookAt(.15+.75*f,-1.46+.38*f+.285*up-.43*wide,-32.17);
+  flash.position.set(.82,-1.14,-32);flash.color.setHex(0x9fe5ff);flash.intensity=(.94+.15*Math.sin(t*2))*brideOpacity();
+  if(t<1.65)return;
+  if(lineIndex){
+   const duration=brideLines[lineIndex-1][1],age=t-saidAt;
+   if(age<duration||(age<duration+5&&voice&&(speechSynthesis.speaking||speechSynthesis.pending)))return;
+  }
+  if(lineIndex===1){
+   if(vanishedAt<0){vanishedAt=t;caption('')}
+   if(t-vanishedAt<2.35)return;
+  }
+  if(lineIndex===brideLines.length){
+   if(fadeAt<0){fadeAt=t;caption('')}
+   if(t-fadeAt<fadeSeconds+.16)return;
+   ctx.state().legend=true;reset();ctx.save();notify('Torna dall’infermiera con i tre minerali.');return
+  }
+  const line=brideLines[lineIndex][0];
+  caption((lineIndex===0?'«':'')+line+(lineIndex===brideLines.length-1?'»':''));
+  voice=null;beat=t;talking=true;speak(line,lineIndex===0?.78:.9);saidAt=t;lineIndex++;
  }
  function past(){
   const c=document.createElement('canvas');c.width=768;c.height=1024;
@@ -309,8 +384,29 @@ export function cinema(ctx,world){
    fire(desk,x,.518,.375,1.44);light(0xff982f,1.47,desk).position.set(x,.55,.384)
   }
  }
- function ending(){
-  const f=smooth(t/7.8),pull=smooth((t-4)/4),vortex=smooth((t-1.6)/2);
+ const mechanismDelay=1.12;
+ function prisoner(){
+  const line=kind==='crown'?'Ecco, ora la corona è tua.':'Se vuoi la corona, dovrai battermi.';
+  world.board.crownPoint.getWorldPosition(focus);
+  const rise=smooth(t/.85),vanish=smooth((t-4.25)/.7);
+  shot.position.set(41.55,-1.89,-5.51);
+  shot.lookAt(focus.x,focus.y+.025,focus.z);
+  shot.fov=shot.aspect<1?82:61;shot.updateProjectionMatrix();
+  portrait.position.copy(focus);
+  portrait.position.x-=.19;
+  portrait.position.y+=-.24+.61*rise+.036*Math.sin(t*2.7);
+  portrait.scale.setScalar(.255*rise*(1-vanish));
+  souls.update(t);face.visible=souls.ready;face.material.uniforms.clock.value=t;
+  flare.material.opacity=.58;
+  flash.position.copy(portrait.position);flash.position.x-=.38;
+  flash.intensity=1.35*rise*(1-vanish);
+  once(.65,()=>{caption('«'+line+'»');speak(line,.94,true)});
+  if(t>4.98){const cb=next;reset();cb?.()}
+ }
+ function ending(elapsed){
+  ctx.mill.windRegulator(elapsed);
+  const t=Math.max(0,elapsed-mechanismDelay);
+  const f=smooth(t/7.8),pull=smooth((t-4)/4),vortex=smooth((t-2.24)/1.36);
   shot.position.lerpVectors(worldPos,focus,.935*pull);shot.lookAt(focus);
   flash.position.copy(focus);flash.position.y+=.36;flash.intensity=f*2.7;
   tunnel.update(t,vortex,pull);
@@ -342,14 +438,14 @@ export function cinema(ctx,world){
    ray(beam,focus,star.position,.004*r*energy);
    wave.position.copy(focus);wave.lookAt(worldPos);wave.rotateX(.36*Math.sin(a));wave.scale.setScalar(r*1.08)
   }
-  once(.1,()=>ctx.burst(580,.41,3.8));once(4,()=>ctx.burst(1330,.65,4.4));
+  once(.1,()=>ctx.burst(580,.41,3.8));once(4+mechanismDelay,()=>ctx.burst(1330,.65,4.4));
   fade=smooth((t-7)/.94)*(1-smooth((t-8)/1.06));
   if(t>=8){
-   once(8,past);shot.position.set(.03,59.94,2.53-.18*smooth((t-8)/5));shot.lookAt(0,60,0);
+   once(8+mechanismDelay,past);shot.position.set(.03,59.94,2.53-.18*smooth((t-8)/5));shot.lookAt(0,60,0);
    caption('1897   ·   Prima della firma del contratto')
   }
   if(t>13.5){
-   t=13.6;flash.intensity=0;
+   flash.intensity=0;
    if(!ctx.state().complete){ctx.state().complete=true;ctx.save()}
    document.body.classList.remove('spirit308','v321-film');
    caption('1897  ·  Il contratto è ancora senza firma  ·  Fine del capitolo IV')
@@ -358,16 +454,16 @@ export function cinema(ctx,world){
  function tick(now){
   if(!kind)return;
   if(!document.hidden&&!ctx.paused())t+=Math.max(0,Math.min(1.25,(now-last)/1000));
-  last=now;fade=0;flash.distance=16;
+  if(kind==='end')t=Math.min(t,13.6+mechanismDelay);last=now;fade=0;flash.distance=16;
   shot.aspect=renderer.xr.isPresenting?16/9:camera.aspect;shot.fov=shot.aspect<1?79:57;shot.updateProjectionMatrix();shot.layers.mask=camera.layers.mask;
-  if(kind==='offer'||kind==='bread')deliver();else if(kind==='free'){flash.color.setHex(colors[index]);freeing()}else if(kind==='bell')toll();else if(kind==='bride')bride();else ending();
+  if(kind==='offer'||kind==='bread')deliver();else if(kind==='free'){flash.color.setHex(colors[index]);freeing()}else if(kind==='bell')toll();else if(kind==='bride')bride();else if(kind==='challenge'||kind==='crown')prisoner();else ending(t);
   veil.style.opacity=String(kind?fade:0)
  }
  function render(){
   if(!kind||ctx.paused())return false;
   const fog=scene.fog,density=fog?.density;
   if(fog&&kind==='bell')fog.density=.019;
-  if(kind==='end'&&t>=8)scene.fog=null;
+  if(kind==='end'&&t>=8+mechanismDelay)scene.fog=null;
   try{
    if(!renderer.xr.isPresenting){
     const visible=ctx.caretaker.carriedLantern.visible;
@@ -387,5 +483,5 @@ export function cinema(ctx,world){
    return false
   }finally{scene.fog=fog;if(fog)fog.density=density}
  }
- return {get bellView(){return kind==='bell'?shot:null},get kind(){return kind},get active(){return !!kind},start,tick,render,reset,extinguished:i=>kind==='free'&&i===index&&t>.09,fading:i=>kind==='free'&&i===index?.001+.999*smooth((t-2.7)/1.5):0}
+ return {get bellView(){return kind==='bell'?shot:null},get brideOpacity(){return kind==='bride'?brideOpacity():1},get brideRise(){return kind==='bride'?brideRise():0},get brideMouth(){return mouth()},get kind(){return kind},get active(){return !!kind},start,tick,render,reset,extinguished:i=>kind==='free'&&i===index&&t>.09,fading:i=>kind==='free'&&i===index?.001+.999*smooth((t-2.7)/1.5):0}
 }
