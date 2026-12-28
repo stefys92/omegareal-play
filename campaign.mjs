@@ -46,7 +46,7 @@ export function campaign(ctx){
   s.edwardMet=true;save();
   cin.start('challenge',0,()=>puzzle.open(0,world.board))
  }
- let climbing=false,elapsed=0,reward=-1,emilySeen=false;
+ let exiting=0,climbing=false,elapsed=0,reward=-1,emilySeen=false;
  let room=false,arrived=0,last='',lastNotice=0;
  const solved=i=>{
   if(advance(state(),i,'solved')){
@@ -110,7 +110,7 @@ export function campaign(ctx){
   notify(on?'Isolde · Cerca l’occhio al centro del mosaico. Lo specchio ovale è l’uscita.':'Sei di nuovo nella camera del custode.')
  }
  function tower(on){
-  if(on)world.inside.build();world.inside.room.visible=climbing=on;ctx.reset();
+  exiting=0;if(on){world.inside.build();world.inside.exit.rotation.y=0;}world.inside.room.visible=climbing=on;ctx.reset();
   rig.position.set(...(on?[X-1.42,0,2.63]:towerExit()));ctx.view(on?0:Math.PI,0);arrived=performance.now()+700;
   notify(on?'Sali le tre rampe fino all’orologio.':'Sei ai piedi del campanile.')
  }
@@ -133,7 +133,9 @@ export function campaign(ctx){
   const s=state(),{x,y,z}=rig.position,near=(u,v,r)=>Math.hypot(x-u,z-v)<r;
   if(s.complete||performance.now()<arrived)return null;
   if(reward>=0||cin.active||puzzle.active)return null;
-  if(climbing&&y<.85&&z>2.29)return {label:'Esci dal campanile · E',action:()=>tower(false)};
+  if(climbing&&y<1.15&&z>.66&&Math.abs(x-X+1.45)<1.12){
+   return {object:world.inside.exit,label:exiting?'Uscita…':'Apri il portone ed esci · E / tocca',action:()=>{if(!exiting)exiting=.001}};
+  }
   if(!climbing&&y>=0&&y<.7&&near(towerX,towerZ+3.07,2.76)&&z>towerZ+2.73)
    return {label:'Entra nel campanile · E',action:()=>tower(true)};
   if(s.asked&16&&!(s.taken&16)&&!s.bread&&y>=0&&y<.95&&near(34.57,16.9,1.56)){
@@ -194,7 +196,7 @@ export function campaign(ctx){
    if(i===4&&(!mill.inside(x,z)||z< -3.58))continue;
    if(s.solved&b){
      const point=tokens.find(o=>o.gift===i).root.position;
-     if(score(point.x,point.y,point.z,controller)<.925)return {label:'Guarda '+gifts[i]+' per raccogliere'}
+     if(!(i===6&&!controller&&!renderer.xr.isPresenting&&rig.position.distanceTo(point)<2.1)&&score(point.x,point.y,point.z,controller)<.925)return {label:'Guarda '+gifts[i]+' per raccogliere'}
     }
     if(s.solved&b)return {label:'Raccogli '+gifts[i]+' · E',action:()=>{
     if(!advance(s,i,'taken'))return;
@@ -215,6 +217,7 @@ export function campaign(ctx){
   target,press(e){if(puzzle.active)puzzle.press(e)},
   floor(x,z,h,f){return climbing?stairHeight(x-X,z,h):f},
   block(x,z){
+   if(climbing&&rig.position.y>9.2&&Math.hypot(x-X-1.84,z-1.85)<.37)return true;
    if(climbing)return stairBlock(x-X,z,rig.position.y);
    if(!state().open&&rig.position.y>=0&&Math.abs(x-40)<1.42&&z< -10.51&&z> -12.1)return true;
    if(rig.position.y<1.6&&Math.abs(x-44.35)<.99&&z< -2.94&&z> -4.18)return true;
@@ -232,6 +235,14 @@ export function campaign(ctx){
   render(){return puzzle.render()||cin.render()},
   frame(t,dt){
    const s=state(),p=rig.position,active=ctx.active();
+   if(climbing&&active&&!cin.active&&!puzzle.active&&reward<0){
+    if(!exiting&&p.y<.45&&p.z>=3.06&&Math.abs(p.x-X+1.45)<.85&&t>arrived)exiting=.001;
+    if(exiting){
+     exiting+=dt;
+     world.inside.exit.rotation.y=-1.24*T.MathUtils.smoothstep(exiting,0,.52);
+     if(exiting>=.55){tower(false);return}
+    }
+   }
    voices.pause(document.hidden||ctx.paused());
    if(!active&&!ctx.paused()&&voices.id?.startsWith('Spirito-'))voices.stop();
    if(active&&!cin.active&&!puzzle.active&&reward<0)reminders(s,p);
@@ -274,7 +285,7 @@ export function campaign(ctx){
     else if(i===3){root.position.set(11.18,.898,-25.99);root.rotation.set(.16,-.28,0);root.scale.setScalar(1.33)}
     else if(i===4){root.position.set(44.35,1.214,-3.772);root.visible=f>.28}
     else if(i===5){root.position.set(78,1.57,0);root.rotation.y=t*.00078}
-    else{root.position.set(X+1.77,TOP+1.19,2.32);root.scale.multiplyScalar(f)}
+    else{root.position.set(X+1.84,TOP+.967+.1911*f,1.85);root.scale.multiplyScalar(f)}
     const d=p.distanceToSquared(root.position);root.visible=root.visible&&d<125;
     if(reward===i&&root.visible&&elapsed<1.53)follow(root.position,dt);
     if(!root.visible)continue;

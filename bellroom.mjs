@@ -1,3 +1,4 @@
+import {clockWheel} from './gear332.mjs';
 import {antique} from './craft.mjs?v=323';
 import * as T from 'three';
 import {obj,mesh,mat,grain,box,oval,cyl,ring,rod,path,lathe,bake,canvas,black,patina,gold,ivory,pi,tau} from './craft.mjs?v=323';
@@ -8,6 +9,7 @@ import {engage,stopped,X,TOP} from './rules319.mjs';
 export {X,TOP,stairHeight,stairBlock} from './rules319.mjs';
 export function bellRoom(scene){
  const room=obj(scene,X,0,0);room.visible=false;
+ let exitLeaf;
  let built=false,devices,clock=0,pendulum,api,weights,angles=[1,1,2],spin=0,hold=0,done=false;
  function build(){
   if(built)return;built=true;
@@ -18,7 +20,12 @@ export function bellRoom(scene){
   const verdigris=mat(0x355044,.46,.61,0x0c1713);
   for(const d of [-1,1]){
    box(fixed,stone,d*2.59,7.36,0,.2,15.2,7.42);
-   box(fixed,stone,0,7.36,d*3.59,5.23,15.2,.22);
+   if(d<0)box(fixed,stone,0,7.36,d*3.59,5.23,15.2,.22);
+   else{
+    box(fixed,stone,0,8.88,3.59,5.23,12.16,.22);
+    box(fixed,stone,1.01,1.4,3.59,3.2,2.8,.22);
+    box(fixed,stone,-2.46,1.4,3.59,.3,2.8,.22);
+   }
    for(let z of [-3.23,0,3.23])box(fixed,oak,d*2.386,7,z,.165,14,.187);
    for(let y of [0,3.3,6.6,9.9,13.87])box(fixed,oak,d*2.38,y,0,.182,.194,7.19);
   }
@@ -29,6 +36,9 @@ export function bellRoom(scene){
    box(fixed,steel,0,h-.19,dir*2.03,4.92,.17,.176);
    box(fixed,oak,0,h-.32,dir*2.68,4.92,.344,.268)
   }
+  // The bottom of the shaft used to be open beneath the first flight.
+  box(fixed,gunmetal,0,-.165,0,4.99,.16,7);
+  for(let n=0;n<24;n++)box(fixed,oak,0,-.064,-3.39+.226*n,4.98,.125,.225);
   const bank=[];
   for(let i=0;i<3;i++){
    const d=i%2?-1:1,xx=-1.42*d;
@@ -60,7 +70,19 @@ export function bellRoom(scene){
   for(let i=0;i<24;i++)box(fixed,oak,1.047,TOP-.083,-1.92+.224*i,2.84,.166,.22);
   for(let i=0;i<15;i++)cyl(fixed,steel,-.366,TOP+.47,-1.82+i*.27,.032,.97);
   box(fixed,oak,-.37,TOP+.957,.133,.107,.095,4.28);
-  const hatch=box(fixed,oak,-1.45,1.39,3.32,1.73,2.76,.112);ring(fixed,patina,-.928,1.32,3.245,.09,.019);
+  exitLeaf=obj(room,-2.31,0,3.37);
+  for(let j=0;j<8;j++)box(exitLeaf,oak,.107+j*.215,1.4,0,.212,2.77,.094);
+  for(const h of [.36,2.38]){
+   box(exitLeaf,steel,.852,h,-.052,1.698,.091,.023);
+   for(const x of [.1,.45,.86,1.25,1.61])oval(exitLeaf,patina,x,h,-.07,.021);
+  }
+  box(exitLeaf,gunmetal,1.389,1.27,-.054,.191,.328,.03);
+  oval(exitLeaf,gold,1.389,1.35,-.091,.043);
+  ring(exitLeaf,gold,1.389,1.26,-.122,.094,.016);
+  bake(exitLeaf);
+  for(const x of [-2.349,-.547])box(fixed,oak,x,1.408,3.344,.095,2.816,.19);
+  box(fixed,oak,-1.45,2.833,3.344,1.92,.133,.19);
+  box(fixed,mat(0x151f2c,.05,.9,0x243b52),-1.45,1.41,4.95,3.94,3.6,.12);
   const upper=obj(room,.91,TOP,3.16);upper.rotation.y=pi;const trim=obj(upper);
   const dial=canvas(1024,1024,(a,W)=>{
    a.translate(512,512);a.scale(-1,1);const g=a.createRadialGradient(61,74,14,0,0,521);g.addColorStop(0,'#fffae4');g.addColorStop(.71,'#ffdda0');g.addColorStop(1,'#b37739');a.fillStyle=g;a.fillRect(-512,-512,1024,1024);
@@ -96,19 +118,21 @@ export function bellRoom(scene){
   cyl(pendulum,patina,0,-1.076,0,.028,2.162);oval(pendulum,gold,0,-2.163,0,.19,.208,.073,24);
   bake(pendulum);
   devices=[];weights=[];
+  const blank=clockWheel(T),brass=antique(0xe4b978);
+  brass.roughness=.38;
   for(let i=0;i<3;i++){
    const x=(i-1)*.674,y=1.521,g=obj(upper,x,y,.813);
-   // A continuous cast wheel with a turned face, a recessed channel and six spokes.
-   cyl(g,machined,0,0,.026,.097,.056,.097,32).rotation.x=pi/2;
-   for(let [r,d,z,m] of [[.294,.023,0,machined],[.269,.013,0,gunmetal],[.25,.017,.002,machined],[.29,.004,.026,gold],[.253,.004,.026,patina],[.082,.009,.05,patina]])ring(g,m,0,0,z,r,d,48);
-   for(let j=0;j<24;j++){
-    const a=j*tau/24;
-    box(g,machined,.328*Math.sin(a),.328*Math.cos(a),0,.042,.053,.051).rotation.z=-a;
-    if(j%2===0)oval(g,gunmetal,.273*Math.sin(a),.273*Math.cos(a),.019,.009,.009,.005,7);
-    if(j%4===0)rod(g,machined,[0,0,0],[.26*Math.sin(a),.26*Math.cos(a),0],.033,.013)
+   // The centre wheel is offset by half a tooth for mesh clearance.
+   mesh(g,blank,brass).rotation.z=i===1?pi/24:0;
+   for(const [r,w,z,m] of [[.285,.009,.025,gunmetal],[.297,.004,.026,gold],[.253,.004,.026,gold],[.092,.007,.026,patina]])
+    ring(g,m,0,0,z,r,w,48);
+   for(let j=0;j<6;j++){
+    const a=j*pi/3+(i===1?pi/24:0),c=Math.cos(a),s=Math.sin(a);
+    rod(g,patina,[.1*c,.1*s,.025],[.247*c,.247*s,.025],.006,.004,6);
+    cyl(g,gunmetal,.269*c,.269*s,.029,.012,.014,.012,6).rotation.x=pi/2;
    }
-   oval(g,steel,0,0,.032,.074,.074,.039);
-   for(let j=0;j<4;j++)oval(g,gold,.046*Math.sin(j*pi/2),.046*Math.cos(j*pi/2),.072,.009);
+   for(const [r,z,h,m,n] of [[.082,.031,.034,gunmetal,32],[.069,.055,.018,brass,32],[.045,.074,.025,steel,6],[.024,.091,.012,gold,24]])
+    cyl(g,m,0,0,z,r,h,r,n).rotation.x=pi/2;
    const mark=mat(0x159464,.28,.18,0x109761);
    box(g,gunmetal,0,.245,.044,.06,.154,.027);box(g,mark,0,.245,.062,.032,.125,.015);
    ring(trim,patina,x,y+.435,.83,.05,.009,20);
@@ -119,8 +143,9 @@ export function bellRoom(scene){
    rod(trim,steel,[x,y,0],[x,y,.8],.044);
    bake(g);devices.push(g);weights.push(hitbox(upper,x,y,.849,.655,.671,.124))
   }
-  lathe(trim,patina,-.86,0,.84,[[0,0],[.187,.01],[.184,.08],[.10,.12],[.073,.82],[.129,.89],[.172,.92],[.172,.957],[0,.957]],32);
-  for(const h of [.085,.915,.958])ring(trim,gold,-.86,h,.84,.17,.009,30).rotation.x=pi/2;
+  lathe(trim,patina,-.93,0,1.31,[[0,0],[.187,.01],[.184,.08],[.10,.12],[.073,.82],[.129,.89],[.172,.92],[.172,.957],[0,.957]],32);
+  for(const h of [.085,.915,.958])ring(trim,gold,-.93,h,1.31,.17,.009,30).rotation.x=pi/2;
+  blank.dispose();
   bake(trim);bake(fixed);candles(room,bank)
  }
  const spec={world:true,eye:[X+.91,TOP+1.71,.653],at:[X+.91,TOP+1.586,2.39],span:1.946,ratio:1.38,
@@ -138,5 +163,5 @@ export function bellRoom(scene){
   devices.forEach((g,i)=>{let diff=-(solved?0:angles[i])*pi/2-g.rotation.z;
    g.rotation.z+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*12))})
  }
- return {room,build,tick,spec,get frozen(){return done&&hold>0}}
+ return {room,build,tick,spec,get exit(){return exitLeaf},get frozen(){return done&&hold>0}}
 }
