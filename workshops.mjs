@@ -118,7 +118,12 @@ export function registers(parent){
 export function upholstery(parent){
  const root=obj(parent),base=obj(root),hinge=obj(root,0,.08,-.286),bars=[],targets=[],notches=[1,3,2],positions=[0,0,0];
  box(base,oak,0,-.008,0,.95,.096,.61);box(base,wine,0,.043,0,.84,.019,.517);
- for(let d of [-1,1]){box(base,patina,.446*d,.069,0,.035,.092,.592);box(base,oak,0,.068,.282*d,.914,.088,.028)}
+ // Butt joints: side rails stop at the inside face of the walnut cross rails.
+ const railDepth=.028, halfDepth=.296, halfWidth=.4635;
+ for(const d of [-1,1]){
+  box(base,oak,.446*d,.063,0,.035,.080,2*(halfDepth-railDepth));
+  box(base,oak,0,.063,(halfDepth-railDepth/2)*d,2*halfWidth,.080,railDepth);
+ }
  // Rounded upholstery with a diamond-tufted face, instead of a sphere with stretched UVs.
  const skin=new T.SphereGeometry(1,56,28),xyz=skin.attributes.position;
  const curve=n=>Math.sign(n)*Math.abs(n)**.55;
@@ -127,6 +132,12 @@ export function upholstery(parent){
   const seam=Math.pow(Math.abs(Math.cos((x/.166+z/.127)*pi)),32)+Math.pow(Math.abs(Math.cos((x/.166-z/.127)*pi)),32);
   xyz.setXYZ(k,x,.104*y-.005*seam*Math.max(0,y),z);
   skin.attributes.uv.setXY(k,x*1.52+.5,-z*1.52+.5)
+ }
+ // Front feet: world floor 1.095, device origin 1.43, scale .84.
+ const footY=(1.095-1.43)/.84;
+ for(const x of [-.38,.38]){
+  lathe(base,gold,x,footY,.226,[[0,0],[.052,0],[.052,.012],[.045,.019],[.044,.034],[0,.034]],20);
+  lathe(base,oak,x,footY,.226,[[0,.032],[.044,.032],[.046,.048],[.039,.061],[.033,.107],[.036,.18],[.055,.231],[.063,.255],[.062,.273],[.05,.29],[.05,.31],[.059,.317],[.059,.345],[0,.345]],20);
  }
  skin.computeVertexNormals();mesh(hinge,skin,damask,0,.076,.287);
  for(let d of [-1,1]){
@@ -169,18 +180,21 @@ export function upholstery(parent){
    for(let j=0;j<4;j++)box(filigree,silk,x+d*(.045+j*.01),.02,(notches[i]-1.5)*.06,.007,.004,.014)
   }
   for(let j=0;j<4;j++)for(const d of [-1,1])box(filigree,j===notches[i]?ivory:gold,x+.055*d,.014,(j-1.5)*.06,.029,.006,j===notches[i]?.014:.003);
-  const bar=obj(clasp,x,.029,-.09);
-  cyl(bar,gold,0,0,0,.032,.028,.039,22);oval(bar,wine,0,.016,0,.022,.014,.022,18);
-  rim(bar,patina,0,.014,0,.026,.004);
-  for(let j=0;j<8;j++)oval(bar,silk,.028*Math.sin(pi*j/4),.017,.028*Math.cos(pi*j/4),.0025);
+  // Low fader caps ride the four detents on each channel.
+  const bar=obj(clasp,x,.027,-.09);
+  box(bar,black,0,-.006,0,.026,.016,.028);
+  box(bar,gold,0,.006,0,.095,.014,.042);
+  box(bar,wine,0,.017,0,.083,.012,.038);
+  box(bar,ivory,0,.024,0,.084,.003,.006);
+  for(const z of [-.013,.013])box(bar,patina,0,.024,z,.078,.003,.003);
   bake(bar);shade(filigree,x,.017,0,.087,.276);
-  bars.push(bar);targets.push(hitbox(clasp,x,.038,0,.168,.085,.303))
+  bars.push(bar);targets.push(hitbox(clasp,x,.082,0,.168,.17,.303))
  }
  bake(filigree);let api;
  return {root,eye:[0,1.12,.552],at:[0,.184,0],span:.879,ratio:1.32,
   reset(){positions.fill(0);bars.forEach(b=>b.position.z=-.09)},
-  begin(a){api=a;a.bind(targets);a.say('Porta i tre cursori sulle cuciture chiare. Ogni fermo muove anche il successivo.')},
-  select(i){for(let j of [i,(i+1)%3])positions[j]=(positions[j]+1)%4;if(aligned(positions))api.finish()},
+  begin(a){api=a;a.bind(targets);a.say('Tocca un cursore per spostarlo di una tacca. Si muove anche il successivo. Allinea le righe bianche ai segni chiari.')},
+  select(i){for(let j of [i,(i+1)%3])positions[j]=(positions[j]+1)%4;if(aligned(positions)){bars.forEach((b,j)=>b.position.z=(positions[j]-1.5)*.06);api.finish()}},
   tick(dt){bars.forEach((b,j)=>b.position.z=T.MathUtils.lerp(b.position.z,(positions[j]-1.5)*.06,1-Math.exp(-19*dt)))},
   reveal(f){hinge.rotation.x=-f*1.32}
  }
