@@ -17,13 +17,20 @@ export function sectorInstances(T,scene,geometry,material,items,{cell=12,name='s
  }
  return result;
 }
-const forestPositions=new WeakMap();
-export function updateForestLOD(T,entries,rig,pressure=false){
+const forestPositions=new WeakMap(),forestThresholds=new WeakMap();
+export function updateForestLOD(T,entries,rig,pressure=false,time=performance.now()){
  for(const {mesh,near,far} of entries){
    let pos=forestPositions.get(mesh);if(!pos){pos=new T.Vector3();forestPositions.set(mesh,pos);}
    pos.copy(mesh.boundingSphere.center);mesh.localToWorld(pos);
    const distance=mesh.name.indexOf('vasi')<0?Math.hypot(pos.x-rig.position.x,pos.z-rig.position.z)-Math.min(5,mesh.boundingSphere.radius):pos.distanceTo(rig.position)-mesh.boundingSphere.radius;
-   const next=distance>(pressure?10:17)?far:distance<(pressure?8:14)?near:mesh.geometry;
+   // Ease quality changes. Offset each sector so adjacent groups do not pop together.
+   const target=pressure?12:17;
+   let lod=forestThresholds.get(mesh);
+   if(!lod){lod={radius:target,time,offset:.85*Math.sin(pos.x*3.47+pos.z*7.31)};forestThresholds.set(mesh,lod)}
+   const step=Math.min(.55,Math.max(0,time-lod.time)*.003);
+   lod.time=time;lod.radius+=Math.max(-step,Math.min(step,target-lod.radius));
+   const range=lod.radius+lod.offset;
+   const next=distance>range?far:distance<range-3?near:mesh.geometry;
    if(next!==mesh.geometry){mesh.geometry=next;mesh.computeBoundingSphere();}
  }
 }

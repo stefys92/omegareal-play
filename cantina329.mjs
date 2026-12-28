@@ -82,7 +82,7 @@ export function cellarStorage(T,parent,floor,solids,{mesh,metricBox,heritage,fin
    install(new T.CylinderGeometry(r,r,.047,20,1,true).translate(0,y,0),iron)
   }
  };
- new GLTFLoader().load(new URL('./botte329.glb',import.meta.url).href,({scene})=>{
+ new GLTFLoader().load(new URL('./botte330.glb',import.meta.url).href,({scene})=>{
   const oak=scene.getObjectByName('Rovere'),bands=scene.getObjectByName('Ferro');
   if(!oak?.geometry||!bands?.geometry)return fallback();
   install(oak.geometry,wood);install(bands.geometry,hoops)

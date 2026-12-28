@@ -1,4 +1,4 @@
-import {cellarStorage} from './cantina329.mjs';
+import {cellarStorage} from './cantina329.mjs?v=330';
 import {projectBox} from './surfaces.mjs';
 import {dressKitchen,shade} from './villa-details.mjs';
 import {fire as nightFire} from './night-wick.mjs';
@@ -754,7 +754,15 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
  }
   const glaze=ceramic.clone();glaze.color.set(0xffffff);glaze.roughness=.49;
   loadCaretakerTexture(T,'assets/devlan-materials/smalto_anticato.png',map=>{
-   if(map){glaze.map=map;glaze.needsUpdate=true;}
+   if(map){
+    glaze.map=map;
+    if(mode!=='cel'){
+     // Use the enamel grain as height and roughness, not as sRGB colour data.
+     const relief=map.clone();relief.colorSpace=T.NoColorSpace;relief.needsUpdate=true;
+     glaze.bumpMap=glaze.roughnessMap=relief;glaze.bumpScale=.0018;glaze.roughness=.54;
+    }
+    glaze.needsUpdate=true;
+   }
   },anisotropy);
  const patinatedIron=finish(new T.MeshStandardMaterial({color:0x938375,metalness:.48,roughness:.72}),'metallo_arrugginito',.65,{bump:.001});
  const fallbackTub=bathProfile([[.02,.16],[.58,.16],[.78,.27],[.95,.66],[1,.77],[1.035,.79],[1.03,.82],[.96,.83],[.92,.78],[.82,.51],[.55,.29],[.001,.28]],enamel,4.84,0,-3.10,.57,.91);
@@ -1627,7 +1635,7 @@ const rightBed=bed.clone(true);
    if(!cinematicLantern)return Math.sin(time*.008);
    return .58*Math.sin(time*.008)+.31*Math.sin(time*.0173+1.6)+.19*Math.sin(time*.0271+.7);
  }
- const lanternLightProfile={intensity:mode==='vr'?11:8.8,range:mode==='vr'?11:9,flicker:.115};
+ const lanternLightProfile={intensity:mode==='vr'?11:8.8,range:mode==='vr'?11:mode==='pc'?8.99:9,flicker:.115};
  const light=new T.PointLight(0xffbd73,0,lanternLightProfile.range,2);light.castShadow=false;light.userData.lightBudgetPriority=true;scene.add(light);
  const drawer=new T.Group();drawer.position.set(hx-5.45,.68,hz-2.68);house.add(drawer);
  const tray220=new T.Group();drawer.add(tray220);
@@ -1639,7 +1647,7 @@ const rightBed=bed.clone(true);
  mesh(drawer,metricBox(.68,.218,.026,1.48),cabinetPaint,0,.10,.19);
  mesh(drawer,new T.BoxGeometry(.145,.027,.059),brass,0,.11,.235);
  item('fiammiferi',hx-5.45,.75,hz-2.68,g=>g.add(matchbox(T)));
- drawer.add(items.fiammiferi.g);items.fiammiferi.g.position.set(0,.046,.045);
+ drawer.add(items.fiammiferi.g);items.fiammiferi.g.position.set(0,.046,-.036);
  // Reuse the game's existing hinges, slides, ray targets and pickup drawers.
  new GLTFLoader().load(new URL('assets/models/cucina-vittoriana.glb?v=220',import.meta.url).href,({scene:kit})=>{
   const table=kit.getObjectByName('TavoloCastagno');
@@ -1707,7 +1715,8 @@ const rightBed=bed.clone(true);
  const soot=new T.MeshStandardMaterial({color:0x261d17,roughness:1});
  const mortar=heritage('calcare',0x584339,.98,.46);
  const stone=heritage('calcare',0xc6b093,.97,.85,true);
- const wornBrick=heritage('calcare',0xa26447,.98,.78,true);
+ const wornBrick=heritage('calcare',0xca896a,.94,.46,true);
+ wornBrick.name='Terracotta affumicata';
  let course329=0;
  function dressed(mat,x,y,z,w,h,d,tint=1,bevel=.009){
   const n=++course329;
@@ -1754,7 +1763,16 @@ const rightBed=bed.clone(true);
    const a=Math.PI-(i+.5+Math.sign(p.getX(j))*.482)*Math.PI/13,r=p.getY(j)>0?(keystone?.478:.448):.348;
    p.setXYZ(j,r*Math.cos(a),r*Math.sin(a)*.95,p.getZ(j)+(keystone?.063:.018))
   }
-  g.computeVertexNormals()
+  g.computeVertexNormals();
+  // Reproject the deformed voussoir in its radial/tangential frame.
+  const normal=g.attributes.normal,uv=g.attributes.uv,mid=Math.PI-(i+.5)*Math.PI/13;
+  for(let j=0;j<p.count;j++){
+   const x=p.getX(j),y=p.getY(j),z=p.getZ(j);
+   const radial=x*Math.cos(mid)+y*Math.sin(mid),along=y*Math.cos(mid)-x*Math.sin(mid);
+   const front=Math.abs(normal.getZ(j))>.5;
+   const rim=Math.abs(normal.getX(j)*Math.cos(mid)+normal.getY(j)*Math.sin(mid))>.7;
+   uv.setXY(j,(front||rim?along:z)/.84+i*.23,(front||!rim?radial:z)/.84+i*.17);
+  }
  }
  // Dark masonry fills the joints behind the arch without covering the fire.
  const backing=new T.Shape();
@@ -1767,13 +1785,14 @@ const rightBed=bed.clone(true);
  dressed(stone,0,1.225,.015,1.236,.079,.779,.79);
  dressed(stone,0,1.318,.032,1.332,.115,.85,1.01,.015);
  dressed(stone,0,1.405,.033,1.375,.054,.884,.82);
- slab(0,2.07,-.12,.808,1.27,.447);
+ // Recessed mortar follows the stepped flue rather than leaving black gaps.
+ slab(0,2.07,-.12,.846,1.27,.474);
  for(let j=0;j<12;j++){
   const width=j===0?1.066:j===1?.96:.862;
   let left=-width/2;
   for(const rate of j%2?[.16,.33,.33,.18]:[.33,.33,.34]){
    const w=width*rate;
-   dressed(wornBrick,left+w/2,1.49+.107*j,-.111,w-.009,.099,j<2?.601-j*.061:.481,.53+((j*7+Math.round(left*70)+100)%6)*.079,0);
+   dressed(wornBrick,left+w/2,1.49+.107*j,-.111,w-.006,.101,j<2?.601-j*.061:.481,.68+((j*7+Math.round(left*70)+100)%6)*.061,.003);
    left+=w
   }
  }
@@ -1842,14 +1861,26 @@ hearthFire.add(fireVolume(T,hearthClock,decor221.lite));
  return {object:lensDrawer,label:(state.lensDrawer?'Chiudi':'Apri')+' il cassetto — E / tocca / grilletto VR',action:()=>{state.lensDrawer=!state.lensDrawer;lensCabinet.open=state.lensDrawer;dirty();}};
  }
  // Broken bathroom plumbing: proximity feedback independent of interaction targets.
- if(!below){const eligible=Object.entries(items).filter(([id,it])=>it.g.visible&&!state[id]&&(id!=='lente'||state.lensDrawer&&lensDrawer.position.z>lensCabinet.z+.19&&y>2.6)&&(id!=='lanterna'||state.coachOpen)&&(id!=='straccio'||state.lit&&y>2.6)&&(id!=='fiammiferi'||state.drawer)&&(id!=='tenaglie'||state.lit&&y>2.6&&moving.some(a=>a.label==='armadio'&&a.x<hx&&a.open&&Math.abs(a.g.rotation.y)>.7)));const hit=aim(eligible.map(([id,it])=>it.g),2.6);if(hit){const pair=eligible.find(([id,it])=>{for(let o=hit.object;o;o=o.parent)if(o===it.g)return true;return false;});if(pair){const [id,it]=pair;
+ if(!below){const eligible=Object.entries(items).filter(([id,it])=>it.g.visible&&!state[id]&&(id!=='lente'||state.lensDrawer&&lensDrawer.position.z>lensCabinet.z+.19&&y>2.6)&&(id!=='lanterna'||state.coachOpen)&&(id!=='straccio'||state.lit&&y>2.6)&&id!=='fiammiferi'&&(id!=='tenaglie'||state.lit&&y>2.6&&moving.some(a=>a.label==='armadio'&&a.x<hx&&a.open&&Math.abs(a.g.rotation.y)>.7)));const hit=aim(eligible.map(([id,it])=>it.g),2.6);if(hit){const pair=eligible.find(([id,it])=>{for(let o=hit.object;o;o=o.parent)if(o===it.g)return true;return false;});if(pair){const [id,it]=pair;
   if(id==='tenaglie'||id==='lente'){
    const front=aim(moving.filter(a=>a.label==='armadio'&&!a.slide).map(a=>a.g),hit.distance);
    if(front&&front.distance<hit.distance-.015)return {label:'Apri bene l’anta o avvicinati di lato'};
   }return {object:it.g,label:'Raccogli '+(id==='straccio'?'la spugna e il panno':id)+' — E / grilletto VR / tocca',action:()=>{state[id]=true;it.g.visible=false;glow(null);dirty();}};}}}
- // Collect by gaze OR proximity once the drawer is physically open; don't require hitting a 17 cm box.
- if(!below&&state.drawer&&!state.fiammiferi&&near(hx-5.45,drawer.position.z,0,1.75)&&drawer.position.z>hz-2.45)return {object:items.fiammiferi.g,label:'Raccogli i fiammiferi — E / grilletto VR / tocca',action:()=>{state.fiammiferi=true;items.fiammiferi.g.visible=false;dirty();}};
- if(!below&&state.drawer&&!state.fiammiferi&&near(hx-5.45,drawer.position.z,0,1.75))return {label:'Apertura del cassetto…'};
+ // Aim at the exposed tray, with tolerance around the small matchbox.
+ if(!below&&state.drawer&&!state.fiammiferi&&near(hx-5.45,drawer.position.z,0,1.75)){
+  aim([],2.6);
+  const {origin,direction}=ray.ray;
+  const front=drawer.position.z+.19,center=items.fiammiferi.g.getWorldPosition(aimObjectPos);
+  const t=direction.y<-.01?(center.y+.018-origin.y)/direction.y:-1;
+  const dz=origin.z-center.z;
+  if(drawer.position.z>hz-2.37&&t>0&&t<2.6&&dz>0&&
+     center.y+.018+(origin.y-center.y)*(front-center.z)/dz>drawer.position.y+.205&&
+     Math.abs(origin.x+direction.x*t-center.x)<.17&&Math.abs(origin.z+direction.z*t-center.z)<.135){
+   return {object:items.fiammiferi.g,label:'Raccogli i fiammiferi — E / grilletto VR / tocca',
+    action:()=>{state.fiammiferi=true;items.fiammiferi.g.visible=false;glow(null);dirty();}};
+  }
+  if(drawer.position.z<=hz-2.37)return {label:'Apertura del cassetto…'};
+ }
  if(mode!=='vr'&&!controller&&inCoach(x,z)&&y>.92&&z>cz-.92)return {label:'Siediti sulla panca — E / tocca',action:()=>{seated=true}};
  if(ignitionElapsed>=0)return null;
  if(state.lanterna&&state.fiammiferi&&!state.lit)return {label:'Accendi la lanterna — E / grilletto VR / tocca',action:igniteLantern};

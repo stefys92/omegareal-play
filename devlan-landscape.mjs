@@ -295,10 +295,15 @@ function undergrowth(T,scene,rig,trees,paths,graves,clock,flash,mode,low,groups)
   const streams=low?[near]:[near,far];
   const limit2=(reach+.42)**2;
   let lastX=Infinity,lastZ=Infinity;
-  litter(T,scene,trees,allowed,verge,rand,low);
-  const advance=()=>{
+  const litterMeshes=[];
+  litter(T,scene,trees,allowed,verge,rand,low,litterMeshes);
+  let suppressed=false;
+  const advance=(lookingAway=false)=>{
     const {x,y,z}=rig.position;ground.set(x,z);
-    if(y<-.3){
+    // Keep the outside visible through the south windows and front door.
+    const hide=y<-.3||(Math.abs(x-40)<6.88&&z>13.12&&z<18.9&&lookingAway);
+    if(hide!==suppressed){suppressed=hide;for(const m of litterMeshes)m.visible=!hide}
+    if(hide){
       for(const s of streams)s.mesh.visible=false;
       lastX=Infinity;return;
     }
@@ -329,7 +334,7 @@ function undergrowth(T,scene,rig,trees,paths,graves,clock,flash,mode,low,groups)
 }
 
 // Folded leaves, stones and dark ivy, merged into one opaque surface per zone.
-function litter(T,scene,trees,allowed,verge,rand,low){
+function litter(T,scene,trees,allowed,verge,rand,low,litterMeshes){
   const patches=new Map(),tint=new T.Color();
   function patch(x,z){
     const key=Math.floor(x/24)+100*Math.floor(z/24);
@@ -383,7 +388,7 @@ function litter(T,scene,trees,allowed,verge,rand,low){
     g.setAttribute('position',new T.Float32BufferAttribute(p,3));
     g.setAttribute('color',new T.Float32BufferAttribute(c,3));
     g.setIndex(ix);g.computeVertexNormals();g.computeBoundingSphere();
-    const m=new T.Mesh(g,mat);m.name='DevLAN • lettiera del bosco';m.raycast=()=>{};scene.add(m);
+    const m=new T.Mesh(g,mat);m.name='DevLAN • lettiera del bosco';litterMeshes.push(m);m.raycast=()=>{};scene.add(m);
   }
 }
 
@@ -423,9 +428,9 @@ export async function landscape213(T,scene,rig,mode,trees,paths,graves,clock,geo
 
   update();
   let start;
-  return function weather(time,pulse){
+  return function weather(time,pulse,lookingAway){
     start??=time;drift.value=((time-start)*.00000069)%1;
-    flash.value=pulse;update();
+    flash.value=pulse;update(lookingAway);
   };
 }
 
