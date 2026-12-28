@@ -11,13 +11,13 @@
  function show(mine,fade){
   cover=document.createElement('div');
   cover.style.cssText='position:fixed;inset:0;z-index:2147483647;display:grid;place-content:center;text-align:center;background:black;color:#edcf98;font:20px Georgia;letter-spacing:.14em;transition:opacity .55s;opacity:'+(fade?0:1);
-  cover.innerHTML=(mine?'MINIERA XVII':'LA VILLA DI SANGUE')+'<small style="font:14px Georgia;letter-spacing:.04em;color:#baa88f;margin-top:18px">Caricamento… · V334</small>';
+  cover.innerHTML=(mine?'MINIERA XVII':url.searchParams.get('arrivo')==='mulino'?'IL MULINO':'LA VILLA DI SANGUE')+'<small style="font:14px Georgia;letter-spacing:.04em;color:#baa88f;margin-top:18px">Caricamento… · V334</small>';
   cover.insertAdjacentHTML('beforeend','<progress aria-label="Caricamento" max="100" value="2" style="width:min(72vw,330px);height:9px;margin:20px auto;accent-color:#ce9b52"></progress>');
   document.documentElement.append(cover);
   if(fade){cover.getBoundingClientRect();cover.style.opacity=1}
   timer=setTimeout(()=>{cover.remove();busy=false},60000);
  }
- if(target){show(location.pathname.endsWith('miniera.html'),false);url.searchParams.delete('passaggio');history.replaceState(history.state,'',url)}
+ if(target){show(location.pathname.endsWith('miniera.html'),false);url.searchParams.delete('passaggio');url.searchParams.delete('arrivo');history.replaceState(history.state,'',url)}
  window.level294={
   target,
   stage(n){if(cover&&!busy)cover.querySelector('progress').value=n},
@@ -32,7 +32,7 @@
    busy=true;show(mine,true);
    const q=new URLSearchParams(location.search);
    for(const k of ['prova','refresh','retry'])q.delete(k);
-   q.set('passaggio',kind);q.set('v','334');
+   q.set('passaggio',kind);q.set('v','334b');
    setTimeout(()=>{
     renderer.setAnimationLoop(null);
     location.replace((mine?'./miniera.html?':'./?')+q);
@@ -1445,6 +1445,12 @@ function paper297(){
  else say297('Emily attende Arthur alla cappella. Nella lettera lui firma col numero 17.')
 }
 let spirit=null;
+function finishEmily(){
+ case297.legend=true;case297.depth.fromEmily=true;invDirty=true;
+ // Save the exterior exit point so returning from the mine cannot replay the crypt.
+ rig.position.set(40,0,-8.25);yaw=0;pitch=-.045;
+ save297();villaMenu.enterMine296()
+}
 function playEmily(){
  playSpirit({emily:true,stage:2,x:tx,z:tz+.68},'emily',1,'');
 }
@@ -1525,10 +1531,7 @@ function endSpirit(done,msg){
  resetSpiritInput();voice297.hidden=true;until297=0;
  if(s.g.emily){
    if(done){
-     if(!case297.legend){
-       case297.legend=true;save297();invDirty=true;
-       say297('Torna dall’infermiera con i tre minerali.');
-     }
+     if(!case297.legend)finishEmily();
    }else if(msg&&!case297.legend){
      // A failed download must never leave the player without the legend.
      story.tellLegend();
@@ -2043,7 +2046,10 @@ if(!renderer.xr.isPresenting){
  if(seat>0)camera.position.applyAxisAngle(upAxis,-rig.rotation.y);
 }
 rig.position.x=T.MathUtils.clamp(rig.position.x,-28,story.room?106:54.87);rig.position.z=T.MathUtils.clamp(rig.position.z,caretaker.underground()?-38:-33.83,41.8);rain.position.set(rig.position.x,0,rig.position.z);rainMat.uniforms.clock.value=time*.001;mistUniforms.clock.value=time*.001;mistGroup.visible=rig.position.y>-.3&&!story.room;updateStorm(time);treeClock.value=time*.001;devlan.animate(devlanAmbientTracks,time,dt);devlan.animate(['ghosts'],time,dt);if(!story.busy){mysterySounds(time);churchAmbience(time);extraHorror(time)}devlan.animate(devlanLightTracks,time,dt);const questStart=performance.now();devlan.animate(['altar','quest'],time,dt);profileQuest+=performance.now()-questStart;updateLighting210(time,firstUnlocked);updateCryptView(dt);devlanLights.update(portrait323.active?portrait323.view:renderer.xr.isPresenting?renderer.xr.getCamera():camera);const renderStart=performance.now();if(!renderer.xr.isPresenting){sceneProfiler.poll();if(profileOn&&time-lastStats>=850)sceneProfiler.begin();}// Restrict occlusion to the main flat view, preserving the portrait, XR and shadow passes.
-if(spirit)lockSpirit();story.frame(time,dt);
+if(spirit)lockSpirit();
+ const emilyFallback=story.brideSpeaking&&!case297.legend;
+ story.frame(time,dt);
+ if(emilyFallback&&case297.legend)finishEmily();
  const twilight=rig.position.y>-.6&&!story.room?count(case297)/7*(1-T.MathUtils.smoothstep(rig.position.x,0,26)):0;
  moon.intensity=1.65-.63*twilight;ambientMoon.intensity=1.12-.44*twilight;rim.intensity=.48-.114*twilight;const actorVisible=cryptActor?.visible;
 if(!renderer.xr.isPresenting&&!renderer.shadowMap.needsUpdate){

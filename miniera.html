@@ -18,11 +18,11 @@
    current.searchParams.set('v',published);history.replaceState(history.state,'',current.href)
   }
  },{once:true});
- let busy=false,cover,timer;
+ let busy=false,cover,timer,toMill=false;
  function show(mine,fade){
   cover=document.createElement('div');
   cover.style.cssText='position:fixed;inset:0;z-index:2147483647;display:grid;place-content:center;text-align:center;background:black;color:#edcf98;font:20px Georgia;letter-spacing:.14em;transition:opacity .55s;opacity:'+(fade?0:1);
-  cover.innerHTML=(mine?'MINIERA XVII':'LA VILLA DI SANGUE')+'<small style="font:14px Georgia;letter-spacing:.04em;color:#baa88f;margin-top:18px">Caricamento… · V334</small>';
+  cover.innerHTML=(mine?'MINIERA XVII':toMill?'IL MULINO':'LA VILLA DI SANGUE')+'<small style="font:14px Georgia;letter-spacing:.04em;color:#baa88f;margin-top:18px">Caricamento… · V334</small>';
   cover.insertAdjacentHTML('beforeend','<progress aria-label="Caricamento" max="100" value="2" style="width:min(72vw,330px);height:9px;margin:20px auto;accent-color:#ce9b52"></progress>');
   document.documentElement.append(cover);
   if(fade){cover.getBoundingClientRect();cover.style.opacity=1}
@@ -38,12 +38,13 @@
    this.stage(100);const c=cover;cover=null;
    requestAnimationFrame(()=>requestAnimationFrame(()=>{c.style.opacity=0;setTimeout(()=>c.remove(),600)}))
   },
-  go(renderer,mine,kind){
+  go(renderer,mine,kind,mill=false){
+   toMill=mill;
    if(busy)return;
    busy=true;show(mine,true);
    const q=new URLSearchParams(location.search);
    for(const k of ['prova','refresh','retry'])q.delete(k);
-   q.set('passaggio',kind);q.set('v','334');
+   q.set('passaggio',kind);q.set('v','334c');if(kind==='resume'&&toMill)q.set('arrivo','mulino');
    setTimeout(()=>{
     renderer.setAnimationLoop(null);
     location.replace((mine?'./miniera.html?':'./?')+q);
@@ -1808,7 +1809,15 @@ function update(dt){
    yaw+=angle-(r.prevAngle||0);r.prevAngle=angle;
    if(arrived){cart=r.to;speed=0;ride=null;seated=true;delivered=cart===0;if(delivered&&!packed){packing=0;saveDepth(true)}}
   }else{
-   const a=smooth(r.t,0,.8);x=r.x*(1-a);z=r.z*(1-a);h=lerp(r.h,r.to,smooth(r.t,.8,8));Lift.position.y=h;if(r.t>=8.8)ride=null
+   const a=smooth(r.t,0,.8);x=r.x*(1-a);z=r.z*(1-a);h=lerp(r.h,r.to,smooth(r.t,.8,8));Lift.position.y=h;
+   if(r.t>=8.8){
+    ride=null;
+    if(r.kind==='lift'&&r.to===0&&r.h===-12&&vow.crystal&&ward.free&&!vow.complete&&!depth.millArrival){
+     depth.millArrival=true;
+     prior297.p=[38.8,0,-2.26];prior297.yaw=-Math.PI/2;prior297.pitch=-.035;
+     leaveMine('mill')
+    }
+   }
   }
  }else if(seated){
   prompt('Apri e scendi',()=>{enter('exit',0);yaw=Math.PI;pitch=-.19});
@@ -1892,10 +1901,10 @@ function leaveMine(destination){
  if(destination==='home'&&!permitDeparture())return;
  if(leaving)return;
  saveDepth(true);leaving=true;
- const go=()=>{if(destination==='home'){back();return}
+ const go=()=>{if(destination==='mill'){window.level294.go(renderer,false,'resume',true);return}if(destination==='home'){back();return}
  const u=new URL(location.href);u.searchParams.delete('v');u.searchParams.set('refresh',Date.now());location.replace(u.href)};
  const session=renderer.xr.getSession();
- if(session)session.end().then(go).catch(()=>leaving=false);else go()
+ if(session)session.end().then(go).catch(()=>{if(destination==='mill')go();else leaving=false});else go()
 }
 xrButton('☰ Menu',()=>togglePause(true));
 for(const [title,fn] of [['Riprendi',()=>togglePause(false)],[window.level294.target==='solo'?'Torna alla Villa':'Menu principale',()=>leaveMine('home')],['Aggiorna',()=>leaveMine('refresh')]]){
@@ -2663,6 +2672,7 @@ function restoreWard(){
   for(const shard of ward.shards)if(!shard.r)shard.o.visible=false
  }
 }
+if(depth.fromEmily){delete depth.fromEmily;z=13.4}
 found=!!depth.found;badge.visible=!found;spent283=!!depth.spent;
 if(depth.light){ignition=30;activated=lightReady=true;litCount=lightMatrices.length}
 step=depth.step||0;if(step===3)fitting=1.36;
