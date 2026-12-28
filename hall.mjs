@@ -121,7 +121,7 @@ export function ovalGate(parent,x,y,z,preview){
 }
 export function hall(scene,low){
  const maze=plan(),room=obj(scene,78,0,0);room.visible=false;
- const door=ovalGate(scene,44.6,4.35,20.44,bedroomPane());door.scale.setScalar(.75);door.rotation.y=pi;door.visible=false;
+ const door=ovalGate(scene,43.38,4.38,20.845,bedroomPane());door.scale.setScalar(.75);door.rotation.y=pi;door.visible=false;
  let ready=false;
  function build(){
   if(ready)return;

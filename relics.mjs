@@ -6,7 +6,7 @@ import {chessTable} from './chess.mjs?v=323';
 import {candles,flameMaterial,WAX} from './night-wick.mjs';
 import {loadCaretakerTexture} from './devlan-caretaker-quality.mjs?v=259';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {hall} from './hall.mjs?v=334f';
+import {hall} from './hall.mjs?v=334g';
 import {colors} from './vows.mjs?v=323';
 import {tower} from './tower.mjs?v=323';
 export function buildWorld({T,scene,mode,rig,graves,renderer,caretaker},sites){
@@ -127,5 +127,5 @@ export function buildWorld({T,scene,mode,rig,graves,renderer,caretaker},sites){
   if(!cin.active)built.tongue.rotation.z=built.arm.rotation.z=0;
   built.frame.visible=built.arm.visible=cin.kind==='bell'||(p.y>-.6&&p.distanceToSquared(built.root.position)<3216);
  }
- return {...built,room,update,soft,lamp,board,maze,build,points,inside,devices}
+ return {...built,room,door,update,soft,lamp,board,maze,build,points,inside,devices}
 }

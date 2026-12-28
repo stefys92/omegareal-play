@@ -953,7 +953,10 @@ const rightBed=bed.clone(true);
    points.setXYZ(i,points.getX(i)*(.95-.46*Math.exp(-((v-.52)**2)/.022)+.25*v)+d*.095*Math.sin(Math.PI*v),
     points.getY(i)+.035*v*v*Math.cos(wave)+.038*v*v*(u-.5),(.060+.022*v)*Math.sin(wave)-.025*Math.sin(Math.PI*v));
   }
-  fabric.computeVertexNormals();mesh(q,fabric,fabricMat,hx+x+d*.70,y+1.71,hz+3.73);
+  // Gather the curtain beside the bedroom mirror clear of its walnut frame.
+  const besideMirror=y===level&&x>0&&d<0;
+  if(besideMirror)fabric.scale(.69,1,1);
+  fabric.computeVertexNormals();mesh(q,fabric,fabricMat,hx+x+d*(besideMirror?.595:.70),y+1.71,hz+3.73);
  }local(q,bedIron,x,y+2.45,3.76,1.85,.035,.035);
   for(const offset of [-.855,.855])local(q,bedIron,x+offset,y+2.45,3.83,.038,.048,.17);
  }

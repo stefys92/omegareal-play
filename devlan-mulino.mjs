@@ -24,8 +24,10 @@ export function millPowered(s){return s.paddleFixed&&s.gearFixed&&s.cleared&&s.s
 export function millCanActivate(s){return millPowered(s)&&s.charge>=1;}
 export function millAdvance(s,dt){s.charge=clamp(s.charge+(millPowered(s)?Math.max(0,dt)/8:0),0,1);}
 // Wall/stair/rail collision, with the doorway facing the existing bridge path.
+const bearingOffset=660; // millimetres towards the outer bank
 export function millBlocked(x,z,y){
   const [a,b]=xy(x,z);if(y<-.3)return false;
+  if(y<1.85&&Math.abs(a+.65)<.825+P&&Math.abs(b+5.64+bearingOffset/1000)<.29+P)return true;
   const door=Math.abs(b-.66)<.90-P;
   if(Math.abs(Math.abs(a)-W)<.17+P&&Math.abs(b)<D+.18&&!(a<0&&door&&y<.60))return true;
   if(Math.abs(Math.abs(b)-D)<.18+P&&Math.abs(a)<W+.18)return true;
@@ -525,12 +527,17 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   const baked=boundary291.then(()=>import('./devlan-mulino-bake249.mjs?v=307')).then(async({default:packed})=>{
     const stream=new Blob([Uint8Array.from(atob(packed),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'));
     const data=await new Response(stream).json();
+    // Move both stone feet, timber braces and end cap away from the paddles.
+    // Extend only the outer end of the shaft, leaving its hub end in the wheel.
     const bakedMaterials=new Map();
     for(const [id,arr] of Object.entries(data)){
       const pos=[],uv=[],color=[],idx=[];let first=0;
       for(let j=0;j<arr.length;){
         if(arr[j]===null){for(let k=first+2;k<pos.length/3;k++)idx.push(first,k-1,k);first=pos.length/3;j++;continue;}
-        pos.push(arr[j]/1000,arr[j+1]/1000,arr[j+2]/1000);const tile=[1.36,2.4,1.4,1.8,1.52,.68,1.75,1,1,2.95,1,1,.62,2.65,1.41,1.32,.68,.68,.62,.68,1.41,1.5,.68][id]||1;
+        const z=arr[j+2];
+        const support=(id==='0'||id==='3'||id==='12')&&z<=-5350;
+        const shaftEnd=id==='5'&&z===-5995;
+        pos.push(arr[j]/1000,arr[j+1]/1000,(z-(support||shaftEnd?bearingOffset:0))/1000);const tile=[1.36,2.4,1.4,1.8,1.52,.68,1.75,1,1,2.95,1,1,.62,2.65,1.41,1.32,.68,.68,.62,.68,1.41,1.5,.68][id]||1;
         uv.push(arr[j+3]/(1000*tile),arr[j+4]/(1000*tile));
         color.push(arr[j+5]/100,arr[j+6]/100,arr[j+7]/100);j+=8;
       }
@@ -616,7 +623,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     const flow=Math.max(0,t-1.13),bob=Math.exp(-flow*2.7)*Math.sin(10*flow);
     driftwood.position.copy(startPos);
     driftwood.position.x+=-.48*push+.83*flow*(1-Math.exp(-flow));
-    driftwood.position.z-=1.02*push+.17*ease(t,.75,2.4);
+    driftwood.position.z-=1.01*push+.025*ease(t,.75,2.4);
     driftwood.position.y+=.105*push-(startPos.y-waterY+.09)*fall-.105*bob-.54*ease(flow,2.55,3.8);
     driftwood.rotation.set(.28*push+.22*bob,.196*(1-push)+.065*Math.sin(flow*2),.39*(1-fall)-.09*bob,'YZX');
     if(prev<1.13&&t>=1.13){
