@@ -1,3 +1,4 @@
+import {makeEdward} from './edward.mjs?v=1';
 import {grain as clothFinish} from './craft.mjs?v=323';
 import {church as towerBase} from './tower.mjs?v=323';
 const [towerX,,towerZ]=towerBase;
@@ -8,10 +9,10 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {advance,gifts,objective} from './vows.mjs?v=323';
 import {inspection} from './focus.mjs';
 import {buildWorld} from './relics.mjs?v=323';
-import {cinema} from './ceremony.mjs?v=323.2';
+import {cinema} from './ceremony.mjs?v=323.edward1';
 
 export const sites=[
- [42.73,-2.62,-5.51,2.52,'Il prigioniero · Scacchiera'],
+ [42.73,-2.62,-5.51,2.52,'Edward · Scacchiera'],
  [26.65,1.14,10.8,2.32,'Registro delle paghe'],
  [34,1.43,25.64,2.3,'Cuscino della carrozza'],
  [11,1.26,-25.15,2.4,'Le sei candele'],
@@ -22,18 +23,42 @@ export const sites=[
 export function campaign(ctx){
  const {T,scene,rig,state,save,notify,caretaker,mill,renderer,fx,tokens}=ctx;
  const world=buildWorld(ctx,sites),cin=cinema(ctx,world);
+ world.edward=makeEdward(ctx,world.board);
+ function challenge(){
+  const s=state();
+  if(cin.active||puzzle.active||!(s.asked&1)||s.solved&1)return;
+  s.edwardMet=true;save();
+  cin.start('challenge',0,()=>puzzle.open(0,world.board))
+ }
  let climbing=false,elapsed=0,reward=-1,emilySeen=false;
  let room=false,arrived=0,last='',lastNotice=0;
  const solved=i=>{
   if(advance(state(),i,'solved')){
    if(i===0){
     save();fx('click');
-    cin.start('crown',0,()=>{elapsed=0;reward=0});
+    cin.start('crown',0,()=>{
+     advance(state(),0,'taken');save();fx('click');notify('Corona nello zaino · Torna da Valerian.')
+    });
     return
    }
    if(i===4)state().bread=2;fx('click');elapsed=0;reward=i;save();notify(i===6?'Il tempo si ferma…':'Hai trovato '+gifts[i])}
  };
  const puzzle=inspection(ctx,solved);
+ // Animate the world mount only. Inspection reparents the puzzle itself.
+ let slide=0,approached=false;
+ function cushionFrame(p,s,dt){
+  const mount=world.points[2],distance=Math.hypot(p.x-34,p.z-25.64);
+  approached=caretaker.state.coachOpen&&p.y>=0&&p.y<2&&distance<(approached?2.55:2.3);
+  const completed=(s.solved&4)!==0;
+  if(completed&&reward!==2)slide=0;
+  else if(completed)slide=1-T.MathUtils.smoothstep(elapsed,.64,1.56);
+  else slide=T.MathUtils.clamp(slide+(approached?1:-1)*dt/.85,0,1);
+  const f=T.MathUtils.smootherstep(slide,0,1);
+  mount.visible=mount.visible&&slide>0&&!(s.taken&4);
+  // Extend from the bench with the feet planted on the deck.
+  mount.position.z=25.64+.51*(1-f);
+  mount.scale.set(.84,.84,.84*(.05+.95*f));
+ }
  const goal=document.createElement('div');
  goal.id='mission317';goal.style.cssText='position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:16;pointer-events:none;max-width:76vw;width:max-content;text-align:center;padding:5px 15px;background:linear-gradient(90deg,transparent,#100f18d9 12%,#100f18d9 88%,transparent);color:#ffe0a2;text-shadow:0 1px 3px black;font:clamp(12px,1.5vw,16px) Georgia;letter-spacing:.03em';
  document.body.append(goal);
@@ -148,8 +173,9 @@ export function campaign(ctx){
    if(!(s.asked&b)||s.taken&b||Math.abs(y+1.1-h)>1.65||!near(u,v,r))continue;
    if(i===5&&!room||i===6&&!climbing)continue;
    if(i===3){if(z< -27.13||Math.abs(x-11)>2.01||!ctx.slid()||!near(11,-26.05,2.38))continue;title='Esamina i frammenti nel sarcofago'}
+   if(i===2&&!(s.solved&4)&&slide<.96)continue;
    if(i===2&&!caretaker.state.coachOpen||i===0&&!caretaker.underground()||i===3&&z> -22.74)continue;
-   if(i===0&&x<41.23)return null;
+   if(i===0&&(x<41.23||s.solved&1))continue;
    if(i===4&&(!mill.inside(x,z)||z< -3.58))continue;
    if(s.solved&b){
      const point=tokens.find(o=>o.gift===i).root.position;
@@ -162,7 +188,7 @@ export function campaign(ctx){
    }};
    return {label:title+' · E',action:()=>{
     const play=()=>puzzle.open(i,world.devices[i]);
-    if(i===0)cin.start('challenge',0,play);else play()
+    if(i===0)challenge();else play()
    }}
   }
   return null
@@ -186,10 +212,15 @@ export function campaign(ctx){
   reject(){cin.start('bread',4)},
   snapshotPosition(pos){return climbing?towerExit():room?[44.35,3,18.3]:pos.toArray()},
   tellLegend(){if(!state().legend&&!cin.active)cin.start('bride')},
-  restore(){emilySeen=false;climbing=false;world.inside.room.visible=false;reward=-1;room=false;world.room.visible=false;cin.reset();puzzle.close();world.devices.forEach(d=>{d.reset?.();d.progress=-1});last='';arrived=0},
+  restore(){slide=0;approached=false;emilySeen=false;climbing=false;world.inside.room.visible=false;reward=-1;room=false;world.room.visible=false;cin.reset();puzzle.close();world.devices.forEach(d=>{d.reset?.();d.progress=-1});last='';arrived=0;world.edward.reset(!!(state().solved&1))},
   render(){return puzzle.render()||cin.render()},
   frame(t,dt){
    const s=state(),p=rig.position,active=ctx.active();
+   // Recover an interrupted handoff without replaying a solved board.
+   if((s.solved&1)&&!(s.taken&1)&&cin.kind!=='crown'&&active){advance(s,0,'taken');save()}
+   if(active&&!cin.active&&!puzzle.active&&reward<0&&caretaker.underground()&&
+      p.y< -2&&p.x>=41.23&&Math.hypot(p.x-42.73,p.z+5.51)<2.35&&
+      !s.edwardMet&&!s.complete)challenge();
    const inCrypt=p.y< -2.42&&p.z< -29.18&&p.z> -33.85&&p.x> -1.1&&p.x<3.6&&!caretaker.underground()&&ctx.gate();
    if(!inCrypt)emilySeen=false;
    if(active&&!cin.active&&!puzzle.active&&reward<0){
@@ -201,25 +232,21 @@ export function campaign(ctx){
      ctx.playEmily()
     }
    }
-   world.update(t,s,cin);puzzle.tick(t);cin.tick(t);
+   world.update(t,s,cin);cushionFrame(p,s,dt);puzzle.tick(t);cin.tick(t);world.edward.frame(t,dt,!!(s.solved&1),cin.kind);
    caretaker.bread.visible=!s.bread&&p.y>=0&&p.distanceToSquared(world.points[4].position)<1300;
    world.inside.tick(dt,!!(s.solved&64));
    if(climbing){world.lamp.position.set(p.x,p.y+2.32,p.z);world.lamp.color.setHex(0xffcc88);world.lamp.intensity=3.6;world.lamp.distance=6}
-   if(reward>=0&&active){elapsed+=dt;if(elapsed>=(reward===0?2.36:1.75)){if(reward===0)advance(s,0,'taken');notify(reward===0?'Corona nello zaino · Torna da Valerian.':'Raccogli '+gifts[reward]);reward=-1;save()}}
+   if(reward>=0&&active){elapsed+=dt;if(elapsed>=1.75){notify('Raccogli '+gifts[reward]);reward=-1;save()}}
 
    for(const {gift:i,root} of tokens){
-    const flag=1<<i,solved=!!(s.solved&flag),taken=!!(s.taken&flag),f=reward===i?T.MathUtils.smoothstep(elapsed,.04,i===0?2.26:1.48):solved&&!(i===0&&cin.kind==='crown')?1:0;
+    const flag=1<<i,solved=!!(s.solved&flag),taken=!!(s.taken&flag),f=reward===i?T.MathUtils.smoothstep(elapsed,.04,1.48):solved?1:0;
     const device=world.devices[i];if(f!==device.progress){device.reveal?.(f);device.progress=f}
-    root.visible=!taken&&(solved||i===0)&&(!cin.active||(i===0&&(cin.kind==='challenge'||cin.kind==='crown')))&&(!room||i===5)&&(!climbing||i===6);
+    if(i===0){root.visible=false;continue}
+    root.visible=!taken&&solved&&!cin.active&&(!room||i===5)&&(!climbing||i===6);
     if(i===3)velvet.visible=root.visible&&p.distanceToSquared(velvet.position)<100;
     if(!root.visible)continue;
     root.rotation.set(0,0,0);root.scale.setScalar([.615,.41,.53,.98,.44,.67,.91][i]);
-    if(i===0){
-     world.board.crownPoint.getWorldPosition(root.position);
-     root.position.y+=Math.sin(f*Math.PI)*.254;root.position.x-=f*.71;root.position.y-=f*.153;root.rotation.y=-Math.PI*.5+f*.23;
-     root.scale.multiplyScalar(1-.94*T.MathUtils.smoothstep(f,.84,1));
-     if(solved&&reward!==0&&cin.kind!=='crown'){root.position.set(42.71,-2.46,-5.51);root.scale.setScalar(.615)}
-    }else if(i===1){root.position.set(26.56,1.133,10.8);root.visible=f>.47;root.rotation.y=-Math.PI/2}
+    if(i===1){root.position.set(26.56,1.133,10.8);root.visible=f>.47;root.rotation.y=-Math.PI/2}
     else if(i===2){root.position.set(34,1.536+.115*f,25.64);root.rotation.x=1.22;root.visible=f>.22}
     else if(i===3){root.position.set(11.18,.898,-25.99);root.rotation.set(.16,-.28,0);root.scale.setScalar(1.33)}
     else if(i===4){root.position.set(44.35,1.214,-3.772);root.visible=f>.28}
