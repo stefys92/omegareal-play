@@ -49,7 +49,7 @@ export function buildWorld({T,scene,mode,rig,graves,renderer,caretaker},sites){
  const {room,door,maze,build}=hall(scene,low);
  // Replace only the bedroom portal surface. The actual labyrinth is constructed on entry.
  const pane=door.children.find(o=>o.material?.defines?.PREVIEW);
- if(pane)bedroomGlass(T,pane,door,low);
+ if(pane)bedroomGlass(T,pane,door,low,caretaker);
  const points=sites.map(([x,y,z])=>group(scene,x,y,z));
  const board=chessTable(points[0]);
  const inside=bellRoom(scene);
@@ -135,12 +135,15 @@ export function buildWorld({T,scene,mode,rig,graves,renderer,caretaker},sites){
 
 // Off-axis reflection of the real bedroom. The mirror is parallel to XY and faces -Z.
 // Only a visible, nearby pane refreshes its small target; the room beyond it is clipped.
-function bedroomGlass(T,pane,door,low){
+function bedroomGlass(T,pane,door,low,caretaker){
  const m=pane.material;
  m.uniforms.chart.value.dispose();m.dispose();
- const map=new T.WebGLRenderTarget(low?144:288,low?256:512);
+ const map=new T.WebGLRenderTarget(low?126:216,low?224:384);
  const eye=new T.PerspectiveCamera(),last=new T.Vector3(),pos=new T.Vector3();
- let previous=-Infinity;
+ let previous=-Infinity,fixed=null;
+ // A stationary reflection is reusable until the GPU context is restored.
+ const resetGlass=()=>{previous=-Infinity;fixed=null};
+ let listening=false,lit=false;
  pane.material=new T.ShaderMaterial({
   uniforms:{image:{value:map.texture}},
   vertexShader:`varying vec2 tile;
@@ -163,25 +166,35 @@ function bedroomGlass(T,pane,door,low){
    }`
  });
  pane.onBeforeRender=(renderer,scene,view)=>{
+  const still=low||renderer.xr.isPresenting;
+  const light=!!caretaker.state.lit;
+  if(lit!==light){lit=light;resetGlass()}
+  if(still&&fixed===true)return;
   const now=performance.now();
   pos.setFromMatrixPosition(view.matrixWorld);
+  const distance=door.position.distanceToSquared(pos);
+  if(pos.z>=door.position.z-.05||distance>20.25)return;
+  if(still)pos.set(door.position.x,door.position.y+.26,door.position.z-2.2);
   const x=door.position.x-pos.x,y=door.position.y-pos.y,z=door.position.z-.03,d=z-pos.z;
-  if(d<.02||now-previous<(low?100:50))return;
-  if(pos.distanceToSquared(last)<.00009&&now-previous<750)return;
-  previous=now;last.copy(pos);
+  if(fixed===still&&(now-previous<(distance>9?300:125)||pos.distanceToSquared(last)<.0016))return;
+  if(!listening){
+   renderer.domElement.addEventListener('webglcontextrestored',resetGlass);
+   listening=true
+  }
+  fixed=still;previous=now;last.copy(pos);
   eye.layers.mask=view.layers.mask;
   eye.position.set(pos.x,pos.y,z+d);
   eye.near=d;eye.far=d+11;
   eye.projectionMatrix.makePerspective(x-.635,x+.635,y+1.13,y-1.13,eye.near,eye.far);
   eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
-  const old=renderer.getRenderTarget(),xr=renderer.xr.enabled;
-  door.visible=false;renderer.xr.enabled=false;
+  const old=renderer.getRenderTarget(),xr=renderer.xr.enabled,shadows=renderer.shadowMap.autoUpdate;
+  door.visible=false;renderer.xr.enabled=false;renderer.shadowMap.autoUpdate=false;
   try{
    renderer.setRenderTarget(map);
    if(!renderer.autoClear)renderer.clear();
    renderer.render(scene,eye)
   }finally{
-   renderer.setRenderTarget(old);renderer.xr.enabled=xr;door.visible=true
+   renderer.setRenderTarget(old);renderer.xr.enabled=xr;renderer.shadowMap.autoUpdate=shadows;door.visible=true
   }
  }
 }

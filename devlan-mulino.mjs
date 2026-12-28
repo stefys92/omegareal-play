@@ -155,61 +155,22 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   const brokenPaddles=new T.Group();wheel.add(brokenPaddles);
   for(const i of [2,8]){const a=i*Math.PI/6;const g=new T.Group();g.rotation.z=-a;brokenPaddles.add(g);block(g,rotten,-.11,1.80,-.28,.14,.18,.32,0,.21,.20);block(g,rotten,.12,1.76,.26,.12,.12,.34,.15,0,-.35);}
   const newPaddles=[paddle(2,cleanWood),paddle(8,cleanWood)];newPaddles.forEach(o=>o.visible=false);
-  // Branches wedged across the mill race. Keep the raised bank end within shovel reach.
-  const driftwood=new T.Group();driftwood.position.set(-4.15,0,-5.04);root.add(driftwood);
-  const bark=[],cuts=[],mud=[],upWood=new T.Vector3(0,1,0);
-  function branch(start,end,r){
-    const a=new T.Vector3(...start),b=new T.Vector3(...end),axis=b.clone().sub(a);
-    const len=axis.length(),q=new T.Quaternion().setFromUnitVectors(upWood,axis.normalize());
-    const mid=a.clone().lerp(b,.5),g=new T.CylinderGeometry(.76*r,r,len,10,3,true);
-    const pos=g.attributes.position;
-    for(let i=0;i<pos.count;i++){
-      const t=pos.getY(i)/len+.5,k=1+.09*Math.sin((i%11)*13.2+t*2);
-      pos.setXYZ(i,pos.getX(i)*k+r*.32*Math.sin(Math.PI*t),pos.getY(i),pos.getZ(i)*k)
-    }
-    g.computeVertexNormals();bark.push(g.applyQuaternion(q).translate(...mid.toArray()));
-    for(const [p,size] of [[a,r],[b,r*.76]]){
-      const cap=new T.CylinderGeometry(size,size,.009,12,1,true);
-      const rings=[cap];
-      for(const [inner,outer,tone] of [[0,.23,.55],[.23,.42,.9],[.42,.48,.56],[.48,.65,.95],[.65,.7,.62],[.7,.89,1],[.89,1,.28]]){
-        const ring=new T.RingGeometry(size*inner,size*outer,12).rotateX(p===a?Math.PI/2:-Math.PI/2).translate(0,p===a?-.0045:.0045,0);
-        const rgb=new Float32Array(ring.attributes.position.count*3).fill(tone);
-        ring.setAttribute('color',new T.BufferAttribute(rgb,3));rings.push(ring)
-      }
-      cap.setAttribute('color',new T.BufferAttribute(new Float32Array(cap.attributes.position.count*3).fill(.26),3));
-      cuts.push(mergeGeometries(rings).applyQuaternion(q).translate(...p.toArray()))
-    }
+  // Jam the beam between the rim and the stationary axle support, clear of the spokes.
+  const driftwood=new T.Group();driftwood.name='Trave incastrata fra le pale';root.add(driftwood);
+  const tip=new T.Vector3(-4.11,-.11,-4.65),heel=new T.Vector3(-1.59,.94,-5.15);
+  const along=heel.clone().sub(tip),span=along.length();
+  driftwood.position.lerpVectors(tip,heel,.5);
+  driftwood.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),along.normalize());
+  const pine=surface(0xffe6bc,'nightlow/exp-oak',0,.032);
+  pine.emissive.setHex(0xdeae76);
+  block(driftwood,pine,0,0,0,span,.245,.225);
+  const fresh=mat(0xffd692,.91,0,{emissive:0x67411e});
+  for(const k of [-1,1]){
+    block(driftwood,fresh,k*span/2,0,0,.009,.237,.217);
+    block(driftwood,iron,k*(span/2-.23),0,0,.064,.26,.24)
   }
-  for(const [a,b,r] of [
-    [[-.42,.15,1.08],[.39,-.11,-1.34],.155],
-    [[.32,.08,1.22],[-.31,.2,-1.14],.13],
-    [[-.22,.39,.87],[.43,.05,-.86],.119],
-    [[.24,.34,.62],[-.46,.01,-.76],.103],
-    [[-.4,.22,.52],[.56,.36,-.18],.081],
-    [[-.11,.28,.54],[-.54,.6,.16],.065],
-    [[-.39,.5,.3],[-.62,.54,.42],.03],
-    [[.16,.22,-.24],[.24,.67,-.65],.055],
-    [[.21,.49,-.48],[.5,.57,-.54],.035],
-    [[-.32,.18,-.9],[.35,.2,.81],.064],
-    [[-.43,.12,-.49],[.14,.47,.47],.056],
-    [[-.48,.26,1.05],[.41,.63,-.82],.135],
-    [[.48,.38,.84],[-.38,.56,-1.02],.12],
-    [[-.4,.63,-.64],[.38,.57,.72],.115],
-    [[-.29,.8,.67],[.29,.62,-.91],.123],
-    [[.31,.78,.39],[-.52,.83,-.38],.086],
-    [[-.23,.74,.47],[-.53,1.18,.08],.064],
-    [[-.41,1.01,.22],[-.35,1.22,.35],.031],
-    [[.12,.7,-.26],[.46,1.24,-.56],.069],
-    [[.32,1.02,-.44],[.65,1.15,-.3],.043],
-    [[.34,.62,.65],[-.1,1.04,-.23],.072]
-  ])branch(a,b,r);
-  for(let i=0;i<12;i++)mud.push(new T.DodecahedronGeometry(1).scale(.36,.23,.33).translate(.17*Math.sin(i*4),-.105+.06*Math.cos(i),i*.19-1.08));
-  const wetWood=surface(0xffddb4,'nightlow/exp-oak',0,.038);
-  wetWood.emissive.setHex(0xd3a16b);
-  for(const [pieces,material] of [[bark,wetWood],[cuts,mat(0xffdb9c,.88,0,{vertexColors:true,emissive:0x39210d})],[mud,surface(0x9a8265,'pietra_muschio.webp',0,.032)]]){
-    const mesh=new T.Mesh(mergeGeometries(pieces),material);mesh.receiveShadow=mode==='pc';driftwood.add(mesh);
-    pieces.forEach(g=>g.dispose())
-  }
+  const jamRay=new T.Ray(),jamInverse=new T.Matrix4(),jamBounds=new T.Box3(
+    new T.Vector3(-span/2-.08,-.21,-.205),new T.Vector3(span/2+.08,.21,.205));
   const lever=new T.Group();lever.position.set(-3.49,.72,-2.62);root.add(lever);
   block(lever,stone,0,-.418,0,.41,.602,.43);
   for(const [h,w] of [[-.61,.51],[-.152,.455],[-.094,.496]])block(lever,iron,0,h,0,w,.054,w);
@@ -624,7 +585,51 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   droplets.name='DevLAN · Spruzzi';droplets.instanceMatrix.setUsage(T.DynamicDrawUsage);
   droplets.frustumCulled=false;droplets.visible=false;root.add(droplets);
   const waterY=-.145,contact=Math.acos((wheel.position.y-waterY)/1.98),pitch=Math.PI/6;
-  let cursor=0;
+  let cursor=0,release=-1,drivePhase=0;
+  const startPos=driftwood.position.clone(),startRot=driftwood.quaternion.clone();
+  const stroke=new T.Group();root.add(stroke);stroke.visible=false;
+  const blade=new T.Shape();
+  blade.moveTo(-.145,.27);blade.lineTo(-.128,.085);blade.quadraticCurveTo(0,-.08,.128,.085);blade.lineTo(.145,.27);blade.closePath();
+  const spade=new T.Mesh(new T.ExtrudeGeometry(blade,{depth:.014,bevelSize:.006,bevelThickness:.004,bevelSegments:1}),iron);
+  stroke.add(spade);
+  cylinder(stroke,beam,0,.81,0,.024,1.17,'y');
+  cylinder(stroke,iron,0,.315,0,.035,.23,'y');
+  const playerSide=new T.Vector3(),pushPoint=new T.Vector3(),shaft=new T.Vector3(),upAxis=new T.Vector3(0,1,0);
+  function shove(contactPoint){
+    if(s.cleared)return;
+    s.cleared=true;release=0;
+    playerSide.copy(rig.position);root.worldToLocal(playerSide);playerSide.y=1.05;
+    pushPoint.copy(contactPoint);pushPoint.x=clamp(pushPoint.x,-span*.42,span*.24);
+    pushPoint.y=.105;pushPoint.z=0;pushPoint.applyQuaternion(startRot).add(startPos);
+    shaft.subVectors(playerSide,pushPoint).normalize();
+    stroke.quaternion.setFromUnitVectors(upAxis,shaft)
+  }
+  function releaseBeam(dt){
+    if(release<0)return;
+    const prev=release,t=release+=Math.max(0,dt),ease=T.MathUtils.smoothstep;
+    const thrust=ease(t,0,.38),push=ease(t,.32,.78),fall=clamp((t-.62)/.51,0,1)**2;
+    stroke.visible=t<.94;
+    stroke.position.copy(pushPoint).addScaledVector(shaft,.64*(1-thrust)+.74*ease(t,.57,.94));
+    stroke.position.z-=.66*push;
+    stroke.position.y+=.11*push+.28*ease(t,.6,.94);
+    if(prev<.32&&t>=.32)onCue('drop');
+    const flow=Math.max(0,t-1.13),bob=Math.exp(-flow*2.7)*Math.sin(10*flow);
+    driftwood.position.copy(startPos);
+    driftwood.position.x+=-.48*push+.83*flow*(1-Math.exp(-flow));
+    driftwood.position.z-=1.02*push+.17*ease(t,.75,2.4);
+    driftwood.position.y+=.105*push-(startPos.y-waterY+.09)*fall-.105*bob-.54*ease(flow,2.55,3.8);
+    driftwood.rotation.set(.28*push+.22*bob,.196*(1-push)+.065*Math.sin(flow*2),.39*(1-fall)-.09*bob,'YZX');
+    if(prev<1.13&&t>=1.13){
+      onCue('splash');
+      for(let j=0;j<pool.length;j++){
+        const d=pool[cursor++%pool.length],r=Math.random;
+        d.x=driftwood.position.x+(r()-.5)*span;d.y=waterY;d.z=driftwood.position.z;
+        d.vx=(r()-.5)*1.25;d.vz=(r()-.5)*3;d.vy=1.1+2.55*r();
+        d.life=2*d.vy/9.81;d.size=.012+.019*r()
+      }
+    }
+    if(flow>=3.8){release=-1;driftwood.visible=false}
+  }
   function spray(before,dt,near){
     droplets.visible=false;
     if(!near){if(droplets.count){droplets.count=0;for(const d of pool)d.life=0;}return;}
@@ -655,7 +660,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   // Reuse the current pointer / headset ray already computed by target().
   function aimedAtDial(){return atDial(aimRay.ray,dial.getWorldPosition(dialCenter))}
   function target(controller){
-    const {x,y,z}=rig.position;if(y<-.3||Math.hypot(x-MILL_ORIGIN.x,MILL_ORIGIN.z-z)>8)return null;
+    const {x,y,z}=rig.position;if(y<-.3||Math.hypot(x-MILL_ORIGIN.x,MILL_ORIGIN.z-z)>10)return null;
     const view=controller||getCamera();view.updateWorldMatrix(true,false);if(controller)aimRay.setFromXRController(view);else aimRay.setFromCamera(getAim(),view);
     const candidates=[],inside=millInside(x,z);
     function add(object,label,action,range=2.6,padding=.12){
@@ -670,8 +675,17 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     if(!inside&&!s.paddleFixed&&y<1.0)add(wheel,s.paddleFound?'Monta le due pale sulla ruota':'Due pale spezzate — cerca i ricambi nel mulino',s.paddleFound?change(()=>{s.paddleFixed=true;brokenPaddles.visible=false;newPaddles.forEach(o=>o.visible=true);},'touch'):null,3.8,.14);
     if(inside&&!s.gearFound&&y<1.45)add(spareGear,'Raccogli l’ingranaggio di ricambio',change(()=>{s.gearFound=true;spareGear.visible=false;}));
     if(inside&&!s.gearFixed&&y<1.45)add(gearB,s.gearFound?'Sostituisci l’ingranaggio rotto':'Ingranaggio rotto — cerca il ricambio accanto alle botti',s.gearFound?change(()=>{s.gearFixed=true;gearB.visible=false;repairedGear.visible=true;},'drop'):null,2.7,.15);
-    if(!inside&&!s.cleared&&y<1)add(driftwood,hasShovel()?'Libera il canale con la pala':'I tronchi bloccano la ruota. Prendi la pala nel capanno.',hasShovel()?change(()=>{s.cleared=true;driftwood.visible=false;},'drop'):null,3.15,.12);
-    if(!inside&&y<1)add(lever,s.sluiceOpen?'Mulino in funzione':!s.cleared?'Usa la pala sui tronchi nel ruscello':!s.paddleFixed||!s.gearFixed?'Ripara la ruota e gli ingranaggi prima di avviare il mulino':'Avvia il mulino',!s.sluiceOpen&&s.cleared&&s.paddleFixed&&s.gearFixed?change(()=>{s.sluiceOpen=true;wheelReveal=1.5;},'drop'):null,2.6,.20);
+    if(!inside&&!s.cleared&&y<1){
+      driftwood.updateWorldMatrix(true,false);
+      jamRay.copy(aimRay.ray).applyMatrix4(jamInverse.copy(driftwood.matrixWorld).invert());
+      if(jamRay.intersectBox(jamBounds,hitPoint)&&hitPoint.distanceTo(jamRay.origin)<3.85){
+        const shovel=hasShovel(),contactPoint=hitPoint.clone();
+        return {object:driftwood,label:shovel?'Spingi la trave con la pala':'Trave fra le pale · Prendi la pala nel capanno',
+          action:shovel?()=>shove(contactPoint):null,
+          range:3.85,hitPadding:.08,yellow:true,showRay:true}
+      }
+    }
+    if(!inside&&y<1)add(lever,s.sluiceOpen?'Mulino in funzione':!s.cleared?'Usa la pala sulla trave incastrata nella ruota':!s.paddleFixed||!s.gearFixed?'Ripara la ruota e gli ingranaggi prima di avviare il mulino':'Avvia il mulino',!s.sluiceOpen&&s.cleared&&s.paddleFixed&&s.gearFixed?change(()=>{s.sluiceOpen=true;wheelReveal=1.5;},'drop'):null,2.6,.20);
     if(inside&&y>2.1)add(regulator,s.activated?'Macchina del tempo abilitata':!millPowered(s)?'Macchina del tempo bloccata — riattiva il mulino':!millCanActivate(s)?'Regolatore in carica…':'Porta il cristallo al centro del regolatore',null,2.75,.10);
     candidates.sort((a,b)=>a.d-b.d);return candidates[0]||null;
   }
@@ -679,6 +693,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   const props=root.children.filter(o=>![shell,detailed,distant,wheel,droplets,facade].includes(o)).map(o=>[o,o.layers.mask]);
   const lampEye=new T.Vector3();let level=-1;
   function update(time,dt){
+    releaseBeam(dt);
     const px=rig.position.x,pz=rig.position.z;
     const distance291=Math.hypot(px-MILL_ORIGIN.x,pz-MILL_ORIGIN.z);
     if(dt>0&&begin291&&distance291<22&&rig.position.y>-.3){begin291();begin291=null}
@@ -726,8 +741,12 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     const powered=millPowered(s);millAdvance(s,dt);const before=phase;
     waterMotion.velocity+=((s.cleared?1.32:.68)-waterMotion.velocity)*(1-Math.exp(-dt*1.6));
     waterMotion.travel+=dt*waterMotion.velocity;
-    speed=T.MathUtils.lerp(speed,powered?(s.activated?3.29:waterMotion.velocity*.87/1.98):0,1-Math.exp(-dt*1.3));phase+=dt*speed;waterMotion.phase=phase;waterMotion.speed=speed;
-    wheel.rotation.z=phase;gearA.rotation.z=phase;repairedGear.rotation.z=-phase*26/18+Math.PI/18;gearC.rotation.z=phase*26/12+Math.PI/12;
+    const free=s.cleared&&(release<0||release>=.8);
+    const targetSpeed=free?(powered?(s.activated?3.29:waterMotion.velocity*.87/1.98):.32):0;
+    speed=T.MathUtils.lerp(speed,targetSpeed,1-Math.exp(-dt*1.3));phase+=dt*speed;waterMotion.phase=phase;waterMotion.speed=speed;
+    wheel.rotation.z=phase;
+    if(powered)drivePhase+=dt*speed;
+    gearA.rotation.z=drivePhase;repairedGear.rotation.z=-drivePhase*26/18+Math.PI/18;gearC.rotation.z=drivePhase*26/12+Math.PI/12;
     handle.rotation.z=T.MathUtils.lerp(handle.rotation.z,s.sluiceOpen?.48:-.42,1-Math.exp(-dt*2));
     if(!s.activated){setRegulator(.12*s.charge,0);ledEffect(0,0)}
     const near=rig.position.y>-.3&&dist<24;
@@ -743,6 +762,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     if(s.activated)windRegulator(7);else ledEffect(0,0);
     sparePaddles.visible=!s.paddleFound;brokenPaddles.visible=!s.paddleFixed;newPaddles.forEach(o=>o.visible=s.paddleFixed);
     spareGear.visible=!s.gearFound;gearB.visible=!s.gearFixed;repairedGear.visible=s.gearFixed;driftwood.visible=!s.cleared;
+    release=-1;drivePhase=0;stroke.visible=false;driftwood.position.copy(startPos);driftwood.quaternion.copy(startRot);
     handle.rotation.z=s.sluiceOpen?.48:-.42;speed=0;phase=0;spray(0,0,false);waterMotion.phase=waterMotion.speed=0;
   }
   function recover(){
