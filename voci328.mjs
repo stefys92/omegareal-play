@@ -46,6 +46,7 @@ export function dialogue(context,volume){
   if(node&&Math.abs(current.ac.currentTime-start-time)<.12)return;
   detach();offset=time;resume()
  }
- return {get id(){return current?.id},preload,play,stop,pause,sync,
+ return {get id(){return current?.id},
+  pending(prefix){return !!current?.id.startsWith(prefix)||queue.some(id=>id.startsWith(prefix))},preload,play,stop,pause,sync,
   append(...ids){if(current)queue.push(...ids);else play(...ids)}}
 }

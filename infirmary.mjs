@@ -52,7 +52,7 @@ export function infirmary(parent){
  const trim=grain('noce-220',0xbba681,.84);
 
  for(let d of [-1,1]){
-  const rack=obj(set,d*1.14,0,.47);rack.rotation.y=-d*1.57;
+  const rack=obj(set,-1.14,.045,d>0?2.28:.47);rack.rotation.y=Math.PI/2;
   box(rack,oak,0,.88,0,1.29,1.72,.092);
   box(rack,trim,0,1.759,.092,1.349,.055,.352);
   for(const y of [.178,.907,1.228,1.544,1.787]){
@@ -99,5 +99,5 @@ export function infirmary(parent){
   rod(cot,iron,[s*1.031,1,-.31],[s*1.031,1,.31],.019)
  }
  bake(set);
- candles(parent,[{x:5.09,y:1.801,z:-14.33,h:.22},{x:6.9,y:1.801,z:-14.47,h:.31}])
+ candles(parent,[{x:5.02,y:1.8315,z:-14.33,h:.22},{x:5.02,y:1.8315,z:-12.72,h:.31}])
 }

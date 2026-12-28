@@ -1,6 +1,6 @@
 import {quartz} from './quartz.mjs?v=323';
 import {colors} from './vows.mjs?v=323';
-export function purification(T,annex,ward,tell,fx,samples,lamp){
+export function purification(T,annex,ward,tell,fx,samples,lamp,voicing=()=>false){
  let age=-1,previous=0,root,ore,crystal,flash,cloud,particles,beam;
  const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
  function start(){
@@ -40,7 +40,10 @@ export function purification(T,annex,ward,tell,fx,samples,lamp){
  function update(){
   if(!root)return;
   const now=performance.now(),dt=Math.max(0,(now-previous)/1000);previous=now;
-  if(age<17)age+=Math.min(.5,dt);
+  if(age<17){
+   const next=age+Math.min(.5,dt);
+   age=voicing()?Math.min(next,age<8.68?8.67:15.14):next;
+  }
   const t=age,wake=ease((t-1.6)/1.7),rise=ease((t-3.1)/2.3),fuse=ease((t-6.65)/2.12),blast=ease((t-8.6)/.32)*(1-ease((t-8.95)/1.07));
   ward.water.uniforms.blood.value=1.15-1.31*ease((t-8.6)/2);
   for(let i=0;i<3;i++){
