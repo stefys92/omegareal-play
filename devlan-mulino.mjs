@@ -183,7 +183,6 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   const repairedGear=cog(root,.526,18,brass);repairedGear.position.copy(gearB.position);repairedGear.visible=false;
   const gearC=cog(root,.35,12,iron);gearC.position.set(.65,.88,-2.14);
   const sparePaddles=new T.Group();sparePaddles.position.set(-2.51,.984,1.98);root.add(sparePaddles);
-  for(let dz of [-.32,.32])block(root,iron,-2.52,.936,1.98+dz,.76,.071,.047);
   const shelf=new T.Group();shelf.position.set(-2.70,1.42,-.97);root.add(shelf);
   block(shelf,beam,-.23,.29,0,.14,.67,.24);cylinder(shelf,iron,.21,.30,0,.072,.94,'x');
   const spareGear=cog(root,.526,18,brass);spareGear.position.set(-2.05,1.72,-.97);spareGear.rotation.y=Math.PI/2;
