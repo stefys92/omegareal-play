@@ -3,7 +3,7 @@ import {shade,china,border,corners,fleuron} from './villa-details.mjs';
 import {obj,mesh,mat,grain,box,oval,cyl,ring,rod,path,lathe,bake,canvas,black,patina,gold,ivory,pi,tau} from './craft.mjs?v=323';
 import {plaque,hitbox} from './focus.mjs';
 import {payroll,deaths,falseShift,aligned,signs} from './rules319.mjs';
-import {fire} from './night-wick.mjs';
+import {candles} from './night-wick.mjs';
 const oak=grain('noce-220',0x966449),iron=grain('metallo_arrugginito',0x887465,.59,.31),velvet=grain('lino_trama_v8',0x861c34),bone=mat(0xbdb6a4,.06,.33),wine=mat(0x5d0917),gem=mat(0x278e68,.56,.14,0x094333);
 const damask=grain('velluto_damasco_v9',0xb16e63,.9);
 const brass=grain('metallo_arrugginito',0xf3cb8b,.76,.35);
@@ -312,7 +312,13 @@ export function oven(parent){
   box(set,stone,d*.538,.573,.052,.341,.074,.613);
   box(set,soot,d*.538,.621,.052,.309,.021,.628);
   box(set,patina,d*.563,-.016,.485,.024,.012,.39);
-  cyl(set,brass,d*.572,.605,.319,.082,.021,.048,24)
+  // Mantel extensions clear the arch (front face z=.335) and plate controls.
+  const x=d*.552;
+  box(set,soot,x,.609,.405,.292,.046,.342);
+  box(set,patina,x,.583,.421,.261,.012,.294);
+  rod(set,patina,[x,.42,.316],[x,.58,.52],.016,.016,10);
+  lathe(set,brass,x,.632,.464,[[0,0],[.072,0],[.079,.009],[.081,.022],[.075,.023],[.067,.014],[.042,.014],[.038,.041],[.034,.041],[.034,.022],[0,.022]],24);
+  rim(set,gold,x,.653,.464,.078,.003)
  }
  box(set,soot,0,.355,-.324,1.086,.889,.156);
  const cavity=mat(0x261714,.18,.92);
@@ -345,7 +351,14 @@ export function oven(parent){
   oval(set,stove,.316*Math.cos(a),.075,-.094-.04*Math.sin(j),.033,.012,.018,8)
  }
  box(set,stone,0,1.03,-.254,.39,.825,.32);box(set,oak,0,-.057,.487,1.65,.083,.46);
- for(let d of [-1,1]){box(set,oak,d*.681,-.532,.565,.081,.942,.092);fire(root,d*.572,.738,.319,.8);cyl(set,ivory,d*.572,.646,.319,.031,.18)}
+ for(let d of [-1,1]){box(set,oak,d*.681,-.532,.565,.081,.942,.092);}
+ const pair=candles(root,[-1,1].map(d=>({x:d*.552,y:.654,z:.464,r:.031,h:d<0?.153:.187})));
+ const pose=new T.Matrix4();
+ for(let i=0;i<2;i++){
+  pair.tips.getMatrixAt(i,pose);
+  pose.scale(new T.Vector3(.69,.69,.69));
+  pair.tips.setMatrixAt(i,pose);
+ }
  const colors=[0xba68ff,0xffac20,0xff3541,0x2def9a];
  for(let i=0;i<4;i++){
   const x=(i-1.5)*.381;

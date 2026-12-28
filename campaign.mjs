@@ -129,7 +129,7 @@ export function campaign(ctx){
    da=Math.atan2(-delta.x,-delta.z)-a,f=1-Math.exp(-dt*5.2);
   ctx.view(a+Math.atan2(Math.sin(da),Math.cos(da))*f,T.MathUtils.lerp(b,Math.atan2(delta.y,Math.hypot(delta.x,delta.z)),f))
  }
- function target(controller){
+ function target(controller,tap){
   const s=state(),{x,y,z}=rig.position,near=(u,v,r)=>Math.hypot(x-u,z-v)<r;
   if(s.complete||performance.now()<arrived)return null;
   if(reward>=0||cin.active||puzzle.active)return null;
@@ -150,24 +150,36 @@ export function campaign(ctx){
   if(room&&near(78,15.845,1.38))return {label:'Torna nella camera · E',action:()=>enter(false)};
   if(s.asked&32&&!(s.taken&32)&&y>2.6&&near(44.6,20.44,2.18))
    return {label:'Attraversa lo specchio · E',action:()=>enter(true)};
-  if(s.asked&8&&!(s.solved&8)&&y>=0&&y<1&&near(11,-25.15,3.8)&&z< -22.66){
+  if(!(s.solved&8)&&y>=0&&y<1&&Math.abs(x-11)<2.13&&Math.abs(z+25)<2.31){
    if(s.candles<6){
-    let best=.963,j=-1;
+    let best=tap ? .987 : .94,j=-1;
+    const ray=tap?new T.Raycaster():null;
+    if(ray)ray.setFromCamera(tap,ctx.camera);
     ctx.ceri.forEach(({g},k)=>{
-     if(Math.hypot(g.position.x-x,g.position.z-z)>1.56)return;
-     const dot=score(g.position.x,g.position.y+.22+.088*votives.indexOf(k),g.position.z,controller);
+     if(Math.hypot(g.position.x-x,g.position.z-z)>3.2)return;
+     // Aim at the wick or anywhere along the wax, including the short first candle.
+     const top=.267+.088*votives.indexOf(k);
+     let dot=-1;
+     for(const h of [.145,(top+.145)/2,top]){
+      const at=g.position.y+h;
+      const alignment=ray?ray.ray.direction.dot(delta.set(g.position.x,at,g.position.z).sub(ray.ray.origin).normalize()):score(g.position.x,at,g.position.z,controller);
+      dot=Math.max(dot,alignment);
+     }
+     // Two wicks can overlap in projection. Prefer the unlit one within three degrees.
+     if(ctx.ceri[k].lit)dot-=.0014;
      if(dot>best){j=k;best=dot}
     });
-    if(j<0)return {label:'Punta un cero · accendili dal più corto al più alto'};
+    if(j<0)return {label:'Punta un cero · dal più corto al più alto · '+s.candles+'/6'};
     const c=ctx.ceri[j];
     if(c.lit)return {label:'Cero acceso · '+s.candles+'/6'};
     return {object:c.g,label:'Accendi il cero · '+s.candles+'/6 · dal più corto al più alto',action:()=>{
      if(votives[s.candles]!==j){s.candles=0;ctx.candles(0);fx('drop');notify('Una folata spegne i ceri. Ricomincia dal più corto.')}
-     else{ctx.candles(++s.candles);fx('click');if(s.candles===6)notify('La pietra scivola. Avvicinati al sarcofago.')}
+     else{ctx.candles(++s.candles);fx('click');if(s.candles===6)notify(s.asked&8?'La pietra scivola. Avvicinati al sarcofago.':'La pietra scivola. Cerca la lapide di Viktor.')}
      save()
     }}
    }
    if(!ctx.slid())return {label:'Il sarcofago si apre…'};
+   if(!(s.asked&8))return {label:'Ceri accesi · Cerca la lapide di Viktor per il pugnale'};
   }
   for(let i=0;i<7;i++){
    let [u,h,v,r,title]=sites[i],b=1<<i;

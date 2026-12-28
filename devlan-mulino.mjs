@@ -1,3 +1,5 @@
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {projectBox} from './surfaces.mjs?v=323';
 import {activation,atDial} from './attivazione323.mjs?v=323.2';
 import {loadCaretakerTexture} from './devlan-caretaker-quality.mjs?v=259';
 import {bindNightlow} from './devlan-nightlow.mjs?v=307';
@@ -125,7 +127,16 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   staticBlock(plank,-.9,2.78,0,4.25,.14,5.3);
   for(let i=0;i<13;i++)staticBlock(plank,1.93,.28+i*.21,1.248-i*.208,1.78,.105,.215);
   const door=new T.Group();door.position.set(-W-.08,.13,1.50);door.rotation.y=1.52;root.add(door);
-  for(let i=0;i<7;i++)block(door,rotten,0,1.0,-(i+.5)*.235,.11,2.0,.227);
+  // Unwrap in local metres before merging. Each side samples a different strip.
+  const gateWood=surface(0xbfa382,'legno_porta_verticale.webp',0,.032);
+  const boards=Array.from({length:7},(_,i)=>{
+    const z=-(i+.5)*.235;
+    const board=new T.BoxGeometry(.11,2,.227).translate(0,1,z);
+    return projectBox(board,.11,2,.227,0,0,0,2,'v');
+  });
+  const leaf=new T.Mesh(mergeGeometries(boards),gateWood);
+  leaf.receiveShadow=mode==='pc';door.add(leaf);
+  boards.forEach(g=>g.dispose());
   for(const y of [.35,1.65])block(door,iron,.076,y,-.82,.035,.075,1.65);
   const signCanvas=document.createElement('canvas');signCanvas.width=512;signCanvas.height=192;
   const signTexture=new T.CanvasTexture(signCanvas);signTexture.colorSpace=T.SRGBColorSpace;
