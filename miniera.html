@@ -1,4 +1,4 @@
-<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII V323 · La Villa di Sangue</title>
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII V328 · La Villa di Sangue</title>
 <script>
 (function(){
  let slots;
@@ -22,7 +22,7 @@
  function show(mine,fade){
   cover=document.createElement('div');
   cover.style.cssText='position:fixed;inset:0;z-index:2147483647;display:grid;place-content:center;text-align:center;background:black;color:#edcf98;font:20px Georgia;letter-spacing:.14em;transition:opacity .55s;opacity:'+(fade?0:1);
-  cover.innerHTML=(mine?'MINIERA XVII':'LA VILLA DI SANGUE')+'<small style="font:14px Georgia;letter-spacing:.04em;color:#baa88f;margin-top:18px">Caricamento… · V323</small>';
+  cover.innerHTML=(mine?'MINIERA XVII':'LA VILLA DI SANGUE')+'<small style="font:14px Georgia;letter-spacing:.04em;color:#baa88f;margin-top:18px">Caricamento… · V328</small>';
   cover.insertAdjacentHTML('beforeend','<progress aria-label="Caricamento" max="100" value="2" style="width:min(72vw,330px);height:9px;margin:20px auto;accent-color:#ce9b52"></progress>');
   document.documentElement.append(cover);
   if(fade){cover.getBoundingClientRect();cover.style.opacity=1}
@@ -43,7 +43,7 @@
    busy=true;show(mine,true);
    const q=new URLSearchParams(location.search);
    for(const k of ['prova','refresh','retry'])q.delete(k);
-   q.set('passaggio',kind);q.set('v','323');
+   q.set('passaggio',kind);q.set('v','328');
    setTimeout(()=>{
     renderer.setAnimationLoop(null);
     location.replace((mine?'./miniera.html?':'./?')+q);
@@ -62,7 +62,7 @@ header{padding:7px 12px;font-size:13px;letter-spacing:1px;max-width:45vw}
 @media(max-height:690px){header{top:48px;padding:4px 8px}#use{bottom:12px;padding:9px 13px}}
 body.document321 #msg{display:none}
 </style>
-<header>MINIERA XVII · V323<small id="zone">La Villa di Sangue · Capitolo IV</small></header><aside id="msg">Caricamento della miniera…</aside><div id="stats"></div><div id="joy"><i id="dot"></i></div><button id="use" hidden>Entra</button>
+<header>MINIERA XVII · V328<small id="zone">La Villa di Sangue · Capitolo IV</small></header><aside id="msg">Caricamento della miniera…</aside><div id="stats"></div><div id="joy"><i id="dot"></i></div><button id="use" hidden>Entra</button>
 <script>
 const threeRoot='./vendor/three/';
 const importMap=document.createElement('script');
@@ -79,10 +79,10 @@ let report320=null;
 if(new URLSearchParams(location.search).get('registro')==='1'){
  const slate=document.createElement('span');
  slate.style.cssText='position:fixed;left:50%;bottom:2px;transform:translateX(-50%);pointer-events:none;z-index:2100;background:#110d0bd9;color:#ffe3b4;font:11px monospace;white-space:nowrap;padding:2px 6px';
- slate.textContent='Prova V323 · Salvataggio separato';
+ slate.textContent='Prova V328 · Salvataggio separato';
  document.body.append(slate);
  report320=(x,y,z,a,b)=>{
-  const text='V323 · '+[x,y,z].map(v=>v.toFixed(2)).join(' ')+' · '+[a,b].map(v=>v.toFixed(3)).join(' ');
+  const text='V328 · '+[x,y,z].map(v=>v.toFixed(2)).join(' ')+' · '+[a,b].map(v=>v.toFixed(3)).join(' ');
   if(slate.textContent!==text)slate.textContent=text;
  };
 }
@@ -774,7 +774,25 @@ function debris(dt){
  }
 }
 
+import {dialogue} from './voci328.mjs';
 let audio;
+const cast=dialogue(()=>audio,()=>voices287.value/100);
+let registerHeard=false,plateHint=false;
+const nurseLines=[
+ ['01-Primo-Incontro','Finalmente qualcuno! Aiutami, ti prego. Continuano a portarmi dei feriti… Devo finire il mio turno. Dove sono finiti tutti?',12],
+ ['02-Scoperta-Morte','Aspetta… Le mie mani… Il mio corpo… Mio Dio! Sono morta anch’io!',9],
+ ['03-Esperimenti-Segreti','Ogni notte arrivavano nuovi feriti. E ogni notte mi ordinavano di tacere… Il padrone si prendeva i loro soldi e li utilizzava come cavie per i suoi esperimenti. Voleva dominare il tempo!',16.6],
+ ['04-Ricordo-Arthur','Ricordo Arthur. Parlava sempre della sua Emily. Aveva ancora tutta la vita davanti a sé… Come avrei potuto dirle che non sarebbe mai tornato?',12.9],
+ ['05-Rabbia','Lui… DOV’È?! DITEMI DOV’È!',3],
+ ['06-Destino-Minatori','Il padrone! Sapeva bene cosa stava facendo qui sotto. Ci aveva scoperti… E quella notte decise che nessuno di noi si sarebbe salvato!',14.4],
+ ['07-Indizio-Emily','Se cerchi Emily, torna tra le tombe. Forse anche lei sta ancora aspettando qualcuno che non tornerà mai.',9.5],
+ ['08-Profezia','Finalmente, in tutta questa oscurità, riesco a vedere una luce… Allora la profezia era vera!',7.4],
+ ['09-Liberazione','Solo tu puoi spezzare questa maledizione… E cambiare la storia una volta per tutte!',8]
+];
+function nurse(n){
+ const [id,line,duration]=nurseLines[n-1];
+ tell(line,duration);cast.play('Infermiera-'+id)
+}
 // Miniera XVII • acoustic layers
 const levels287={sfx:.7,voices:.9,music:.35};
 try{Object.assign(levels287,JSON.parse(localStorage.getItem('villa4-settings')||'{}'))}catch{}
@@ -791,7 +809,7 @@ let music291=null,loading291=false,lastGain291=-1;
 function level291(){
  if(!music291)return;
  const puzzle=inside&&ward.asked&&ward.age<0&&Math.hypot(x-6,z+45)<3;
- const voice=window.speechSynthesis?.speaking||yellowTime>=0&&yellowTime<9||inside&&ward.age>=3&&ward.age<41;
+ const voice=!!cast.id||window.speechSynthesis?.speaking;
  const gain=Number(score291.value)*.008*(puzzle?.055:voice?.2:ride?.kind==='cart'?.79:1);
  if(lastGain291!==gain){
   music291.gain.setTargetAtTime(gain,audio.currentTime,gain<lastGain291?.075:.68);lastGain291=gain
@@ -934,7 +952,7 @@ function make287(a){
   const stream=inside?Math.max(0,1-Math.abs(x-6.83)/5):0,falls=inside?0:Math.max(0,1-cart/19)*Math.max(.09,1-Math.abs(x)/14);
   const rel=Math.cos(yaw),blood=ward.water?.uniforms.blood.value||0;
   wet.gain.setTargetAtTime(inside?.22:cart>18?.3:.41,a.currentTime,.25);
-  level291();env.gain.setTargetAtTime(window.speechSynthesis?.speaking?.32:1,a.currentTime,.16);
+  level291();env.gain.setTargetAtTime((cast.id||window.speechSynthesis?.speaking)?.32:1,a.currentTime,.16);
   layer('wind',155+24*Math.sin(clock*.53),.086+.024*Math.cos(clock*.82)+v*.14);
   layer('falls',490,.22*falls,-.57*rel);layer('spray',2690,.056*falls,.49*rel);
   layer('stream',1430-550*blood,stream*(.09+.019*Math.sin(clock*4)),Math.tanh(6.83-x)*rel);
@@ -961,8 +979,9 @@ function make287(a){
 const voices287=document.createElement('input'),voiceLabel287=document.createElement('label');
 voices287.type='range';voices287.min=0;voices287.max=100;voices287.value=readLevel287('voices');
 voiceLabel287.textContent='Volume voci ';voiceLabel287.append(voices287);
-voices287.oninput=()=>writeLevel287('voices',voices287.value);
+voices287.oninput=()=>{writeLevel287('voices',voices287.value);cast.pause(paused||document.hidden)};
 function sayMine(line){
+ if(cast.id)return;
  if(+voices287.value===0)return;
  line.volume=voices287.value/100;speechSynthesis.speak(line)
 }
@@ -971,9 +990,10 @@ volume287.type='range';volume287.min=0;volume287.max=100;volume287.value=readLev
 const soundLabel287=document.createElement('label');soundLabel287.textContent='Ambiente ed effetti ';soundLabel287.append(volume287);
 volume287.oninput=()=>{writeLevel287("sfx",volume287.value);if(mix287)mix287.out.gain.setTargetAtTime(volume287.value/100,audio.currentTime,.03)};
 function pause287(){
+ cast.pause(paused||document.hidden);
  if(!audio)return;
- if(paused||document.hidden){audio.suspend();if(voice280||voice283)window.speechSynthesis?.pause()}
- else{audio.resume();if(voice280||voice283)window.speechSynthesis?.resume()}
+ if(paused||document.hidden){audio.suspend();window.speechSynthesis?.pause()}
+ else{audio.resume();window.speechSynthesis?.resume()}
 }
 document.addEventListener('visibilitychange',pause287);
 
@@ -1111,7 +1131,7 @@ const {badge,key:key303}=miner(Minatore,tool);
 let found=false,engine=false,dialRunning=false,dialTime=0,dialValue=0,lastDigit=-1,notice='',reading=0;
 function tell(line,seconds=4){notice=line;reading=seconds}
 // GX-17. All timings follow the game clock, including pauses.
-let insert283=-1,cycle283=-1,spent283=false,volts283=0,motor283=null,voice283=null,spoken283=false;
+let insert283=-1,cycle283=-1,spent283=false,volts283=0,motor283=null,spoken283=false;
 const fx283=new T.Group();Alternatore.add(fx283);
 fx283.add(key303);key303.visible=false;key303.rotation.set(-.18,-Math.PI/2,-.18);key303.scale.setScalar(1.06);
 const tag283=new T.Group();fx283.add(tag283);
@@ -1207,11 +1227,8 @@ function update283(dt,t){
   if(motor283){motor283.osc.frequency.value=34+volts283*63;motor283.gain.gain.setTargetAtTime(.083*volts283,audio.currentTime,.045)}
   for(const beat of [.28,.88,1.51,11.4])if(c>=beat&&c-dt<beat)knock(beat>10?60:180,.16);
   if(c>=5.45&&!spoken283){
-   spoken283=true;mix287?.ghost();const words='La chiave di Emily è qui. Ascolta… qualcuno piange oltre la porta dell’Archivio.';
-   tell(words,7.6);
-   if(window.speechSynthesis&&window.SpeechSynthesisUtterance){
-    voice283=new SpeechSynthesisUtterance(words);voice283.lang='it-IT';voice283.rate=.87;voice283.pitch=.68;sayMine(voice283)
-   }
+   spoken283=true;mix287?.ghost();cast.play('Arthur-Chiave');
+   tell('Arthur · La chiave di Emily',6)
   }
   if(c>=14.6){
    if(motor283){motor283.osc.stop();motor283.gain.disconnect();motor283=null}
@@ -1251,7 +1268,7 @@ function sideAction(){if(Math.abs(x-7.6)<1.42){
  if(x< -14.65){
   if(canTakeBadge(depth)&&!found)prompt('Prendi la medaglietta 17',()=>{
     if(found||inside||!canTakeBadge(depth)||h!==-12||x>=-14.65)return;
-    found=true;yellowTime=0;badge.visible=false;saveDepth(true);mix287?.steel(612,.08);mix287?.ghost();const line='Ci hanno imprigionato qua sotto… Era l’Innominato. Porta il mio numero alla dinamo, a est.';tell(line,9);if(window.speechSynthesis&&window.SpeechSynthesisUtterance){speechSynthesis.cancel();voice280=new SpeechSynthesisUtterance(line);voice280.lang='it-IT';voice280.pitch=.64;voice280.rate=.84;sayMine(voice280)}});
+    found=true;yellowTime=0;badge.visible=false;saveDepth(true);mix287?.steel(612,.08);mix287?.ghost();cast.play('Arthur-Medaglietta','Arthur-Galleria');tell('Medaglietta 17 · Arthur',9)});
 
  }else if(x>13.45){
   if(engine||insert283>=0)return;else if(spent283)prompt('Leggi la matricola',()=>tell('Revisione 2089. Lo stesso marchio del cronometro del viaggiatore.',7));
@@ -1825,7 +1842,7 @@ function back(){window.level294.go(renderer,false,window.level294.target==='solo
 let paused=false,menuHeld=false,xHeld=false;
 const pauseBox=document.createElement('div');
 pauseBox.style='position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#070504bb;color:#ffe7bd;z-index:110;font:22px Georgia';
-pauseBox.innerHTML='<small>MINIERA XVII · V323</small><strong>Partita in pausa</strong>';
+pauseBox.innerHTML='<small>MINIERA XVII · V328</small><strong>Partita in pausa</strong>';
 document.body.append(pauseBox);pauseBox.append(soundLabel287,voiceLabel287,scoreLabel291);
 function togglePause(value){
  paused=value;pause287();keys.clear();sx=sy=0;finger=null;previous='';
@@ -1869,7 +1886,7 @@ const panel=document.createElement('canvas');panel.width=1024;panel.height=112;
 const ink=panel.getContext('2d'),map=new T.CanvasTexture(panel);map.colorSpace=T.SRGBColorSpace;
 const hint=new T.Mesh(new T.PlaneGeometry(1.05,.115),new T.MeshBasicMaterial({map,transparent:true,depthTest:false,depthWrite:false}));hint.renderOrder=999;hint.position.set(0,-.32,-1);camera.add(hint);hint.visible=false;
 function drawHint(){
- const label=paused?'V323   ·   B/Y Riprendi   ·   A Menu principale   ·   X Zaino':reading>0?notice:showVR&&vrLabel?vrLabel:ride?.kind==='cart'?Math.round(metres)+' m    ·    '+Math.round(speed*3.6)+' km/h'+(showVR?'    ·    '+vrLabel:''):action?use.textContent.replace(/ · E$/,'')+'  ·  A':(!msg.hidden?msg.textContent:'X · Zaino     B/Y · Menu     A · Interagisci');
+ const label=paused?'V328   ·   B/Y Riprendi   ·   A Menu principale   ·   X Zaino':reading>0?notice:showVR&&vrLabel?vrLabel:ride?.kind==='cart'?Math.round(metres)+' m    ·    '+Math.round(speed*3.6)+' km/h'+(showVR?'    ·    '+vrLabel:''):action?use.textContent.replace(/ · E$/,'')+'  ·  A':(!msg.hidden?msg.textContent:'X · Zaino     B/Y · Menu     A · Interagisci');
  if(previous===label)return;previous=label;ink.clearRect(0,0,1024,112);ink.fillStyle='#100c09dd';ink.fillRect(0,0,1024,112);ink.fillStyle='#ffe2ad';ink.font='36px Georgia';ink.textAlign='center';ink.fillText(label,512,69,980);map.needsUpdate=true
 }
 renderer.xr.addEventListener('sessionstart',()=>{anchored=false;resetVR();hint.visible=true;bar.style.display='none';keys.clear()});
@@ -1989,14 +2006,7 @@ function move289(dt){
 const ward={asked:false,mask:0,index:0,age:-1,hit:0,free:false,shards:[],items:[],spoken:0,selected:-1};
 const tools285=['Bende','Orologio da tasca','Flacone d’ambra'],order285=[1,2,0];
 const locations285=[[-3,-4.15,0], [3,-4.15,0], [-7.14,-9,Math.PI/2]];
-const freedom285=()=>ward.age<0?0:smooth(ward.age,1.35,3.8)*(1-smooth(ward.age,26,27.6)+smooth(ward.age,30,30.55));
-function voice285(line,seconds=6){
- tell(line,seconds);
- if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
- if(voice280)speechSynthesis.cancel();
- voice280=new SpeechSynthesisUtterance(line);voice280.lang='it-IT';const furious=ward.age>=30&&ward.age<40;voice280.rate=furious?1.14:.94;voice280.pitch=furious?1.23:1.04;
- sayMine(voice280)
-}
+const freedom285=()=>ward.age<0?0:smooth(ward.age,1.35,3.8)*(1-smooth(ward.age,42.55,43.45)+smooth(ward.age,44,44.55));
 function wardBuild285(box,stoneWall){const first288=annex.children.length;
  const wall=ward.wall=new T.Group();annex.add(wall);wall.position.set(6,1.72,-16.13);
  const mat=propSurface(mats.Rock);mat.color.setHex(0xcbbdb1);mat.emissive.setHex(0x171311);
@@ -2129,14 +2139,14 @@ function wardAction285(D){ward.ready=false;
    if(!fusion.take())return;
    vow.crystal=true;saveDepth(true);tell('Cristallo purificato · Torna al mulino.',6)
   });
-  else if(!vow.legend)prompt('Chiedi del minatore 17',()=>voice285(clues===15?'Arthur doveva sposare Emily. Raggiungi la cripta del cimitero.':obstruction({...depth,free:true,clues}),7));
+  else if(!vow.legend)prompt('Chiedi del minatore 17',()=>clues===15?nurse(7):tell(obstruction({...depth,free:true,clues}),7));
   else if(ore!==3||!delivered||!packed)prompt('Mancano i tre minerali',()=>tell('Riporta il carico all’officina e riponi i minerali nello zaino.',6));
   else prompt('Immergi i minerali nel sangue',()=>{keys.clear();sx=sy=0;fusion.start()});
   return true
  }
  if(ward.age>=0)return true;
  if(!ward.asked){
-  prompt('Ascolta la voce nel muro',()=>{ward.asked=true;voice285('Il mio ultimo turno… Segnavo l’ora. Aprivo il flacone. Infine fasciavo le ferite. Aiutami a ricordare.',8)});
+  prompt('Ascolta la voce nel muro',()=>{ward.asked=true;nurse(1)});
  }else if(ward.mask!==7)prompt('Esamina il foro nella pietra',()=>tell(wardHint285(),7));
  else if(ward.hit<=0){
   ward.ready=true;const i=x<5.615?0:x>6.385?2:1;
@@ -2179,13 +2189,13 @@ function wardFrame285(dt,t){
    o.rotation.x=u*(i%4);o.scale.setScalar(1-.56*u);o.visible=u<.87
   }else o.position.copy(p).multiplyScalar(1+.12*u)
  }
- if(c>=3.3&&w.spoken===0){w.spoken++;voice285('Il sangue nell’acqua… Non ho più polso. Sono morta anch’io?',5)}
- if(c>=9&&w.spoken===1){w.spoken++;voice285('Crolli, incendi, uomini travolti dai carrelli. Ogni notte portavano altri feriti.',7)}
- if(c>=16.6&&w.spoken===2){w.spoken++;voice285('Mi ordinavano di cancellare i nomi e far sparire i corpi. Il diciassette era Arthur. Doveva sposare Emily.',9)}
- if(c>=26&&w.spoken===3){w.spoken++;knock(65,1.4)}
- if(c>=30&&w.spoken===4){w.spoken++;rumble();mix287?.ghost(true);voice285('LUI DOV’È?! … LUI DOV’È?!',4)}
- if(c>=34&&w.spoken===5){w.spoken++;voice285('L’Innominato! È stato lui a farci morire qui sotto! Ditemi dove si nasconde!',7)}
- if(c>=41&&w.spoken===6){w.spoken++;w.free=true;clues|=2}
+ if(c>=3.3&&w.spoken===0){w.spoken++;nurse(2)}
+ if(c>=12.7&&w.spoken===1){w.spoken++;nurse(3)}
+ if(c>=29.7&&w.spoken===2){w.spoken++;nurse(4)}
+ if(c>=42.55&&w.spoken===3){w.spoken++;knock(65,1.4)}
+ if(c>=44&&w.spoken===4){w.spoken++;rumble();mix287?.ghost(true);nurse(5)}
+ if(c>=47.3&&w.spoken===5){w.spoken++;nurse(6)}
+ if(c>=62&&w.spoken===6){w.spoken++;w.free=true;clues|=2;saveDepth(true)}
 }
 
 
@@ -2224,7 +2234,7 @@ function witness284(parent,i,a,y,b){
  return function(t){
   const dz=z-b-(corpse?0:annex.position.z),dx=x-a,d=Math.hypot(dx,dz);
   const alpha=i===1?(vow.crystal?0:1-fusion.vanish)*freedom285()*(1-smooth(d,4.,7.)):corpse?(yellowTime<0?0:smooth(yellowTime,0,1.4)*(1-smooth(yellowTime,7.5,10))):1-smooth(d,3.8,7.2);
-  if(i===1){group.position.z=-16.28+freedom285()*(.96+.64*smooth(ward.age,30,30.8)*(1-smooth(ward.age,37,40)));if(ward.age<1.25){group.visible=false;return}}group.visible=alpha>.005&&d>.45;if(!group.visible)return;
+  if(i===1){group.position.z=-16.28+freedom285()*(.96+.64*smooth(ward.age,44,44.8)*(1-smooth(ward.age,55,61)));if(ward.age<1.25){group.visible=false;return}}group.visible=alpha>.005&&d>.45;if(!group.visible)return;
   group.rotation.y=Math.atan2(dx,dz);group.position.y=y+.038*Math.sin(t*1.6+i)-.32*(1-alpha);
   face.material.uniforms.veil.value=alpha*(.78+.055*Math.sin(t*2.2+i));
   cloud.material.uniforms.fogPower.value=alpha*(.57+.14*Math.sin(t*1.9));
@@ -2278,6 +2288,7 @@ function glass319(){
 }
 emily319.onload=()=>{if(viewingGlass&&register284.visible)glass319()};
 function read284(){
+ if(inside&&!depth.register&&!registerHeard){registerHeard=true;cast.append('Capoturno-Seed-Registro')}
  viewingGlass=false;
  // The pre-rendered spread on the desk and the Lastra share no progress event.
  pendingRegister323=inside&&!!(clues&4)&&Math.hypot(x,z+39)<2.25;
@@ -2470,22 +2481,23 @@ function door280(on){
  inside=on;annex.visible=on;oldMine.visible=!on;
  x=on?0:7.6;z=on?-30:-5.52;yaw=on?0:Math.PI/2;pitch=-.09;
  h=-12;reading=0;keys.clear();sx=sy=0;
- if(window.speechSynthesis?.speaking&&voice280)window.speechSynthesis.cancel()
+ if(!on&&cast.id?.startsWith('Capoturno-'))cast.stop()
 }
-let voice280=null;
 function listen280(i){
  clues|=1<<i;saveDepth(true);
- const line=['Emily era alla finestra. Accanto a lei qualcuno ha graffiato il vetro.','Sul velo c’era sangue prima ancora che suonassero le campane.','Tengo il registro delle medaglie. Aprilo. Il diciassette non è tornato dallo scavo a ovest.'][i];
- tell(line,8);
- if(window.speechSynthesis&&window.SpeechSynthesisUtterance){
-  if(voice280)window.speechSynthesis.cancel();
-  voice280=new SpeechSynthesisUtterance(line);voice280.lang='it-IT';voice280.rate=.84;voice280.pitch=.76;sayMine(voice280)
+ if(i===2){
+  cast.play('Capoturno-Seed-Esplorazione','Capoturno-Seed-Armadietti');
+  tell('Capoturno · Sala turni. Consulta il registro delle medaglie.',7)
+ }else{
+  cast.play('Fotografo-Primo-Incontro','Fotografo-Esplorazione','Fotografo-Emily');
+  tell('Fotografo · Archivio ovest',5)
  }
 }
 function annexAction(){
  const D=(a,b)=>Math.hypot(x-a,z+30-b);
  if(!spent283&&Math.abs(x)>1.24)return;
  if(spent283&&wardAction285(D))return;
+ if(ward.age>=0&&!ward.free&&D(-6,-15)<2.05)return;
  if(z> -30.8)prompt('Torna alla sala pompe',()=>door280(false));
  else if(spent283&&D(-6,-15)<2.05)prompt('Ascolta il fotografo',()=>listen280(0));
 
@@ -2499,6 +2511,9 @@ function annexAction(){
 }
 function annexFrame(dt,t){
  updateAnnex307(x,z+30);
+ if(!plateHint&&clues===7&&Math.hypot(x,z+33)<4.2){
+  plateHint=true;cast.append('Fotografo-Lastra-Nascosta')
+ }
  reading=Math.max(0,reading-dt);
  if(annex.userData.latch)annex.userData.latch.visible=clues===7&&!!depth.register;
  wardFrame285(dt,t);const n=(clues&1)+((clues>>1)&1)+((clues>>2)&1);
@@ -2546,12 +2561,13 @@ function finishVR(){
 window.level294.stage(96);
 import {archiveReady,obstruction,canTakeBadge} from './rules319.mjs?v=323';
 import {journal,record} from './vows.mjs?v=323';
-import {purification} from './fusion.mjs?v=323';
+import {purification} from './fusion.mjs?v=328';
 const prior297=window.transfer317;
 if(!prior297)throw new Error('Percorso del cimitero incompleto.');
 const vow=prior297.case297=record(prior297.case297),depth=vow.depth;
 let nextDepth=0,stamp='',wardRestored=false;
 const fusion=purification(T,annex,ward,tell,k=>{
+ nurse(k?9:8);
  if(!k)mix287?.hiss(670,1700,1.3,.28);
  else{knock(138,1.2);mix287?.steel(870,.23);mix287?.hiss(1400,240,1.2,.39)}
 },loads,cartLamp);
@@ -2569,7 +2585,7 @@ function restoreWard(){
  if(wardRestored)return;wardRestored=true;
  ward.items.forEach((obj,i)=>{if(ward.mask&(1<<i)){obj.userData.stand.add(obj);obj.position.set(0,.04,0)}});
  if(ward.free){
-  ward.age=42;ward.spoken=7;for(const plate of ward.plates){plate.visible=false;for(const trim of plate.userData.trim)trim.visible=false}
+  ward.age=63;ward.spoken=7;for(const plate of ward.plates){plate.visible=false;for(const trim of plate.userData.trim)trim.visible=false}
   for(const shard of ward.shards)if(!shard.r)shard.o.visible=false
  }
 }
@@ -2656,7 +2672,7 @@ function pagePack302(){
  const {paper,tex}=pack302,c=paper.getContext('2d');
  items302=mineItems302().slice(page302*8,page302*8+8);
  c.fillStyle='#241710';c.fillRect(0,0,512,768);c.strokeStyle='#c39855';c.lineWidth=5;c.strokeRect(9,9,494,750);
- c.fillStyle='#f9d99d';c.font='bold 40px Georgia';c.fillText('Miniera XVII · V323',34,68,444);
+ c.fillStyle='#f9d99d';c.font='bold 40px Georgia';c.fillText('Miniera XVII · V328',34,68,444);
  c.font='32px Georgia';c.fillStyle='#fff4dc';
  if(!items302.length)c.fillText('Zaino vuoto',34,150);
  items302.forEach((s,i)=>c.fillText((i+1)+'   '+s,34,143+64*i,440));

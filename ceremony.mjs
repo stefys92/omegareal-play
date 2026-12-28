@@ -19,6 +19,7 @@ export function cinema(ctx,world){
  let souls,tunnel,dust=[],kind='',index=-1,t=0,last=0,flash,echoes,rubble,crystal,opening,voice,screen,rt,oldAudio,fade=0,view,worldPos;
  let next=null,offering=null,portrait=null,face=null,flare=null,cracks=[];
  const events=new Set(),textures=new Set();
+ const narrator='Narratore-Sette-Anime-Epica-V3';
  const once=(at,fn)=>{if(t>=at&&!events.has(at)){events.add(at);fn()}};
  const add=(o,p=layer)=>{p.add(o);return o};
  const light=(color,size,p)=>{const a=add(new T.Sprite(new T.SpriteMaterial({map:world.soft,color,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false})),p);a.scale.setScalar(size);return a};
@@ -65,7 +66,7 @@ export function cinema(ctx,world){
  }
  function reset(){
   if(!kind)return;
-  talking=false;
+  ctx.voices.stop();talking=false;
   if(sob){sob.stop();sob=null}
   offering?.removeFromParent();offering=null;portrait=face=flare=next=null;cracks=[];
   souls?.dispose();souls=null;
@@ -80,6 +81,13 @@ export function cinema(ctx,world){
  }
  function start(name,i=-1,after=null){
   if(kind)return;
+  ctx.voices.stop();
+  if(name==='free')ctx.voices.preload(narrator);
+  if(name==='bell'){
+   const music=ctx.audio().soundtrack;
+   if(music){oldAudio=[music,music.volume];music.volume=0}
+   ctx.voices.play(narrator)
+  }
   kind=name;index=i;t=0;if(name==='end'&&ctx.state().complete)t=finished;last=performance.now();view=ctx.sample();ctx.reset();document.body.classList.add('spirit308','v321-film');
   worldPos=camera.getWorldPosition(new T.Vector3());
   flash=world.lamp;flash.color.setHex(0xffe6ca);flash.intensity=0;
@@ -210,7 +218,14 @@ export function cinema(ctx,world){
   if(t>4.35){const s=ctx.state();advance(s,index,'mask');reset();ctx.save();notify('Anima liberata  ·  '+count(s)+' / 7')}
  }
  const convergence=new T.Vector3(1,15,-3),bell=new T.Vector3(...belfry),gate=new T.Vector3(40,1.6,-10.9);
- function toll(){
+ function toll(elapsed){
+  if(oldAudio&&oldAudio[0].volume){oldAudio[1]=oldAudio[0].volume;oldAudio[0].volume=0}
+  ctx.voices.sync(elapsed);
+  // Retain the original choreography and sample all effects on the same timeline.
+  const t=elapsed<15.95?elapsed*12/15.95:
+   elapsed<27.95?12+(elapsed-15.95):
+   elapsed<29.65?24+(elapsed-27.95)*3.24/1.7:27.24+(elapsed-29.65);
+  const once=(at,fn)=>{if(t>=at&&!events.has(at)){events.add(at);fn()}};
   souls.update(t);ctx.portal.visible=true;ctx.seal.visible=t<27.24;
   let lift=smooth(t/6),merge=smooth((t-6)/3.3),travel=smooth((t-9.15)/2.6),hit=clamp((t-12)/14),burst=smooth((t-27.24)/.28);
   cracks.forEach((o,j)=>{
@@ -238,7 +253,7 @@ export function cinema(ctx,world){
   world.tongue.rotation.z=.391*Math.cos((t-12)*Math.PI/2-.52)*swing;
   for(let k=0;k<7;k++){
    const {star,wave,beam}=echoes[k],a=(k/7)*tau+merge*5.6,delay=12+2*k,f=clamp((t-delay)/3.35);
-   once(delay,()=>{ctx.bellNote(131,.6,0,3.8);ctx.bellNote(67,.29,0,3.1);ctx.burst(144,.22+.04*k,.8)});
+   once(delay,()=>{ctx.bellNote(131,.33,0,3.8);ctx.bellNote(67,.16,0,3.1);ctx.burst(144,.11+.018*k,.8)});
    star.visible=t<12||t>=26&&t<27.4;
    star.userData.face.visible=souls.ready&&t<9.31;star.userData.face.material.uniforms.clock.value=t;
    if(t<12){
@@ -259,7 +274,7 @@ export function cinema(ctx,world){
   flash.intensity=t<26?36*smooth((travel-.8)*5)*(1-(Math.max(0,t-12)%2)/2):burst*22*(1-smooth(t-27.5));
   opening.position.copy(t<11.63?convergence:t<26?bell:gate);
   opening.scale.setScalar(t<12?7*merge:t<26?3.7:1.9+3.1*burst);opening.material.opacity=(t>=26?.58:.83)*(1-smooth((t-27.4)/1.24));
-  once(27.24,()=>{ctx.burst(172,.95,2.1);ctx.burst(1864,.49,1.27)});
+  once(27.24,()=>{ctx.burst(172,.45,2.1);ctx.burst(1864,.22,1.27)});
   rubble.visible=t>=27.24;
   for(let i=0;i<dust.length;i++){
     const a=clamp((t-27.24)/2.42),p=dust[i];
@@ -274,9 +289,8 @@ export function cinema(ctx,world){
    rubble.instanceMatrix.needsUpdate=true
   }
   for(const d of [28,28.42])once(d,()=>{ctx.burst(3187,.23,.09);ctx.bellNote(1064,.061,0,.39)});
-  once(28.81,()=>{ctx.breathWhisper();caption('«Arthur…»');speak('Arthur…')});
-  fade=smooth((t-29.18)/.78);
-  if(t>=30){ctx.state().open=true;ctx.seal.visible=false;reset();ctx.save();notify('Raggiungi la miniera — Pozzo XVII')}
+  fade=smooth(elapsed-34);
+  if(elapsed>=35){ctx.state().open=true;ctx.seal.visible=false;reset();ctx.save();notify('Raggiungi la miniera — Pozzo XVII')}
  }
  const brideLines=[
   ['Il mio amore non è più tornato…',3.3],
@@ -383,10 +397,11 @@ export function cinema(ctx,world){
  const mechanismDelay=passage-8;
  function prisoner(){
   const won=kind==='crown',line=won?'Ora la corona è tua.':'Se vuoi la corona, mi devi battere!';
-  world.edward.shot(shot,t,won,flash);
-  once(won?1.52:.7,()=>{caption('Edward · «'+line+'»');speak(line,.92,true)});
-  if(t>(won?7.2:4.45)){
-   if(t<(won?9:7)&&voice&&(speechSynthesis.speaking||speechSynthesis.pending))return;
+  const length=won?10.65:19.1,at=won?1.52:.7;
+  world.edward.shot(shot,won?t*7.2/length:t,won,flash);
+  once(at,()=>{caption('Edward · «'+line+'»');ctx.voices.play(won?'Scheletro-03-Vittoria':'Scheletro-01-Primo-Incontro-Risata')});
+  if(t>=at)ctx.voices.sync(t-at);
+  if(t>=length){
    const cb=next;reset();cb?.()
   }
  }
@@ -428,7 +443,7 @@ export function cinema(ctx,world){
   if(kind==='end')t=Math.min(t,finished);
   last=now;fade=0;flash.distance=16;
   shot.aspect=renderer.xr.isPresenting?16/9:camera.aspect;shot.fov=shot.aspect<1?79:57;shot.updateProjectionMatrix();shot.layers.mask=camera.layers.mask;
-  if(kind==='offer'||kind==='bread')deliver();else if(kind==='free'){flash.color.setHex(colors[index]);freeing()}else if(kind==='bell')toll();else if(kind==='bride')bride();else if(kind==='challenge'||kind==='crown')prisoner();else ending(t);
+  if(kind==='offer'||kind==='bread')deliver();else if(kind==='free'){flash.color.setHex(colors[index]);freeing()}else if(kind==='bell')toll(t);else if(kind==='bride')bride();else if(kind==='challenge'||kind==='crown')prisoner();else ending(t);
   veil.style.opacity=String(kind?fade:0)
  }
  function render(){

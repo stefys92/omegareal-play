@@ -82,6 +82,7 @@ export function chessTable(group){
  const board=Array.from({length:64},(_,k)=>hitbox(group,coord(k%8),.007,coord(k>>3),tile,.012,tile));
  const cursor=mesh(group,new T.PlaneGeometry(.079,.079),new T.MeshBasicMaterial({color:0xffbe4c,transparent:true,opacity:.48,depthWrite:false}),0,.01,0);
  cursor.rotation.x=-pi/2;
+ let age=0,lastCue=-10,hint=false,taunt=false,mistake=false;
  let api,level=-1,placed=[],blink=0;
  function refresh(){
   options.forEach(o=>o.visible=level<0&&!!api);
@@ -94,20 +95,27 @@ export function chessTable(group){
  refresh();cursor.visible=false;
  return {group,crownPoint,world:true,eye:[42.246,-1.62,-5.51],at:[42.73,-2.62,-5.51],span:1.04,
   reset(){api=null;placed=[];level=-1;cursor.visible=false;refresh()},
-  begin(a){api=a;placed=[];level=-1;refresh();api.bind(options);api.say('Otto regine · Scegli la difficoltà')},
+  begin(a){lastCue=-10;age=0;hint=taunt=mistake=false;api=a;placed=[];level=-1;refresh();api.bind(options);api.say('Otto regine · Scegli la difficoltà')},
   select(k){
-   if(level<0){level=k;placed=givens.slice(0,k);api.bind(board);refresh();api.say('Disponi otto regine. Nessuna può condividere riga, colonna o diagonale.');return}
+   if(level<0){level=k;age=0;placed=givens.slice(0,k);api.bind(board);refresh();api.say('Disponi otto regine. Nessuna può condividere riga, colonna o diagonale.');return}
    const i=placed.indexOf(k);
    if(i>=0&&i<level){api.say('La regina d’oro è fissa.');return}
    if(i>=0)placed.splice(i,1);
    else if(placed.some(q=>clash(k,q))){
-    blink=.39;cursor.position.set(coord(k%8),.01,coord(k>>3));cursor.visible=true;api.say('Casella sotto attacco. Tocca una regina bianca per rimuoverla.');return
+    mistake=true;blink=.39;cursor.position.set(coord(k%8),.01,coord(k>>3));cursor.visible=true;api.say('Casella sotto attacco. Tocca una regina bianca per rimuoverla.');return
    }else placed.push(k);
    refresh();cursor.visible=false;
    if(crowned(placed)){api.finish();return}
    api.say(placed.length+' / 8 regine · Tocca una regina bianca per ritirarla.')
   },
-  tick(dt){blink-=dt;if(blink<=0)cursor.visible=false},
-  exit(){api=null;cursor.visible=false;if(placed.length<8)placed=[];refresh()}
+  tick(dt){
+   if(level>=0){
+    age+=dt;
+    if(!taunt&&(mistake||age>=35)&&age-lastCue>6.6){
+     this.onVoice?.('04-Errore-Attesa');taunt=true;lastCue=age
+    }else if(!hint&&age>=12&&age-lastCue>7.5){this.onVoice?.('02-Enigma');hint=true;lastCue=age}
+   }
+   blink-=dt;if(blink<=0)cursor.visible=false},
+  exit(){this.onVoice?.(null);api=null;cursor.visible=false;if(placed.length<8)placed=[];refresh()}
  }
 }

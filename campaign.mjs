@@ -1,3 +1,4 @@
+import {dialogue} from './voci328.mjs';
 import {makeEdward} from './edward.mjs?v=1';
 import {grain as clothFinish} from './craft.mjs?v=323';
 import {church as towerBase} from './tower.mjs?v=323';
@@ -9,7 +10,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {advance,gifts,objective} from './vows.mjs?v=323';
 import {inspection} from './focus.mjs';
 import {buildWorld} from './relics.mjs?v=323';
-import {cinema} from './ceremony.mjs?v=323.edward1';
+import {cinema} from './ceremony.mjs?v=328';
 
 export const sites=[
  [42.73,-2.62,-5.51,2.52,'Edward · Scacchiera'],
@@ -22,7 +23,22 @@ export const sites=[
 ];
 export function campaign(ctx){
  const {T,scene,rig,state,save,notify,caretaker,mill,renderer,fx,tokens}=ctx;
+ const voices=ctx.voices=dialogue(()=>ctx.audio().ac,()=>ctx.voiceLevel());
+ const spiritNames=['Valerian','Edmund','Seraphina','Viktor','Balthazar','Isolde','Lucien'];
+ let heard=0;
+ document.addEventListener('visibilitychange',()=>voices.pause(document.hidden||ctx.paused()));
+ function reminders(s,p){
+  if(voices.id||s.complete)return;
+  for(let i=0;i<sites.length;i++){
+   const bit=1<<i,[x,y,z,r]=sites[i];
+   if(!(s.asked&bit)||((heard|s.mask|s.solved|s.taken)&bit))continue;
+   if(i===0&&!caretaker.underground()||i===5&&!room||i===6&&!climbing)continue;
+   if(Math.abs(p.y+1.1-y)>1.85||Math.hypot(p.x-x,p.z-z)>r+2.6)continue;
+   heard|=bit;voices.play('Spirito-'+spiritNames[i]);break
+  }
+ }
  const world=buildWorld(ctx,sites),cin=cinema(ctx,world);
+ world.board.onVoice=id=>id?voices.play('Scheletro-'+id):voices.stop();
  world.edward=makeEdward(ctx,world.board);
  function challenge(){
   const s=state();
@@ -212,10 +228,13 @@ export function campaign(ctx){
   reject(){cin.start('bread',4)},
   snapshotPosition(pos){return climbing?towerExit():room?[44.35,3,18.3]:pos.toArray()},
   tellLegend(){if(!state().legend&&!cin.active)cin.start('bride')},
-  restore(){slide=0;approached=false;emilySeen=false;climbing=false;world.inside.room.visible=false;reward=-1;room=false;world.room.visible=false;cin.reset();puzzle.close();world.devices.forEach(d=>{d.reset?.();d.progress=-1});last='';arrived=0;world.edward.reset(!!(state().solved&1))},
+  restore(){voices.stop();heard=0;slide=0;approached=false;emilySeen=false;climbing=false;world.inside.room.visible=false;reward=-1;room=false;world.room.visible=false;cin.reset();puzzle.close();world.devices.forEach(d=>{d.reset?.();d.progress=-1});last='';arrived=0;world.edward.reset(!!(state().solved&1))},
   render(){return puzzle.render()||cin.render()},
   frame(t,dt){
    const s=state(),p=rig.position,active=ctx.active();
+   voices.pause(document.hidden||ctx.paused());
+   if(!active&&!ctx.paused()&&voices.id?.startsWith('Spirito-'))voices.stop();
+   if(active&&!cin.active&&!puzzle.active&&reward<0)reminders(s,p);
    // Recover an interrupted handoff without replaying a solved board.
    if((s.solved&1)&&!(s.taken&1)&&cin.kind!=='crown'&&active){advance(s,0,'taken');save()}
    if(active&&!cin.active&&!puzzle.active&&reward<0&&caretaker.underground()&&
