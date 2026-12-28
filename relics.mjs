@@ -9,7 +9,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {hall} from './hall.mjs?v=323';
 import {colors} from './vows.mjs?v=323';
 import {tower} from './tower.mjs?v=323';
-export function buildWorld({T,scene,mode,rig,graves,renderer},sites){
+export function buildWorld({T,scene,mode,rig,graves,renderer,caretaker},sites){
  const low=mode!=='pc',loader=new T.TextureLoader(),pi=Math.PI;
  function tex(name,srgb=false){
   return loadCaretakerTexture(T,'assets/devlan-materials/'+name+'.webp',()=>{},low?2:4,{data:!srgb})
@@ -47,12 +47,15 @@ export function buildWorld({T,scene,mode,rig,graves,renderer},sites){
  }
  const built=tower({T,scene,box,ball,rod,group,mesh,batch,plate,stone,oak,bronze,gilt,dark,mat,pi});
  const {room,door,maze,build}=hall(scene,low);
+ // Replace only the bedroom portal surface. The actual labyrinth is constructed on entry.
+ const pane=door.children.find(o=>o.material?.defines?.PREVIEW);
+ if(pane)bedroomGlass(T,pane,door,low);
  const points=sites.map(([x,y,z])=>group(scene,x,y,z));
  const board=chessTable(points[0]);
  const inside=bellRoom(scene);
  points[3].position.set(11,.835,-26.05);points[3].scale.setScalar(.81);
  points[5].position.set(78,1.31,0);points[5].scale.setScalar(.63);
- points[2].rotation.y=Math.PI;points[2].scale.setScalar(.84);
+ points[2].visible=false;points[2].rotation.y=Math.PI;points[2].scale.setScalar(.52);
  const devices=[board,registers(points[1]),upholstery(points[2]),blade(points[3]),oven(points[4]),envy(points[5]),inside.spec];
  const base=group(scene),garden=[];
 
@@ -105,7 +108,8 @@ export function buildWorld({T,scene,mode,rig,graves,renderer},sites){
   signal.visible=false;
   for(let i=0;i<points.length;i++){
    const o=points[i],b=1<<i,dist=p.distanceToSquared(o.position);
-   o.visible=dist<115&&(i===0?p.y< -2:p.y>=0)&&(i!==3||s.candles===6)&&(i!==5||room.visible);
+   o.visible=dist<115&&(i===0?p.y< -2:p.y>=0)&&(i!==3||s.candles===6)&&(i!==5||room.visible)
+    &&(i!==2||(!!(s.asked&4)&&!(s.taken&4)&&caretaker.state.coachOpen));
    if((s.solved&b)&&!(s.taken&b)&&o.visible&&i!==6){
     signal.position.copy(o.position);signal.position.y+=i===0?.146:.46;signal.scale.setScalar(.55+.16*Math.sin(.003*t));signal.material.color.setHex(colors[i]);signal.visible=true
    }
@@ -127,4 +131,57 @@ export function buildWorld({T,scene,mode,rig,graves,renderer},sites){
   built.frame.visible=built.arm.visible=cin.kind==='bell'||(p.y>-.6&&p.distanceToSquared(built.root.position)<3216);
  }
  return {...built,room,update,soft,lamp,board,maze,build,points,inside,devices}
+}
+
+// Off-axis reflection of the real bedroom. The mirror is parallel to XY and faces -Z.
+// Only a visible, nearby pane refreshes its small target; the room beyond it is clipped.
+function bedroomGlass(T,pane,door,low){
+ const m=pane.material;
+ m.uniforms.chart.value.dispose();m.dispose();
+ const map=new T.WebGLRenderTarget(low?144:288,low?256:512);
+ const eye=new T.PerspectiveCamera(),last=new T.Vector3(),pos=new T.Vector3();
+ let previous=-Infinity;
+ pane.material=new T.ShaderMaterial({
+  uniforms:{image:{value:map.texture}},
+  vertexShader:`varying vec2 tile;
+   void main(){
+    tile=vec2(1.-uv.x,uv.y);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+   }`,
+  fragmentShader:`uniform sampler2D image;varying vec2 tile;
+   float stain(vec2 uv){return fract(sin(dot(floor(uv),vec2(12.37,35.28)))*2731.63);}
+   void main(){
+    vec3 room=texture2D(image,tile).rgb;
+    float rim=smoothstep(.72,1.,length(tile*2.-1.));
+    float speck=stain(tile*vec2(174.,335.));
+    float age=rim*(.25+.75*speck);
+    vec3 silver=room*vec3(.76,.85,.91)+vec3(.027,.043,.053);
+    vec3 c=mix(silver,vec3(.14,.125,.095),.61*age)+speck*.008;
+    gl_FragColor=vec4(c,1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+   }`
+ });
+ pane.onBeforeRender=(renderer,scene,view)=>{
+  const now=performance.now();
+  pos.setFromMatrixPosition(view.matrixWorld);
+  const x=door.position.x-pos.x,y=door.position.y-pos.y,z=door.position.z-.03,d=z-pos.z;
+  if(d<.02||now-previous<(low?100:50))return;
+  if(pos.distanceToSquared(last)<.00009&&now-previous<750)return;
+  previous=now;last.copy(pos);
+  eye.layers.mask=view.layers.mask;
+  eye.position.set(pos.x,pos.y,z+d);
+  eye.near=d;eye.far=d+11;
+  eye.projectionMatrix.makePerspective(x-.635,x+.635,y+1.13,y-1.13,eye.near,eye.far);
+  eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
+  const old=renderer.getRenderTarget(),xr=renderer.xr.enabled;
+  door.visible=false;renderer.xr.enabled=false;
+  try{
+   renderer.setRenderTarget(map);
+   if(!renderer.autoClear)renderer.clear();
+   renderer.render(scene,eye)
+  }finally{
+   renderer.setRenderTarget(old);renderer.xr.enabled=xr;door.visible=true
+  }
+ }
 }

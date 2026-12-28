@@ -1,3 +1,4 @@
+import {showLetters} from './lettere329.mjs';
 // The index is shared with the film pairs, portraits 21–27 and the bell score.
 export const souls=[
  ['Superbia','Lord Valerian Drakov','La figura senza ombra · La corona è tornata a Valerian.'],
@@ -50,8 +51,15 @@ export function objective(s,powered=false){
 export function journal(state,items,close){
  const sheet=document.createElement('dialog');sheet.id='archivio297';
  sheet.style.cssText='position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(94vw,640px);max-height:85dvh;overflow:auto;touch-action:pan-y;padding:24px;background:#171716;color:#f7e9cf;border:1px solid #bc975d;font:17px/1.5 Georgia;z-index:9999';
+ // Consume the modal shortcut before the global pause/menu shortcuts.
+ window.addEventListener('keydown',e=>{
+  if(!sheet.open)return;
+  e.stopImmediatePropagation();
+  if(e.code==='Escape'){e.preventDefault();sheet.close()}
+ },true);
  document.body.append(sheet);sheet.onclose=()=>close?.();
  function show(){
+ sheet.classList.remove("lettere329");
  const v=state(),bag=items().concat(gifts.filter((_,i)=>v.taken&(1<<i)&&!(v.mask&(1<<i))));
  if(v.bread===1)bag.push('Pane del custode');
  if(v.legend)bag.push('Leggenda della sposa · Il sangue dei minatori purifica i tre frammenti');
@@ -61,11 +69,17 @@ export function journal(state,items,close){
  sheet.querySelector('button').onclick=()=>sheet.close();
  for(const [i,[sin,name,line]] of souls.entries()){
  const b=1<<i,done=v.mask&b;
- sheet.insertAdjacentHTML('beforeend','<section style="border-top:1px solid #665547;padding:10px 0"><b style="color:#'+colors[i].toString(16).padStart(6,'0')+'">'+(done?'◆ ':'◇ ')+sin+'</b>　'+(v.asked&b?name:'Lapide da scoprire')+'<br><small>'+(done?line:v.taken&b?'Consegna · '+gifts[i]:v.solved&b?'Raccogli '+gifts[i]:v.asked&b?gifts[i]+' · «'+hints[i]+'»'+(i===4&&v.bread===2?' · «Pane freddo? Portami qualcosa di caldo… o la mia mela!»':'')+'<details><summary style="cursor:pointer;color:#deb77b">Aiuto · mostra il luogo</summary>'+places[i]+'</details>':'Bagna e pulisci la lapide.')+'</small></section>')}
+ if(!(v.asked&b))continue;
+ sheet.insertAdjacentHTML('beforeend','<section style="border-top:1px solid #665547;padding:10px 0"><b style="color:#'+colors[i].toString(16).padStart(6,'0')+'">'+(done?'◆ ':'◇ ')+sin+'</b>　'+(v.asked&b?name:'Lapide da scoprire')+'<br><small>'+(done?line:v.taken&b?'Consegna · '+gifts[i]:v.solved&b?'Raccogli '+gifts[i]:v.asked&b?gifts[i]+' · «'+hints[i]+'»'+(i===4&&v.bread===2?' · «Pane freddo? Portami qualcosa di caldo… o la mia mela!»':'')+'<details><summary style="cursor:pointer;color:#deb77b">Aiuto · mostra il luogo</summary>'+places[i]+'</details>':'')+'</small></section>')}
  if(v.portraitSeen)sheet.insertAdjacentHTML('beforeend','<section style="border-top:1px solid #665547;padding:10px 0"><b>Dietro il ritratto</b><p>Attraverso gli occhi del quadro ho visto la cripta. Sulla parete di fronte c’è una targa di ottone.</p></section>');
  if(v.depth.plate)sheet.insertAdjacentHTML('beforeend','<section><b>Lastra VIII</b><p>Sul vetro, dietro il velo di Emily, qualcuno ha raschiato via un volto.'+(v.legend?' Se tornassi a prima della firma, potrei impedire all’Innominato di legare i minatori alla maledizione.':'')+'</p></section>');
- if(v.letters)sheet.insertAdjacentHTML('beforeend','<article style="background:#d7bf96;color:#361d14;padding:16px"><b>Due fotografie · 1897</b><div><img width="42%" src="assets/photos/portrait-sposa.webp" alt="La sposa"><img width="42%" src="minatore283.png" alt="Arthur"></div><i>Arthur mio, ancora pochi giorni e siamo insieme. Ti aspetto alla cappella. Emily</i><hr>Emily, amore mio, non venire al pozzo. Stamattina il capoturno ha strappato una pagina dal registro. Sul banco è rimasto un solo chiodo vuoto. Ricordati del mio numero, il 17. Arthur</article>');
+ if(v.letters){
+  const read=document.createElement('button');read.type='button';
+  read.style.cssText='position:static;transform:none;display:block;width:100%;height:auto;padding:14px 12px;color:#432a17;background:#e1c99b;border:1px solid #7f5e31;font:18px Georgia;cursor:pointer;text-align:left';
+  read.textContent='Emily e Arthur · Lettere del 1897';
+  read.onclick=()=>showLetters(sheet);sheet.querySelector('p')?.after(read)
+ }
  sheet.scrollTop=0;if(!sheet.open)sheet.showModal()
  }
- return {show,sheet}
+ return {show,sheet,letters:()=>showLetters(sheet)}
 }

@@ -32,17 +32,21 @@ export function inspection(ctx,done){
  reflection.mapping=T.EquirectangularReflectionMapping;stage.environment=reflection;stage.environmentIntensity=.69;
  const hud=document.createElement('div'),line=document.createElement('div'),closeButton=document.createElement('button');
  hud.style.cssText='position:fixed;bottom:2.4%;left:50%;transform:translateX(-50%);z-index:2147483645;width:max-content;max-width:94vw;background:#150d08f2;color:#fff4d6;border:1px solid #aa7949;padding:9px 16px;font:clamp(14px,2.3vw,20px)/1.4 Georgia;text-align:center;pointer-events:none';
- closeButton.textContent='Esci ×';closeButton.style.cssText='position:fixed;left:auto;top:3%;right:3%;bottom:auto;transform:none;width:auto;height:auto;color:#f5dec0;font:17px Georgia;background:#1f150eeb;padding:10px 18px;border:1px solid #ab8452;z-index:2147483646';
+ line.setAttribute('role','status');
+ closeButton.type='button';closeButton.title='Esci dall’enigma (Esc)';
+ closeButton.textContent='Esci ×';closeButton.style.cssText='position:fixed;left:auto;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));bottom:auto;transform:none;width:auto;height:auto;min-height:44px;touch-action:manipulation;pointer-events:auto;color:#f5dec0;font:17px Georgia;background:#1f150eeb;padding:10px 18px;border:1px solid #ab8452;z-index:2147483646';
  hud.append(line);document.body.append(hud,closeButton);hud.hidden=closeButton.hidden=true;
  const focusRing=new T.Mesh(new T.RingGeometry(.87,1,44),new T.MeshBasicMaterial({color:0xf9d177,transparent:true,opacity:.8,depthTest:false,depthWrite:false,side:T.DoubleSide}));
  focusRing.renderOrder=30000;
- let p=null,index=-1,objects=[],cursor=0,start=0,last=0,mode='',old,screen,rt;
+ let p=null,index=-1,objects=[],cursor=0,start=0,last=0,mode='',old,screen,exitXR,rt;
  function say(text){if(line.textContent!==text){line.textContent=text;if(renderer.xr.isPresenting)ctx.notify(text)}}
  function bind(items){objects=items;cursor=0;focusRing.visible=false}
  function close(){
   if(!p)return;
   p.exit?.();focusRing.removeFromParent();if(old){old.add(p.root);old=null}
-  if(screen){screen.removeFromParent();screen.geometry.dispose();screen.material.dispose();rt.dispose();screen=rt=null}
+  if(screen){
+   exitXR.geometry.dispose();exitXR.material.map.dispose();exitXR.material.dispose();exitXR=null;
+   screen.removeFromParent();screen.geometry.dispose();screen.material.dispose();rt.dispose();screen=rt=null}
   p=null;objects=[];ctx.reset();hud.hidden=closeButton.hidden=true;line.textContent='';document.body.classList.remove('spirit308')
  }
  function finish(){const i=index;close();done(i)}
@@ -69,7 +73,7 @@ export function inspection(ctx,done){
  function press(e){
   if(!p||!screen||!e?.target)return;
   ray.setFromXRController(e.target);const h=ray.intersectObject(screen)[0];
-  if(h)hit(2*h.uv.x-1,2*h.uv.y-1,true);else close()
+  if(!h||h.object===exitXR)close();else hit(2*h.uv.x-1,2*h.uv.y-1,true)
  }
  for(const type of ['keydown','pointerdown','pointermove','mousedown','mousemove','touchstart','touchmove','click','wheel']){
   window.addEventListener(type,e=>{
@@ -97,7 +101,11 @@ export function inspection(ctx,done){
   const view=p.world?scene:stage,lantern=ctx.caretaker.carriedLantern,visible=lantern.visible;lantern.visible=false;
   try{
    if(!xr){renderer.render(view,eye);return true}
-   if(!screen){rt=new T.WebGLRenderTarget(1152,720);screen=mesh(head,new T.PlaneGeometry(1.65,1.031),new T.MeshBasicMaterial({map:rt.texture,transparent:true,depthTest:false,toneMapped:false}),0,0,-1.43);screen.renderOrder=29000}
+   if(!screen){rt=new T.WebGLRenderTarget(1152,720);screen=mesh(head,new T.PlaneGeometry(1.65,1.031),new T.MeshBasicMaterial({map:rt.texture,transparent:true,depthTest:false,toneMapped:false}),0,0,-1.43);screen.renderOrder=29000;
+    exitXR=plaque(screen,'Esci ×',.208,.072,.69,.447,.004);
+    Object.assign(exitXR.material,{depthTest:false,depthWrite:false,toneMapped:false,transparent:true});
+    exitXR.renderOrder=screen.renderOrder+1
+   }
    const dst=renderer.getRenderTarget();renderer.xr.enabled=false;screen.visible=false;
    try{renderer.setRenderTarget(rt);renderer.render(view,eye)}finally{renderer.setRenderTarget(dst);renderer.xr.enabled=true;screen.visible=true}
    return false

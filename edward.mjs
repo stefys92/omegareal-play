@@ -52,11 +52,11 @@ export function makeEdward(ctx,board){
    })
   }
  }
- function portrait(alpha,mix,h,y,z){
+ function portrait(alpha,mix,h,y,z,x=0){
   opacity=alpha;
   king.material.userData.release.value=thief.material.userData.release.value=0;
   for(const [o,w] of [[king,1-mix],[thief,mix]]){
-   o.position.set(0,y,z);o.scale.set(.8*h,h,1);
+   o.position.set(x,y,z);o.scale.set(.8*h,h,1);
    o.material.opacity=alpha*w;o.visible=alpha*w>.001
   }
  }
@@ -112,17 +112,19 @@ export function makeEdward(ctx,board){
 
   dissolve(fade)
  }
- const begin=board.begin,exit=board.exit;
+ // The board methods invoke this.onVoice on exit. Keep the receiver through
+ // both wrappers, including the automatic exit on the eighth queen.
+ const begin=board.begin.bind(board),exit=board.exit.bind(board);
  board.begin=api=>{playing=true;king.material.depthTest=false;begin(api)};
  board.exit=()=>{playing=false;king.material.depthTest=true;exit()};
- board.at=[42.865,-2.62,-5.51];board.span=1.29;
+ board.at=[42.865,-2.62,-5.51];board.span=1.52;board.ratio=.96;
  function frame(time,dt,done,kind){
   if(kind==='challenge'||kind==='crown')return;
   dissolve(done?0:1);
   if(bag)bag.visible=false;if(jewel)jewel.visible=false;
   if(done){portrait(0,0,1,0,0);return}
-  if(playing)portrait(.92,0,.39,.235+.008*Math.sin(time*.002),-.62);
-  else if(opacity>0)portrait(Math.max(0,opacity-dt*1.35),0,.39,.235,-.62)
+  // Let the spirit hover beside his bones, with room for the crown.
+  if(playing||opacity>0)portrait(playing?.92:Math.max(0,opacity-dt*1.35),0,.47,.19+.008*Math.sin(time*.002),-.665,-.554)
  }
  function reset(done){
   playing=false;portrait(0,0,1,0,0);

@@ -399,6 +399,7 @@ export function cinema(ctx,world){
   const won=kind==='crown',line=won?'Ora la corona è tua.':'Se vuoi la corona, mi devi battere!';
   const length=won?10.65:19.1,at=won?1.52:.7;
   world.edward.shot(shot,won?t*7.2/length:t,won,flash);
+  if(won)once(0,()=>caption('Otto regine · Enigma risolto'));
   once(at,()=>{caption('Edward · «'+line+'»');ctx.voices.play(won?'Scheletro-03-Vittoria':'Scheletro-01-Primo-Incontro-Risata')});
   if(t>=at)ctx.voices.sync(t-at);
   if(t>=length){

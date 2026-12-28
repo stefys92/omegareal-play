@@ -116,13 +116,13 @@ export function registers(parent){
 }
 
 export function upholstery(parent){
- const root=obj(parent),base=obj(root),hinge=obj(root,0,.08,-.286),bars=[],targets=[],notches=[1,3,2],positions=[0,0,0];
+ const root=obj(parent),base=obj(root),hinge=obj(root,0,.166,-.286),bars=[],targets=[],notches=[1,3,2],positions=[0,0,0];
  box(base,oak,0,-.008,0,.95,.096,.61);box(base,wine,0,.043,0,.84,.019,.517);
  // Butt joints: side rails stop at the inside face of the walnut cross rails.
  const railDepth=.028, halfDepth=.296, halfWidth=.4635;
  for(const d of [-1,1]){
-  box(base,oak,.446*d,.063,0,.035,.080,2*(halfDepth-railDepth));
-  box(base,oak,0,.063,(halfDepth-railDepth/2)*d,2*halfWidth,.080,railDepth);
+  box(base,oak,.446*d,.091,0,.035,.136,2*(halfDepth-railDepth));
+  box(base,oak,0,.091,(halfDepth-railDepth/2)*d,2*halfWidth,.136,railDepth);
  }
  // Rounded upholstery with a diamond-tufted face, instead of a sphere with stretched UVs.
  const skin=new T.SphereGeometry(1,56,28),xyz=skin.attributes.position;
@@ -133,12 +133,9 @@ export function upholstery(parent){
   xyz.setXYZ(k,x,.104*y-.005*seam*Math.max(0,y),z);
   skin.attributes.uv.setXY(k,x*1.52+.5,-z*1.52+.5)
  }
- // Front feet: world floor 1.095, device origin 1.43, scale .84.
- const footY=(1.095-1.43)/.84;
- for(const x of [-.38,.38]){
-  lathe(base,gold,x,footY,.226,[[0,0],[.052,0],[.052,.012],[.045,.019],[.044,.034],[0,.034]],20);
-  lathe(base,oak,x,footY,.226,[[0,.032],[.044,.032],[.046,.048],[.039,.061],[.033,.107],[.036,.18],[.055,.231],[.063,.255],[.062,.273],[.05,.29],[.05,.31],[.059,.317],[.059,.345],[0,.345]],20);
- }
+ // The original bench supports the cushion. A small brass loop lifts the lid.
+ for(const d of [-1,1])stud(base,d*.09,.093,.299);
+ path(base,gold,.009,[[-.09,.093,.299],[-.064,.074,.329],[0,.056,.335],[.064,.074,.329],[.09,.093,.299]],14,6);
  skin.computeVertexNormals();mesh(hinge,skin,damask,0,.076,.287);
  for(let d of [-1,1]){
   for(let i=0;i<5;i++){
@@ -165,7 +162,8 @@ export function upholstery(parent){
   o.rotation.set(.37,i*2,.21)
  }
  bake(hinge);bake(base);
- const clasp=obj(hinge,0,.218,.314);
+ // The lock is recessed under the lid, not attached to the top of the cushion.
+ const tray=obj(root,0,.082,-.175),clasp=obj(tray,0,0,.175);
  const filigree=obj(clasp);
  box(filigree,oak,0,-.026,0,.605,.052,.347);
  border(filigree,gold,0,.002,0,.597,.339);
@@ -188,15 +186,31 @@ export function upholstery(parent){
   box(bar,ivory,0,.024,0,.084,.003,.006);
   for(const z of [-.013,.013])box(bar,patina,0,.024,z,.078,.003,.003);
   bake(bar);shade(filigree,x,.017,0,.087,.276);
-  bars.push(bar);targets.push(hitbox(clasp,x,.082,0,.168,.17,.303))
+  bars.push(bar);targets.push(hitbox(clasp,x,.043,0,.173,.068,.303))
  }
- bake(filigree);let api;
- return {root,eye:[0,1.12,.552],at:[0,.184,0],span:.879,ratio:1.32,
-  reset(){positions.fill(0);bars.forEach(b=>b.position.z=-.09)},
-  begin(a){api=a;a.bind(targets);a.say('Tocca un cursore per spostarlo di una tacca. Si muove anche il successivo. Allinea le righe bianche ai segni chiari.')},
-  select(i){for(let j of [i,(i+1)%3])positions[j]=(positions[j]+1)%4;if(aligned(positions)){bars.forEach((b,j)=>b.position.z=(positions[j]-1.5)*.06);api.finish()}},
-  tick(dt){bars.forEach((b,j)=>b.position.z=T.MathUtils.lerp(b.position.z,(positions[j]-1.5)*.06,1-Math.exp(-19*dt)))},
-  reveal(f){hinge.rotation.x=-f*1.32}
+ bake(filigree);let api,lift=0,unlocked=false;
+ const {x,y,z}=parent.position;
+ const eye=[x,y+.56,z-.32],at=[x,y+.048,z-.005];
+ const lid=f=>{hinge.rotation.x=-1.24*f};
+ return {root,world:true,eye,at,span:.349,ratio:1.55,
+  reset(){lift=0;unlocked=false;tray.rotation.x=0;lid(0);positions.fill(0);bars.forEach(b=>b.position.z=-.09)},
+  begin(a){
+   api=a;lift=0;lid(0);a.bind(targets);
+   a.say('Allinea le tre tacche d’avorio. Ogni cursore muove anche il successivo.')
+  },
+  select(i){
+   if(lift<.7)return;
+   for(const j of [i,(i+1)%3])positions[j]=(positions[j]+1)%4;
+   if(aligned(positions)){
+    unlocked=true;bars.forEach((b,j)=>b.position.z=(positions[j]-1.5)*.06);api.finish()
+   }
+  },
+  tick(dt){
+   lift=Math.min(1,lift+dt/.64);lid(T.MathUtils.smootherstep(lift,0,1));
+   bars.forEach((b,j)=>b.position.z=T.MathUtils.lerp(b.position.z,(positions[j]-1.5)*.06,1-Math.exp(-19*dt)))
+  },
+  exit(){api=null;if(!unlocked)lid(0)},
+  reveal(f){if(f>0||unlocked)lid(1);tray.rotation.x=-1.16*f}
  }
 }
 export function blade(parent){

@@ -1,3 +1,4 @@
+import {cellarStorage} from './cantina329.mjs';
 import {projectBox} from './surfaces.mjs';
 import {dressKitchen,shade} from './villa-details.mjs';
 import {fire as nightFire} from './night-wick.mjs';
@@ -164,6 +165,7 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
  function finish(m,file,tile,profile={}){tileSizes.set(m,tile);return configureCaretakerMaterial(T,m,'assets/devlan-materials/'+file+'.webp',anisotropy,profile);}
  finish(wornTrim,'legno_vecchio',1.2);finish(bedIron,'metallo_arrugginito',.8);
  const waterMat=new T.MeshStandardMaterial({color:0x38504a,roughness:.33,metalness:.09,transparent:true,opacity:.62,depthWrite:false});
+ let deskLetter=null,deskDrawer=null;
  const moving=[],movingTargets=[]; const ray=new T.Raycaster(),aimCenter=new T.Vector2(),aimObjectPos=new T.Vector3();
  function aimed(objects,max=3,controller){
   const camera=getViewCamera();
@@ -459,7 +461,7 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
  for(const side of [-1,1])local(house,cabinetPaint,-5.45+side*.344,2.05,-3.527,.044,.748,.336);
  local(house,cabinetPaint,-5.45,.062,-2.537,2.122,.132,.093);
  for(const sign of [-1,1])local(house,timber,-5.45+sign*.714,.452,-2.9,.609,.035,.61);
- for(const dx of [-.70,.70])lp(house,cabinetPaint,-5.45+dx,.507,-2.505,.665,.768,.045,"anta cucina");
+ for(const dx of [-.70,.70])lp(house,cabinetPaint,-5.45+dx,.512,-2.505,.681,.749,.045,"anta cucina");
  lp(house,cabinetPaint,-5.45,.34,-2.505,.66,.409,.045,"anta inferiore");
  // Split the countertop around the recessed sink opening.
  for(const side of [-1,1]){
@@ -489,7 +491,7 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
  local(house,brass,-5.45,.954,-2.497,2.152,.019,.012);
  local(house,cabinetPaint,-5.45,2.514,-3.501,2.259,.083,.46);
  local(house,timber,-5.45,2.572,-3.504,2.307,.043,.492);
- local(house,cabinetPaint,-5.45,2.03,-3.519,2.046,.029,.317);
+ for(const dx of [-.69,0,.69])local(house,cabinetPaint,-5.45+dx,2.03,-3.532,.63,.03,.297);
  // Enamel strip above the basin corresponds to the offline task lighting.
  local(house,timber,-5.45,1.605,-3.415,.637,.043,.062);
  // V227: taller cabinet to the viewer's left of the kitchen window.
@@ -567,7 +569,12 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
   }
  }
 
- for(const y of [1.65,2.45])local(house,cabinetPaint,-5.45,y,-3.52,2.15,.05,.35);for(const x of [-6.5,-4.4])local(house,cabinetPaint,x,2.05,-3.52,.05,.85,.35);local(house,cabinetPaint,-5.45,2.05,-3.68,2.15,.85,.04);for(let i=0;i<3;i++){lp(house,cabinetPaint,-6.14+i*.69,2.05,-3.29,.62,.76,.045,"pensile");}
+ // Overlay fronts close against a continuous face frame. The right leaf hinges to the right.
+ for(const y of [1.65,2.45])local(house,cabinetPaint,-5.45,y,-3.52,2.15,.05,.35);
+ for(const x of [-6.5,-4.4])local(house,cabinetPaint,x,2.05,-3.52,.05,.75,.35);
+ local(house,cabinetPaint,-5.45,2.05,-3.715,2.15,.85,.04);
+ for(const dx of [-1.038,-.348,.348,1.038])local(house,cabinetPaint,-5.45+dx,2.05,-3.36,.068,.75,.04);
+ for(let i=0;i<3;i++)lp(house,cabinetPaint,-6.146+i*.696,2.05,-3.322,.683,.796,.045,"pensile");
  // Entry coat rack and crooked pictures, dusty rug and boxes.
  new GLTFLoader().load(new URL('assets/models/scrittoio-custode.glb?v=220',import.meta.url).href,({scene:desk})=>{
   const walnut=timber;
@@ -590,7 +597,18 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
   house.attach(slide);batchBathAsset(desk);registerOcclusion(desk);
   moving.push({g:slide,x:slide.position.x,y:slide.position.y,z:slide.position.z,
    w:.92,h:.14,d:.31,label:'cassetto dello scrittoio',slide:true,travel:.26,open:false});
-  movingTargets.push(slide);
+  movingTargets.push(slide);deskDrawer=moving[moving.length-1];
+  // The open notebook in the writing desk model lies 90.5 cm above the floor.
+  const bundle=new T.Group();bundle.name='Lettere di Emily e Arthur';
+  bundle.position.set(x-.14,.911,z+.035);house.add(bundle);deskLetter=bundle;
+  const border=new T.MeshStandardMaterial({color:0xe9d5a5,roughness:.92});
+  for(const [i,url] of ['assets/photos/portrait-sposa.webp','minatore283.png'].entries()){
+   const print=new T.Group();bundle.add(print);print.rotation.y=i?-.13:.08;print.position.x=i?.11:-.09;
+   mesh(print,new T.BoxGeometry(.111,.003,.15),border,0,0,0);
+   const stock=new T.MeshStandardMaterial({color:0xc2a27d,roughness:.86});
+   const photo=mesh(print,new T.PlaneGeometry(.099,.129),stock,0,.0028,-.003);photo.rotation.x=-Math.PI/2;
+   new T.TextureLoader().load(url,map=>{map.colorSpace=T.SRGBColorSpace;stock.map=map;stock.needsUpdate=true})
+  }
   colliders.push({x,z,w:.55,d:.23,floor:0});
  });
  function familyPortrait(id,x,y,z,width,angle){
@@ -855,8 +873,8 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
   if(a.reverse){a.g.position.x=left;a.g.scale.x=-1;a.openRotation=Math.PI*.46;}
   for(const sign of [-1,1]){
    const y=a.y+sign*a.h*.34;
-   B(house,cabinetPaint,left,y,a.z-.080,.10,.060,.158);
-   part(house,cyl,brass,left,y,a.z,.012,.078,.012);
+   B(house,cabinetPaint,left,y,a.z-.047,.031,.067,.054);
+   part(house,cyl,brass,left+(a.reverse?1:-1)*.004,y,a.z,.006,.071,.006);
   }
  }
  for(const x of [-5.25,5.25]){
@@ -1129,9 +1147,18 @@ const rightBed=bed.clone(true);
   set.rotation.set(-Math.PI/2,.01,.32);set.getObjectByName('Tools_Rag').position.set(.029,-.014,.016);
   g.add(set);
  });
- // Dry timber bath bridge. The well remains the only source of fresh water.
- mesh(house,metricBox(.4,.046,1.14,1.34,0,0,0,'rail'),timber,hx+4.67,.684,hz-3.10);
- item('innaffiatoio',hx+4.67,.711,hz-3.10,g=>{
+ // The tall end of the cast-iron tub rises above the old bath board.
+ // Keep the watering can dry on a separate washstand, clear of the rim and tap.
+ const washX=3.43,washZ=-3.07;
+ local(house,timber,washX,.63,washZ,.56,.056,.48,true);
+ for(const side of [-1,1]){
+  local(house,timber,washX,.557,washZ+side*.17,.42,.09,.04);
+  local(house,timber,washX+side*.21,.557,washZ,.04,.09,.31);
+  local(house,timber,washX+side*.21,.256,washZ,.038,.045,.32);
+  for(const z of [-.17,.17])local(house,timber,washX+side*.21,.346,washZ+z,.052,.512,.052)
+ }
+ local(house,timber,washX,.256,washZ,.42,.046,.048);
+ item('innaffiatoio',hx+washX-.04,.659,hz+washZ,g=>{
   const shell=agedFixture('latta-zincata',.5);shell.side=T.DoubleSide;
   mesh(g,lathe([[0,0],[.112,0],[.128,.016],[.147,.17],[.125,.23],[.086,.246],[.083,.235]]),shell,0,0,0);
   for(const [radius,y] of [[.123,.013],[.143,.165],[.086,.245]]){
@@ -1266,7 +1293,6 @@ const rightBed=bed.clone(true);
  const hatchWood=finish(new T.MeshStandardMaterial({color:0x857162,roughness:.94}),'legno_porta_verticale',1.45,{bump:.007,strength:.012,variation:.08});
  const cellarWall=finish(new T.MeshStandardMaterial({color:0x978981,roughness:.96}),'pietra_muschio',1.64,{relief:false,bump:.009,variation:.18});
  const cellarFloor=mats.cellarPaving||finish(new T.MeshStandardMaterial({color:0xb0a99a,roughness:.96}),'pietra_muschio',1.8,{bump:.012,strength:.019,variation:.10});tileSizes.set(cellarFloor,1.5);
- const barrelWood=finish(new T.MeshStandardMaterial({color:0xffffff,roughness:.93}),'legno_porta_verticale',.85,{bump:.006,strength:.011,variation:.08});
  const grateMat=mats.gateIron||mats.iron;tileSizes.set(grateMat,.70);
  // Long-side hinge: the open lid stays inside the ground-floor volume.
  const hatch=new T.Group();hatch.rotation.order='YXZ';hatch.rotation.y=Math.PI/2;
@@ -1361,12 +1387,8 @@ const rightBed=bed.clone(true);
  }
  cellGate(41.2,-5.5);cellGate(38.4,-14.5);
  for(const [x,z] of [[43,-4.15],[36.5,-15.8]]){B(cellar,hatchWood,x,fy+.35,z,1.5,.65,.65);cellarSolids.push({x,z,w:.75,d:.325});}
- // Curved timber staves and iron hoops, with vertical wood UVs and shared DevLAN material.
- const hoopSmall=new T.TorusGeometry(.332,.025,5,20),hoopLarge=new T.TorusGeometry(.368,.025,5,20);
- const barrelGeo=new T.LatheGeometry([[0,0],[.29,0],[.32,.04],[.37,.32],[.37,.60],[.32,.88],[.29,.92],[0,.92]].map(([x,y])=>new T.Vector2(x,y)),24);
- const barrelUv=barrelGeo.attributes.uv;for(let i=0;i<barrelUv.count;i++)barrelUv.setX(i,barrelUv.getX(i)*2.5);
- for(let i=0;i<5;i++){const x=43.9,z=2.55+i*.92;part(cellar,barrelGeo,barrelWood,x,fy,z,1,1,1);for(const y of [.10,.43,.80])part(cellar,y===.43?hoopLarge:hoopSmall,grateMat,x,fy+y,z,1,1,1,Math.PI/2);cellarSolids.push({x,z,w:.38,d:.38});}
- const cellarAnchors=[[39.8,16],[39.8,12],[39.8,0],[39.8,-12],[39.8,-24],[39.8,-36.8],[30,-36.8],[18,-36.8],[6,-36.8],[1.3,-35]].map(([x,z])=>new T.Vector3(x,(z===16?-1.49:observationFloor(x,z))+2.05,z));const cellarLights=Array.from({length:2},()=>{const l=new T.PointLight(0xffc48a,0,8,2);scene.add(l);return l;});let lastCellarLight=-Infinity;const lanternWorld=new T.Vector3();function updateCellarLights(time){if(time-lastCellarLight<90)return;lastCellarLight=time;const nearest=cellarAnchors.map(p=>({p,d:p.distanceTo(rig.position)})).sort((a,b)=>a.d-b.d);cellarLights.forEach((l,i)=>{const a=nearest[i];l.position.copy(a.p);l.intensity=(below||hatchOpen)?13*(1-T.MathUtils.smoothstep(a.d,6,9)):0;});}
+ cellarStorage(T,cellar,fy,cellarSolids,{mesh,metricBox,heritage,finish,batch:batchBathAsset,timber,iron:grateMat,brass});
+ const cellarAnchors=[[42.47,4.41],[39.8,16],[39.8,12],[39.8,0],[39.8,-12],[39.8,-24],[39.8,-36.8],[30,-36.8],[18,-36.8],[6,-36.8],[1.3,-35]].map(([x,z])=>new T.Vector3(x,(z===16?-1.49:observationFloor(x,z))+2.05,z));const cellarLights=Array.from({length:2},()=>{const l=new T.PointLight(0xffc48a,0,8,2);scene.add(l);return l;});let lastCellarLight=-Infinity;const lanternWorld=new T.Vector3();function updateCellarLights(time){if(time-lastCellarLight<90)return;lastCellarLight=time;const nearest=cellarAnchors.map(p=>({p,d:p.distanceTo(rig.position)})).sort((a,b)=>a.d-b.d);cellarLights.forEach((l,i)=>{const a=nearest[i];l.position.copy(a.p);l.intensity=(below||hatchOpen)?13*(1-T.MathUtils.smoothstep(a.d,6,9)):0;});}
  const shed=makeGardenShed(T,root,mats,brass,mode,shedAsset,anisotropy);
  // Static decorative groups, one material and one mesh per room or outdoor cluster.
  const dressing=[];
@@ -1605,7 +1627,7 @@ const rightBed=bed.clone(true);
    if(!cinematicLantern)return Math.sin(time*.008);
    return .58*Math.sin(time*.008)+.31*Math.sin(time*.0173+1.6)+.19*Math.sin(time*.0271+.7);
  }
- const lanternLightProfile={intensity:mode==='vr'?11:8.8,range:mode==='vr'?11:9,flicker:.36};
+ const lanternLightProfile={intensity:mode==='vr'?11:8.8,range:mode==='vr'?11:9,flicker:.115};
  const light=new T.PointLight(0xffbd73,0,lanternLightProfile.range,2);light.castShadow=false;light.userData.lightBudgetPriority=true;scene.add(light);
  const drawer=new T.Group();drawer.position.set(hx-5.45,.68,hz-2.68);house.add(drawer);
  const tray220=new T.Group();drawer.add(tray220);
@@ -1681,28 +1703,82 @@ const rightBed=bed.clone(true);
  const kitchenFlame=kitchenChandelier.children[kitchenChandelier.children.length-1];
  // V194: isolated kitchen hearth, against rear wall, clear of cabinet and doorway.
  const hearth=new T.Group();hearth.name='Camino antico cucina';hearth.position.set(hx-3.48,.095,hz-3.43);
- const stone=(x,y,z,w,h,d)=>mesh(hearth,metricBox(w,h,d,1.21,x,y,z),limestone,x,y,z);
- const soot=new T.MeshStandardMaterial({color:0x211815,roughness:1});
- stone(0,.07,.08,1.30,.14,.95);
- stone(-.47,.66,0,.24,1.08,.72);stone(.47,.66,0,.24,1.08,.72);
- mesh(hearth,new T.BoxGeometry(.70,1.08,.10),soot,0,.66,-.31);
- stone(0,1.23,0,1.18,.18,.72);stone(0,1.36,.025,1.30,.12,.83);
- const firebrick=finish(new T.MeshStandardMaterial({color:0x695447,roughness:.96}),'muro_scrostato',.65,{bump:.005});
- mesh(hearth,metricBox(.70,1.06,.04,.65),firebrick,0,.68,-.24);
- stone(0,1.49,-.07,1.03,.15,.62);stone(0,1.62,-.09,.89,.12,.56);
- // Single stone cornice below the kitchen beam. Retain the arch and grate.
- stone(0,2.18,-.11,.76,1.02,.50);
- stone(0,2.58,-.11,.86,.09,.58);
- const trim295=decor221.group('Hearth');
- trim295.traverse(o=>{
-  if(!o.isMesh)return;
-  const g=o.geometry,p=g.attributes.position,idx=g.index,keep=[];
-  for(let i=0;i<(idx?.count??p.count);i+=3){
-   const a=idx?idx.getX(i):i,b=idx?idx.getX(i+1):i+1,c=idx?idx.getX(i+2):i+2;
-   if(Math.min(p.getY(a),p.getY(b),p.getY(c))<2.60)keep.push(a,b,c)
+ // Recessed mortar joints, small bevels and consistent stone scale under the hand lamp.
+ const soot=new T.MeshStandardMaterial({color:0x261d17,roughness:1});
+ const mortar=heritage('calcare',0x584339,.98,.46);
+ const stone=heritage('calcare',0xc6b093,.97,.85,true);
+ const wornBrick=heritage('calcare',0xa26447,.98,.78,true);
+ let course329=0;
+ function dressed(mat,x,y,z,w,h,d,tint=1,bevel=.009){
+  const n=++course329;
+  const g=bevel?new T.BoxGeometry(w,h,d,4,4,4):metricBox(w,h,d,.84,x+.193*n,y+.343*n,z+.144*n).clone();
+  const p=g.attributes.position,col=new Float32Array(p.count*3).fill(tint);
+  g.setAttribute('color',new T.BufferAttribute(col,3));
+  if(bevel>0){
+   const uv=g.attributes.uv,norm=g.attributes.normal;
+   const pt=new T.Vector3(),axis=new T.Vector3(),corner=new T.Vector3();
+   // Roll the outer subdivision around the smaller box. The adjacent faces
+   // share identical boundary positions, so no light leaks through the joints.
+   const edge=(v,size)=>Math.abs(v)>.45*size?Math.sign(v)*bevel:0;
+   const core=(v,size)=>v===0?0:Math.sign(v)*(size*.5-bevel);
+   for(let i=0;i<p.count;i++){
+    pt.fromBufferAttribute(p,i);axis.fromBufferAttribute(norm,i);
+    corner.set(edge(pt.x,w),edge(pt.y,h),edge(pt.z,d)).normalize();
+    pt.set(core(pt.x,w),core(pt.y,h),core(pt.z,d)).addScaledVector(corner,bevel);
+    p.setXYZ(i,pt.x,pt.y,pt.z);norm.setXYZ(i,corner.x,corner.y,corner.z);
+    uv.setXY(i,((axis.x?pt.z:pt.x)+x+.193*n)/.84,((axis.y?pt.z:pt.y)+y+.343*n)/.84)
+   }
   }
-  if(keep.length!==(idx?.count??p.count)){o.geometry=g.clone();o.geometry.setIndex(keep)}
- });
+  return mesh(hearth,g,mat,x,y,z)
+ }
+ const slab=(x,y,z,w,h,d,m=mortar)=>mesh(hearth,metricBox(w,h,d,1.08,x,y,z),m,x,y,z);
+ dressed(stone,0,.063,.078,1.32,.126,.953,.64,.015);
+ slab(0,.68,-.304,.79,1.08,.104,soot);
+ for(const sign of [-1,1]){
+  slab(sign*.475,.676,-.012,.202,1.096,.654);
+  dressed(stone,sign*.475,.192,.002,.276,.126,.755,.74);
+  for(let j=0;j<3;j++)dressed(stone,sign*.475,.336+j*.154,0,.23,.147,.708,.77+.15*j);
+  dressed(stone,sign*.475,.765,.012,.271,.093,.756,.94);
+  dressed(stone,sign*.522,1.007,-.009,.134,.379,.716,.83)
+ }
+ // Soot-stained firebrick backing and staggered chimney breast.
+ for(let row=0;row<10;row++){
+  const n=row%2?4:3;
+  for(let j=0;j<n;j++)dressed(wornBrick,((j+.5)/n-.5)*.72,.181+row*.102,-.227,.72/n-.008,.095,.052,.26+.1*((j+row)%3),0)
+ }
+ // The voussoirs follow a true semicircle. The capstone projects beyond both haunches.
+ for(let i=0;i<13;i++){
+  const v=dressed(stone,0,.761,0,.11,.149,.714,.74+((7*i)%5)*.08,0),g=v.geometry,p=g.attributes.position;
+  const keystone=i===6;
+  for(let j=0;j<p.count;j++){
+   const a=Math.PI-(i+.5+Math.sign(p.getX(j))*.482)*Math.PI/13,r=p.getY(j)>0?(keystone?.478:.448):.348;
+   p.setXYZ(j,r*Math.cos(a),r*Math.sin(a)*.95,p.getZ(j)+(keystone?.063:.018))
+  }
+  g.computeVertexNormals()
+ }
+ // Dark masonry fills the joints behind the arch without covering the fire.
+ const backing=new T.Shape();
+ backing.moveTo(-.586,0);backing.lineTo(-.357,0);
+ for(let i=0;i<=26;i++){const a=Math.PI-i*Math.PI/26;backing.lineTo(.357*Math.cos(a),.34*Math.sin(a))}
+ backing.lineTo(.586,0);backing.lineTo(.586,.45);backing.lineTo(-.586,.45);backing.closePath();
+ const mortarArch=new T.ExtrudeGeometry(backing,{depth:.639,bevelEnabled:false});
+ mortarArch.setIndex(Array.from({length:mortarArch.attributes.position.count},(_,i)=>i));
+ mesh(hearth,mortarArch,mortar,0,.761,-.311);
+ dressed(stone,0,1.225,.015,1.236,.079,.779,.79);
+ dressed(stone,0,1.318,.032,1.332,.115,.85,1.01,.015);
+ dressed(stone,0,1.405,.033,1.375,.054,.884,.82);
+ slab(0,2.07,-.12,.808,1.27,.447);
+ for(let j=0;j<12;j++){
+  const width=j===0?1.066:j===1?.96:.862;
+  let left=-width/2;
+  for(const rate of j%2?[.16,.33,.33,.18]:[.33,.33,.34]){
+   const w=width*rate;
+   dressed(wornBrick,left+w/2,1.49+.107*j,-.111,w-.009,.099,j<2?.601-j*.061:.481,.53+((j*7+Math.round(left*70)+100)%6)*.079,0);
+   left+=w
+  }
+ }
+ const trim295=decor221.group('Hearth');
+ for(const part of [...trim295.children])if(part.name!=='Hearth_Iron')part.removeFromParent();
  hearth.add(trim295);
  batchBathAsset(hearth);
  // One shared field for all flame tongues. Coals remain visible through the grate.
@@ -1741,6 +1817,13 @@ hearthFire.add(fireVolume(T,hearthClock,decor221.lite));
  const glowMats=new Map();let glowObject=null;
  function glow(object){if(object===glowObject)return;for(const [mesh,entry] of glowMats){for(const mat of entry.clones)mat.dispose();mesh.material=entry.original;}glowMats.clear();glowObject=object;if(object)object.traverse(m=>{if(!m.isMesh||!m.material)return;const original=m.material,clones=[];const highlight=mat=>{if(!mat?.emissive)return mat;const copy=mat.clone();copy.color.lerp(new T.Color(0xe4c58a),.035);clones.push(copy);return copy;};const next=Array.isArray(original)?original.map(highlight):highlight(original);if(clones.length){glowMats.set(m,{original,clones});m.material=next;}});}
  function rawTarget(controller){if(wellPlaying)return {label:pourTime<0?'Il secchio è in movimento…':'Riempio l’innaffiatoio…'};if(seated)return {label:'Alzati — E / tocca',action:()=>{seated=false}};const {x,y,z}=rig.position;const aim=(objects,range)=>aimed(objects,range,controller);const near=(a,b,c,r=1.65)=>Math.hypot(x-a,z-b)<r&&Math.abs(y-c)<1.6;
+ if(!below&&deskLetter&&near(hx-1.8,hz-3.68,0,1.98)){
+  const read=()=>({object:deskLetter,label:'Leggi le lettere di Emily e Arthur · E',deskLetters:true,action:()=>{}});
+  if(aim([deskLetter],2.65))return read();
+  // Allow the spread, and not only the two small prints, to receive the selection.
+  const t=(deskLetter.position.y-ray.ray.origin.y)/ray.ray.direction.y;
+  if(t>0&&t<2.6&&Math.abs(ray.ray.origin.x+ray.ray.direction.x*t-deskLetter.position.x)<.245&&Math.abs(ray.ray.origin.z+ray.ray.direction.z*t-deskLetter.position.z)<.17)return read();
+ }
  if(!below){
   const benchHit=shed.drawerTarget(rig.position,aim,dirty,onCue);
   if(benchHit)return benchHit;
@@ -1792,6 +1875,7 @@ hearthFire.add(fireVolume(T,hearthClock,decor221.lite));
    const height=origin.y+t*direction.y;
    if(t>=0&&t<=2.6&&(!hit||t<hit.distance)&&height>=0&&height<=entranceHeight&&Math.abs(origin.x+t*direction.x-hx)<=entranceWidth/2)a=front;
   }
+  if(a===deskDrawer&&a&&!a.open)return {object:a.g,label:'Apri lo scrittoio · Lettere di Emily e Arthur',deskLetters:true,action:()=>{a.open=true;dirty()}};
   if(a&&!a.cellar)return {object:a.g,label:(a.open?"Chiudi ":"Apri ")+a.label+" — E",action:()=>{a.open=!a.open;}};
  }
  if(near(cx,cz-1.4,0,1.6)&&!state.coachOpen)return {object:coachDoor,label:'Apri lo sportello della carrozza — E',action:()=>{state.coachOpen=true;dirty();}};
@@ -1882,9 +1966,12 @@ hearthFire.add(fireVolume(T,hearthClock,decor221.lite));
   if(t>=3.55){ignitionElapsed=-1;if(mode==='cel')carriedLantern.traverse(o=>o.layers.set(0));dirty();}
  }
  let lanternVRHand=null;let lanternStowed=false;function setLanternStowed(value){lanternStowed=!!value;dirty();}const lanternHead=new T.Vector3(),lanternDesired=new T.Vector3(),lanternSafe=new T.Vector3(),lanternProbe=new T.Vector3(),lanternQ=new T.Quaternion(),rigQ=new T.Quaternion();
- const lampDoors=[...movingTargets,drawer,lensDrawer,coachDoor,hatch];
+ // Some doors finish loading after the first frame.
+ const lampDoors=[drawer,lensDrawer,coachDoor,hatch];
+ let handReach=1,handStamp=-1;
+ const handForward=new T.Vector3();
  const lanternRay=new T.Raycaster();
- function placeCarriedLantern(){const view=getViewCamera();if(!view)return;
+ function placeCarriedLantern(time){const view=getViewCamera();if(!view)return;
  if(lanternVRHand){lanternVRHand.getWorldPosition(lanternHead);lanternVRHand.getWorldQuaternion(lanternQ);lanternDesired.set(-.04,-.13,-.23).applyQuaternion(lanternQ).add(lanternHead);carriedLantern.scale.setScalar(.68);carriedLantern.position.copy(rig.worldToLocal(lanternDesired));rig.getWorldQuaternion(rigQ);const heading=new T.Vector3(0,0,-1).applyQuaternion(lanternQ);lanternQ.setFromAxisAngle(new T.Vector3(0,1,0),Math.atan2(-heading.x,-heading.z));carriedLantern.quaternion.copy(rigQ.invert().multiply(lanternQ));return;}view.getWorldPosition(lanternHead);view.getWorldQuaternion(lanternQ);
  const handZ=mode==='cel'?.64-.17*T.MathUtils.smoothstep(view.aspect,.54,1.15):.43;
  const handX=mode==='cel'?Math.min(.27,.51*handZ*view.aspect*Math.tan(view.fov*Math.PI/360)):.27;
@@ -1900,23 +1987,44 @@ hearthFire.add(fireVolume(T,hearthClock,decor221.lite));
  }
  if(mode==='pc')lanternDesired.set(Math.min(.32,.43*view.aspect*Math.tan(view.fov*Math.PI/360)),-.297,-.543);
  else lanternDesired.set(handX,mode==='cel'?-.235:-.32,-handZ);
- lanternDesired.applyQuaternion(lanternQ).add(lanternHead);lanternDesired.y=T.MathUtils.clamp(lanternDesired.y,rig.position.y+.45,Math.max(rig.position.y+.65,lanternHead.y-.15));lanternSafe.copy(lanternHead);
+ lanternDesired.applyQuaternion(lanternQ).add(lanternHead);
+ // Keep the frame of the lamp just below the eye even when looking up.
+ lanternDesired.y=Math.min(lanternDesired.y,lanternHead.y-.15);
  const distance=lanternDesired.distanceTo(lanternHead);
  lanternRay.set(lanternHead,lanternProbe.subVectors(lanternDesired,lanternHead).normalize());lanternRay.far=distance+.17;
  let reach=distance;
- for(const group of lampDoors){
-  if(!group.parent.visible||group.position.distanceToSquared(lanternHead)>16)continue;
+ for(const group of lampDoors.concat(movingTargets)){
+  if(!group.parent?.visible||group.position.distanceToSquared(lanternHead)>16)continue;
   group.updateWorldMatrix(true,true);
   const hits=lanternRay.intersectObject(group,true);
-  if(hits.length)reach=Math.min(reach,Math.max(0,hits[0].distance-.18));
+  if(hits.length)reach=Math.min(reach,Math.max(0,hits[0].distance-.12));
  }
- for(let i=1;i<=12;i++){
-  lanternProbe.copy(lanternHead).lerp(lanternDesired,i/12);
+ // Sweep against real geometry. The player's walking radius is much larger
+ // than a hand, especially when looking down over the sink and drawers.
+ for(let i=1;i<=8;i++){
+  lanternProbe.copy(lanternHead).lerp(lanternDesired,i/8);
   const cell=lampCells.get(Math.floor(lanternProbe.x/cellSize)+","+Math.floor(lanternProbe.z/cellSize));
-  if(cell?.some(box=>box.containsPoint(lanternProbe))||distance*i/12>reach||worldBlocked(lanternProbe.x,lanternProbe.z,rig.position.z))break;
-  lanternSafe.copy(lanternProbe);
+  if(!cell)continue;
+  for(const bounds of cell){
+   if(bounds.containsPoint(lanternHead))continue;
+   const hit=lanternRay.ray.intersectBox(bounds,lanternSafe);
+   if(hit)reach=Math.min(reach,Math.max(.18,hit.distanceTo(lanternHead)-.068))
+  }
  }
- const clearance=lanternSafe.distanceTo(lanternHead);carriedLantern.scale.setScalar((mode==='cel'?.47:mode==='pc'?.575:.68)*T.MathUtils.smoothstep(clearance,.16,.43));carriedLantern.position.copy(rig.worldToLocal(lanternSafe));rig.getWorldQuaternion(rigQ);const heading=new T.Vector3(0,0,-1).applyQuaternion(lanternQ);lanternQ.setFromAxisAngle(new T.Vector3(0,1,0),Math.atan2(-heading.x,-heading.z));carriedLantern.quaternion.copy(rigQ.invert().multiply(lanternQ));}
+ const desired=T.MathUtils.clamp(reach/distance,.56,1);
+ const dt=(time-handStamp)*.001;
+ handStamp=time;
+ handReach=dt>.3||dt<0?desired:T.MathUtils.lerp(handReach,desired,1-Math.exp(-dt*(desired<handReach?19:8)));
+ const size=mode==='cel'?.47:mode==='pc'?.575:.68;
+ // Scale in proportion to depth. The apparent size stays stable at walls.
+ lanternSafe.copy(lanternHead).lerp(lanternDesired,handReach);
+ carriedLantern.scale.setScalar(size*handReach);
+ carriedLantern.position.copy(rig.worldToLocal(lanternSafe));
+ rig.getWorldQuaternion(rigQ);handForward.set(0,0,-1).applyQuaternion(lanternQ);
+ lanternQ.setFromAxisAngle(up329,Math.atan2(-handForward.x,-handForward.z));
+ carriedLantern.quaternion.copy(rigQ.invert().multiply(lanternQ));
+ }
+ const up329=new T.Vector3(0,1,0);
  let previousTime;let darkRefresh=-Infinity; function update(time){
   // The mill loft shares the house's elevation. Only stream the full model
   // near its cupboard, or for the pending gate animation after a restore.
@@ -1925,7 +2033,7 @@ hearthFire.add(fireVolume(T,hearthClock,decor221.lite));
    refineCutter();refineCutter=null
   }
   if(time-darkRefresh>1000){darkRefresh=time;upper.traverse(o=>{if(o.isMesh){for(const m of Array.isArray(o.material)?o.material:[o.material])darkenUpperMaterial(m);}});}updateRoomOcclusion(time);if(time-lastTreeLod>100){lastTreeLod=time;treeSlice=(treeSlice+1)%4;for(let j=treeSlice;j<treeLods.length;j+=4){const e=treeLods[j];lodCenter.copy(e.center);e.m.localToWorld(lodCenter);const d=lodCenter.distanceTo(rig.position);const geo=d>(mode==='vr'?15:19)?e.low:d<(mode==='vr'?12:16)?e.high:e.m.geometry;if(geo!==e.m.geometry){e.m.geometry=geo;e.m.computeBoundingSphere();}}}const elapsed=previousTime===undefined?1/60:Math.max(0,Math.min(.1,(time-previousTime)/1000));previousTime=time;if(wellPlaying){if(pourTime<0)wellMixer.update(elapsed);else updatePour(elapsed);}wellModel.visible=Math.hypot(rig.position.x-wellPos.x,rig.position.z-wellPos.z)<26;for(const a of moving){const goal=a.slide?a.z+(a.open?a.travel:0):(a.open?(a.openRotation??-1.5):(a.baseRotation??0));if(Math.abs((a.slide?a.g.position.z:a.g.rotation.y)-goal)<.0005)continue;const oldAngle=a.g.rotation.y,oldZ=a.g.position.z,wasTouching=panelBlocked(a,rig.position.x,rig.position.z);const blend=1-Math.exp(-(a.slide?4.8:3.2)*elapsed);if(a.slide){a.g.position.z=T.MathUtils.lerp(a.g.position.z,a.z+(a.open?a.travel:0),blend);}else a.g.rotation.y=T.MathUtils.lerp(a.g.rotation.y,a.open?(a.openRotation??-1.5):(a.baseRotation??0),blend);if(!a.slide&&!wasTouching&&panelBlocked(a,rig.position.x,rig.position.z)){a.g.rotation.y=oldAngle;a.g.position.z=oldZ;}}syncEntrance();if(rugOpen&&rugProgress<1)setRugProgress(Math.min(1,rugProgress+elapsed*2.4));hatch.rotation.x=T.MathUtils.lerp(hatch.rotation.x,hatchOpen?hatchOpenAngle:0,1-Math.exp(-2.6*elapsed));cellar.visible=below||hatchOpen;updateCellarLights(time);updateHearth(time);const bathDistance=Math.hypot(rig.position.x-(hx+4.78),rig.position.z-(hz-2.95));const bathActive=!below&&rig.position.y<1.6&&rig.position.x>hx+2.6&&rig.position.x<hx+7&&Math.abs(rig.position.z-hz)<4.0;bathLight.userData.lightBudgetPriority=bathActive;bathFill.userData.lightBudgetPriority=bathActive;chandelierFlame.scale.y=1+.12*Math.sin(time*.011)+.07*Math.sin(time*.023);bathLight.intensity=bathActive?2.8+.28*Math.sin(time*.011)+.14*Math.sin(time*.023):0;bathFill.intensity=bathActive&&state.bathCandlesLit?3.5+.25*Math.sin(time*.009):0;for(const c of bathCandles){c.g.visible=state.bathCandlesLit;if(!c.g.visible)continue;c.f.scale.y=1+.09*Math.sin(time*.013+c.g.position.x);for(let i=0;i<c.smoke.length;i++){const p=c.smoke[i],t=(time*.00045+i/c.smoke.length)%1;p.position.set(Math.sin(t*5+i)*.035*t,.08+t*.32,Math.cos(t*4+i)*.025*t);p.scale.setScalar(.025+.085*t);p.material.opacity=.24*Math.sin(Math.PI*t);}}const {x,y,z}=rig.position;const showSurface=!below||(x>=ramp.left-.5&&x<=ramp.right+.5&&z>=ramp.foot-4&&z<=ramp.lip+.5);approach.visible=showSurface;shed.update(rig.position,state.pala,showSurface,elapsed);detailVisibility(time);outside.visible=showSurface&&x>12;const enclosed=x>41.92&&x<47.57&&z>-4.05&&z<.84;
- house.visible=showSurface&&x>22&&!enclosed;upper.visible=showSurface&&x>22&&!enclosed;const nearHouse=Math.hypot(x-hx,z-hz)<12; const fade=1-Math.exp(-5*elapsed),lower=1-T.MathUtils.smoothstep(y,.65,2.85),boost=mode==='pc'?1:mode==='vr'?.6:0;kitchenLight.intensity=T.MathUtils.lerp(kitchenLight.intensity,nearHouse&&!below? (4.65+.8*boost)*lower:0,fade);kitchenFlame.scale.y=1+.09*Math.sin(time*.011);landingLight.userData.lightBudgetPriority=!below&&inside(x,z)&&y>.55;landingLight.intensity=0;stairLantern.value=T.MathUtils.lerp(stairLantern.value,state.lit&&!lanternStowed?1:0,1-Math.exp(-elapsed*9));entryLight.intensity=T.MathUtils.lerp(entryLight.intensity,nearHouse&&!below?(11.9+1.8*boost)*(1-.98*T.MathUtils.smoothstep(y,.65,2.85)):0,fade);porchLight.intensity=T.MathUtils.lerp(porchLight.intensity,nearHouse?12+2*boost:0,fade);drawer.position.z=T.MathUtils.lerp(drawer.position.z,hz-2.68+(state.drawer?.397:0),1-Math.exp(-4.8*elapsed));state.lensDrawer=lensCabinet.open;coachDoor.rotation.y=T.MathUtils.lerp(coachDoor.rotation.y,state.coachOpen?1.5:0,1-Math.exp(-3.2*elapsed));carriedLantern.visible=state.lanterna&&!lanternStowed&&!wellPlaying;if(carriedLantern.visible)placeCarriedLantern();lanternWorld.set(0,.085,0);carriedLantern.localToWorld(lanternWorld);light.position.copy(lanternWorld).lerp(lanternHead,.51);for(const f of flames){f.flame.visible=f.core.visible=state.lit&&f.g===carriedLantern;f.flame.scale.y=1*(1+.12*Math.sin(time*.015));}light.intensity=state.lit&&!lanternStowed?(lanternLightProfile.intensity+wick(time)*lanternLightProfile.flicker)*(inside(rig.position.x,rig.position.z)&&rig.position.y>-.25&&rig.position.y<2.35?.55:1)*(below?.074+.926*T.MathUtils.smoothstep(Math.hypot(x-42.73,z+5.51),1.4,3.62):1):0;lanternGlass.emissiveIntensity=state.lit&&!lanternStowed?1.15+.09*wick(time):0;animateIgnition(elapsed,time);for(const [id,it] of Object.entries(items))it.g.visible=!state[id]&&x>20&&(id!=='tenaglie'||(y>2.2&&moving.some(a=>a.label==='armadio'&&a.x<hx&&Math.abs(a.g.rotation.y)>.02)))&&(id!=='lente'||state.lensDrawer)&&(id!=='fiammiferi'||state.drawer||drawer.position.z>hz-2.73);}
+ house.visible=showSurface&&x>22&&!enclosed;upper.visible=showSurface&&x>22&&!enclosed;const nearHouse=Math.hypot(x-hx,z-hz)<12; const fade=1-Math.exp(-5*elapsed),lower=1-T.MathUtils.smoothstep(y,.65,2.85),boost=mode==='pc'?1:mode==='vr'?.6:0;kitchenLight.intensity=T.MathUtils.lerp(kitchenLight.intensity,nearHouse&&!below? (4.65+.8*boost)*lower:0,fade);kitchenFlame.scale.y=1+.09*Math.sin(time*.011);landingLight.userData.lightBudgetPriority=!below&&inside(x,z)&&y>.55;landingLight.intensity=0;stairLantern.value=T.MathUtils.lerp(stairLantern.value,state.lit&&!lanternStowed?1:0,1-Math.exp(-elapsed*9));entryLight.intensity=T.MathUtils.lerp(entryLight.intensity,nearHouse&&!below?(11.9+1.8*boost)*(1-.98*T.MathUtils.smoothstep(y,.65,2.85)):0,fade);porchLight.intensity=T.MathUtils.lerp(porchLight.intensity,nearHouse?12+2*boost:0,fade);drawer.position.z=T.MathUtils.lerp(drawer.position.z,hz-2.68+(state.drawer?.397:0),1-Math.exp(-4.8*elapsed));state.lensDrawer=lensCabinet.open;coachDoor.rotation.y=T.MathUtils.lerp(coachDoor.rotation.y,state.coachOpen?1.5:0,1-Math.exp(-3.2*elapsed));carriedLantern.visible=state.lanterna&&!lanternStowed&&!wellPlaying;if(carriedLantern.visible)placeCarriedLantern(time);lanternWorld.set(0,.085,0);carriedLantern.localToWorld(lanternWorld);light.position.copy(lanternWorld).lerp(lanternHead,.51);for(const f of flames){f.flame.visible=f.core.visible=state.lit&&f.g===carriedLantern;f.flame.scale.y=1*(1+.043*Math.sin(time*.009));}light.intensity=state.lit&&!lanternStowed?(lanternLightProfile.intensity+wick(time)*lanternLightProfile.flicker)*(inside(rig.position.x,rig.position.z)&&rig.position.y>-.25&&rig.position.y<2.35?.55:1)*(below?.074+.926*T.MathUtils.smoothstep(Math.hypot(x-42.73,z+5.51),1.4,3.62):1):0;lanternGlass.emissiveIntensity=state.lit&&!lanternStowed?1.1+.032*wick(time):0;animateIgnition(elapsed,time);for(const [id,it] of Object.entries(items))it.g.visible=!state[id]&&x>20&&(id!=='tenaglie'||(y>2.2&&moving.some(a=>a.label==='armadio'&&a.x<hx&&Math.abs(a.g.rotation.y)>.02)))&&(id!=='lente'||state.lensDrawer)&&(id!=='fiammiferi'||state.drawer||drawer.position.z>hz-2.73);}
  metricCache.clear();
  function snapshot(){
   return {...state,shedDrawers:shed.snapshot(),lanternStowed,rugOpen,hatchOpen,below,doors:moving.map(door=>door.open)};

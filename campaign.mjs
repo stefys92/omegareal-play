@@ -1,5 +1,5 @@
 import {dialogue} from './voci328.mjs';
-import {makeEdward} from './edward.mjs?v=1';
+import {makeEdward} from './edward.mjs?v=329';
 import {grain as clothFinish} from './craft.mjs?v=323';
 import {church as towerBase} from './tower.mjs?v=323';
 const [towerX,,towerZ]=towerBase;
@@ -10,12 +10,12 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {advance,gifts,objective} from './vows.mjs?v=323';
 import {inspection} from './focus.mjs';
 import {buildWorld} from './relics.mjs?v=323';
-import {cinema} from './ceremony.mjs?v=328';
+import {cinema} from './ceremony.mjs?v=329';
 
 export const sites=[
  [42.73,-2.62,-5.51,2.52,'Edward · Scacchiera'],
  [26.65,1.14,10.8,2.32,'Registro delle paghe'],
- [34,1.43,25.64,2.3,'Cuscino della carrozza'],
+ [34.76,1.37,26.10,1.85,'Solleva il cuscino di Seraphina'],
  [11,1.26,-25.15,2.4,'Le sei candele'],
  [44.35,1.052,-3.84,2.09,'Forno · i quattro piatti'],
  [78,1.4,0,1.97,'Gli occhi dello specchio'],
@@ -60,21 +60,6 @@ export function campaign(ctx){
    if(i===4)state().bread=2;fx('click');elapsed=0;reward=i;save();notify(i===6?'Il tempo si ferma…':'Hai trovato '+gifts[i])}
  };
  const puzzle=inspection(ctx,solved);
- // Animate the world mount only. Inspection reparents the puzzle itself.
- let slide=0,approached=false;
- function cushionFrame(p,s,dt){
-  const mount=world.points[2],distance=Math.hypot(p.x-34,p.z-25.64);
-  approached=caretaker.state.coachOpen&&p.y>=0&&p.y<2&&distance<(approached?2.55:2.3);
-  const completed=(s.solved&4)!==0;
-  if(completed&&reward!==2)slide=0;
-  else if(completed)slide=1-T.MathUtils.smoothstep(elapsed,.64,1.56);
-  else slide=T.MathUtils.clamp(slide+(approached?1:-1)*dt/.85,0,1);
-  const f=T.MathUtils.smootherstep(slide,0,1);
-  mount.visible=mount.visible&&slide>0&&!(s.taken&4);
-  // Extend from the bench with the feet planted on the deck.
-  mount.position.z=25.64+.51*(1-f);
-  mount.scale.set(.84,.84,.84*(.05+.95*f));
- }
  const goal=document.createElement('div');
  goal.id='mission317';goal.style.cssText='position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:16;pointer-events:none;max-width:76vw;width:max-content;text-align:center;padding:5px 15px;background:linear-gradient(90deg,transparent,#100f18d9 12%,#100f18d9 88%,transparent);color:#ffe0a2;text-shadow:0 1px 3px black;font:clamp(12px,1.5vw,16px) Georgia;letter-spacing:.03em';
  document.body.append(goal);
@@ -189,7 +174,9 @@ export function campaign(ctx){
    if(!(s.asked&b)||s.taken&b||Math.abs(y+1.1-h)>1.65||!near(u,v,r))continue;
    if(i===5&&!room||i===6&&!climbing)continue;
    if(i===3){if(z< -27.13||Math.abs(x-11)>2.01||!ctx.slid()||!near(11,-26.05,2.38))continue;title='Esamina i frammenti nel sarcofago'}
-   if(i===2&&!(s.solved&4)&&slide<.96)continue;
+   // The cushion is on the left end of the bench. Leave the opposite side free for the lantern.
+   if(i===2&&(y<.9||y>1.3||caretaker.seated()||Math.abs(x-34)>.73||z<24.57||z>25.72))continue;
+   if(i===2&&!(s.solved&4)&&score(u,h+.11,v,controller)<.78)continue;
    if(i===2&&!caretaker.state.coachOpen||i===0&&!caretaker.underground()||i===3&&z> -22.74)continue;
    if(i===0&&(x<41.23||s.solved&1))continue;
    if(i===4&&(!mill.inside(x,z)||z< -3.58))continue;
@@ -204,7 +191,8 @@ export function campaign(ctx){
    }};
    return {label:title+' · E',action:()=>{
     const play=()=>puzzle.open(i,world.devices[i]);
-    if(i===0)challenge();else play()
+    if(i===0)challenge();
+    else if(i!==2||((state().asked&4)&&!(state().solved&4)&&caretaker.state.coachOpen))play()
    }}
   }
   return null
@@ -228,7 +216,7 @@ export function campaign(ctx){
   reject(){cin.start('bread',4)},
   snapshotPosition(pos){return climbing?towerExit():room?[44.35,3,18.3]:pos.toArray()},
   tellLegend(){if(!state().legend&&!cin.active)cin.start('bride')},
-  restore(){voices.stop();heard=0;slide=0;approached=false;emilySeen=false;climbing=false;world.inside.room.visible=false;reward=-1;room=false;world.room.visible=false;cin.reset();puzzle.close();world.devices.forEach(d=>{d.reset?.();d.progress=-1});last='';arrived=0;world.edward.reset(!!(state().solved&1))},
+  restore(){voices.stop();heard=0;emilySeen=false;climbing=false;world.inside.room.visible=false;reward=-1;room=false;world.room.visible=false;cin.reset();puzzle.close();world.devices.forEach(d=>{d.reset?.();d.progress=-1});last='';arrived=0;world.edward.reset(!!(state().solved&1))},
   render(){return puzzle.render()||cin.render()},
   frame(t,dt){
    const s=state(),p=rig.position,active=ctx.active();
@@ -251,7 +239,7 @@ export function campaign(ctx){
      ctx.playEmily()
     }
    }
-   world.update(t,s,cin);cushionFrame(p,s,dt);puzzle.tick(t);cin.tick(t);world.edward.frame(t,dt,!!(s.solved&1),cin.kind);
+   world.update(t,s,cin);puzzle.tick(t);cin.tick(t);world.edward.frame(t,dt,!!(s.solved&1),cin.kind);
    caretaker.bread.visible=!s.bread&&p.y>=0&&p.distanceToSquared(world.points[4].position)<1300;
    world.inside.tick(dt,!!(s.solved&64));
    if(climbing){world.lamp.position.set(p.x,p.y+2.32,p.z);world.lamp.color.setHex(0xffcc88);world.lamp.intensity=3.6;world.lamp.distance=6}
@@ -266,7 +254,11 @@ export function campaign(ctx){
     if(!root.visible)continue;
     root.rotation.set(0,0,0);root.scale.setScalar([.615,.41,.53,.98,.44,.67,.91][i]);
     if(i===1){root.position.set(26.56,1.133,10.8);root.visible=f>.47;root.rotation.y=-Math.PI/2}
-    else if(i===2){root.position.set(34,1.536+.115*f,25.64);root.rotation.x=1.22;root.visible=f>.22}
+    else if(i===2){
+     const [x,y,z]=sites[i];
+     root.position.set(x,y+.045+.098*f,z-.04);
+     root.rotation.x=1.22;root.visible=f>.46&&caretaker.state.coachOpen
+    }
     else if(i===3){root.position.set(11.18,.898,-25.99);root.rotation.set(.16,-.28,0);root.scale.setScalar(1.33)}
     else if(i===4){root.position.set(44.35,1.214,-3.772);root.visible=f>.28}
     else if(i===5){root.position.set(78,1.57,0);root.rotation.y=t*.00078}
