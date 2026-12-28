@@ -51,8 +51,8 @@ export function infirmary(parent){
  const lining=grain('lino_trama_v8',0x6a8079,.95);
  const trim=grain('noce-220',0xbba681,.84);
 
- for(let d of [-1,1]){
-  const rack=obj(set,-1.14,.045,d>0?2.28:.47);rack.rotation.y=Math.PI/2;
+ {
+  const rack=obj(set,-1.14,.045,.47);rack.rotation.y=Math.PI/2;
   box(rack,oak,0,.88,0,1.29,1.72,.092);
   box(rack,trim,0,1.759,.092,1.349,.055,.352);
   for(const y of [.178,.907,1.228,1.544,1.787]){
@@ -65,14 +65,14 @@ export function infirmary(parent){
    box(rack,oak,x,.502,.207,.536,.691,.1);box(rack,trim,x,.502,.259,.414,.52,.021);box(rack,oak,x,.502,.272,.361,.474,.021);oval(rack,patina,x+.16,.5,.299,.028);ring(rack,gold,x+.16,.475,.314,.028,.004,16)
   }
   for(let j=0;j<12;j++){
-   if((j+3*d+9)%5===0)continue;
-   const h=.11+.081*Math.sin(j*3.71+d)**2,x=(j%6-2.5)*.167+.023*Math.sin(7*j+d),y=j<6?.928:1.26;
+   if((j+6)%5===0)continue;
+   const h=.11+.081*Math.sin(j*3.71-1)**2,x=(j%6-2.5)*.167+.023*Math.sin(7*j-1),y=j<6?.928:1.26;
    lathe(rack,j%3===0?enamel:glass,x,y,.137,[[0,0],[.046,0],[.049,.01],[.049,h*.78],[.047,h*.87],[.021,h],[.021,h+.027],[.026,h+.03],[.026,h+.037],[0,h+.037]],12);
-   const k=(j*5+(j<6?0:3)+(d>0?2:0))%6;
+   const k=(j*5+(j<6?0:3))%6;
    const page=new T.CylinderGeometry(.0505,.0505,.062,10,1,true,-.94,1.88);
    const v=page.attributes.uv;
    for(let a=0;a<v.count;a++)v.setXY(a,(k%3+.025+.95*v.getX(a))/3,(1-Math.floor(k/3)+.025+.95*v.getY(a))/2);
-   mesh(rack,page,label,x,y+h*.51,.137).rotation.y=Math.sin(j*31+d)*.47;
+   mesh(rack,page,label,x,y+h*.51,.137).rotation.y=Math.sin(j*31-1)*.47;
    ring(rack,patina,x,y+h+.031,.137,.026,.004,12).rotation.x=pi/2;
    cyl(rack,oak,x,y+h+.046,.137,.019,.022,.017,10)
   }
@@ -99,5 +99,5 @@ export function infirmary(parent){
   rod(cot,iron,[s*1.031,1,-.31],[s*1.031,1,.31],.019)
  }
  bake(set);
- candles(parent,[{x:5.02,y:1.8315,z:-14.33,h:.22},{x:5.02,y:1.8315,z:-12.72,h:.31}])
+ candles(parent,[{x:5.02,y:1.8315,z:-14.33,h:.22}])
 }
