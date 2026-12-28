@@ -1380,7 +1380,7 @@ const portal296=new T.Group();portal296.position.set(40,0,-12);scene.add(portal2
 const boards297=pithead(portal296);
 import {votives as candleOrder} from './rules319.mjs?v=323';
 import {gifts,souls,record,journal,advance,count,hints} from './vows.mjs?v=323';
-import {campaign} from './campaign.mjs?v=323';
+import {campaign} from './campaign.mjs?v=323.1';
 let case297=record(),until297=0;
 const bag297=journal(()=>case297,()=>['Diario della Miniera XVII',...(hasCryptKey?['Chiave della cripta']:[])]);
 const archive297=document.createElement('button');archive297.textContent='Lettere e indizi';archive297.style.cssText='position:absolute;top:-44px;left:2px;transform:none;width:auto;height:40px;padding:8px;background:#23160c;color:#ffe5ba;border:1px solid #aa8750';inventoryPanel.append(archive297);archive297.onclick=()=>bag297.show();
@@ -1390,6 +1390,9 @@ function paper297(){
  if(!renderer.xr.isPresenting)bag297.show()
 }
 let spirit=null;
+function playEmily(){
+ playSpirit({emily:true,stage:2,x:tx,z:tz+.68},'emily',1,'');
+}
 const ghostStyle=document.createElement('style');
 ghostStyle.textContent='body.spirit308 :is(#quest-hint,#touchpad,#inventory-button,#hud){visibility:hidden!important}';
 document.head.append(ghostStyle);
@@ -1430,6 +1433,18 @@ function resetSpiritInput(){
 function lockSpirit(){
  const s=spirit, g=s.g, v=s.video;
  resetSpiritInput();
+ if(g.emily){
+   rig.position.set(2.31,-2.69,g.z);
+   yaw=Math.PI/2;pitch=-.11;
+   rig.rotation.y=s.xr?s.heading+yaw:0;
+   if(!s.xr){camera.position.set(0,1.65,0);camera.rotation.set(pitch,yaw,0,'YXZ')}
+   apparition.position.set(g.x,-1.28,g.z);
+   apparition.rotation.y=yaw;
+   apparition.scale.setScalar(1.86*(s.xr?1:Math.min(1,camera.aspect*1.35)));
+   apparition.visible=v.readyState>=2;
+   apparition.material.uniforms.fade.value=Math.min(1,v.currentTime*6,Math.max(0,(13-v.currentTime)*3));
+   return;
+ }
  const shift=s.xr?0:([.46,-.24,.32,-.34,-.53,.39,-.28][g.storyPortraitId-21]||0);
  rig.position.set(g.x+shift,0,g.z+2.25);
  rig.rotation.y=s.xr?s.heading:0;
@@ -1446,13 +1461,25 @@ function lockSpirit(){
 }
 function endSpirit(done,msg){
  const s=spirit;if(!s)return;
- spirit=null;document.body.classList.remove('spirit308');
+ spirit=null;document.body.classList.remove('spirit308');if(s.g.emily)document.body.classList.remove('v321-film');
  clearTimeout(s.timer);s.video.pause();s.video.removeAttribute('src');s.video.load();
  s.texture.dispose();apparition.visible=false;apparition.material.uniforms.film.value=null;
  rig.position.copy(s.pos);rig.rotation.y=s.xr===renderer.xr.isPresenting?s.rot:0;
  yaw=s.yaw;pitch=s.pitch;
  if(!renderer.xr.isPresenting)camera.rotation.set(pitch,yaw,0,'YXZ');
  resetSpiritInput();voice297.hidden=true;until297=0;
+ if(s.g.emily){
+   if(done){
+     if(!case297.legend){
+       case297.legend=true;save297();invDirty=true;
+       say297('Torna dall’infermiera con i tre minerali.');
+     }
+   }else if(msg&&!case297.legend){
+     // A failed download must never leave the player without the legend.
+     story.tellLegend();
+   }else if(msg)say297('Filmato di Emily non disponibile. Esci dalla cripta e rientra per riprovare.');
+   return;
+ }
  if(done){
   const i=s.g.storyPortraitId-21;
   if(s.part===1){advance(case297,i,'asked');save297();say297('«'+hints[i]+'»');}
@@ -1463,7 +1490,7 @@ function resumeSpirit(){
  const s=spirit;if(!s||!s.video.paused)return;
  s.video.play().then(()=>{if(spirit===s)voice297.hidden=true}).catch(e=>{
    if(spirit!==s)return;
-   if(e.name==='NotAllowedError')say297('Tocca o premi E per ascoltare');
+   if(e.name==='NotAllowedError'){clearTimeout(s.timer);say297('Tocca o premi E per ascoltare')}
    else endSpirit(false,'Filmato non disponibile. Riprova dalla lapide.');
  });
 }
@@ -1472,14 +1499,14 @@ function playSpirit(g,i,part,note){
  const video=document.createElement('video');
  video.playsInline=true;video.preload='auto';
  video.volume=voiceLevel(villaMenu.settings);
- video.src=new URL('assets/anime/'+i+'-'+part+'.mp4',location.href).href;
+ video.src=new URL(g.emily?'assets/anime/emily.mp4':'assets/anime/'+i+'-'+part+'.mp4',location.href).href;
  const texture=new T.VideoTexture(video);
  const s=spirit={video,texture,g,note,part,pos:rig.position.clone(),rot:rig.rotation.y,xr:renderer.xr.isPresenting,heading:Math.atan2(vrHeading.x,-vrHeading.z),yaw,pitch};
- apparition.material.uniforms.film.value=texture;
+ apparition.material.uniforms.film.value=texture;if(g.emily){cryptGhost.visible=false;document.body.classList.add('v321-film')}
  document.body.classList.add('spirit308');voice297.hidden=true;until297=0;
  const fail=()=>{if(spirit===s)endSpirit(false,'Riproduzione interrotta. Riprova dalla lapide.')};
  function watchdog(){clearTimeout(s.timer);s.timer=setTimeout(fail,18000)}
- video.ontimeupdate=()=>{if(spirit===s)watchdog()};video.onerror=fail;
+ video.onplaying=()=>{if(spirit===s)watchdog()};video.ontimeupdate=()=>{if(spirit===s&&!video.paused)watchdog()};video.onerror=fail;
  video.onended=()=>{if(spirit===s)endSpirit(true)};
  watchdog();lockSpirit();resumeSpirit();
 }
@@ -1490,7 +1517,7 @@ for(const type of ['keydown','pointerdown','pointermove','mousedown','mousemove'
     return
    }
    if(type==='pointerdown'||type==='click'||e.code==='KeyE')resumeSpirit();
-   if(e.code==='Escape'){endSpirit(false);e.stopImmediatePropagation();return}
+   if(!spirit.g.emily&&e.code==='Escape'){endSpirit(false);e.stopImmediatePropagation();return}
    e.stopImmediatePropagation();
    if(e.cancelable)e.preventDefault();
  },{capture:true,passive:false});
@@ -1566,7 +1593,7 @@ function grave297(){
 const entry296={object:portal296,label:'Entra in Miniera XVII · E / tocca',action:()=>villaMenu.enterMine296()};
 
 const mill=createMill({T,lanternAsset,scene,rig,mode,getCamera:()=>renderer.xr.isPresenting?renderer.xr.getCamera():camera,getAim:()=>millAim,hasShovel:()=>caretaker.state.pala,onCue:actionSound});
-const story=campaign({T,portraitMap,burst,bellNote,breathWhisper,scene,rig,camera,renderer,mode,graves:sevenSinGraves,tokens:tokens297,portal:portal296,seal:seal297,caretaker,mill,head:graveVR.head,
+const story=campaign({T,playEmily,portraitMap,burst,bellNote,breathWhisper,scene,rig,camera,renderer,mode,graves:sevenSinGraves,tokens:tokens297,portal:portal296,seal:seal297,caretaker,mill,head:graveVR.head,
  candles:n=>{secondCandles.forEach((c,j)=>{if(!c.lit)c.age=0;c.lit=c.f.visible=candleOrder.indexOf(j)<n});lidOpened=n===6;if(!lidOpened)lidAge=0},ceri:secondCandles,slid:()=>lidAge>=2,
  state:()=>case297,save:save297,notify:say297,reset:resetSpiritInput,fx:actionSound,muted:()=>muted,voiceLevel:()=>voiceLevel(villaMenu.settings),
  paused:()=>villaMenu.open,active:()=>!villaMenu.open&&!spirit&&!invOpen&&!graveWork&&!mobileAction,
@@ -1613,7 +1640,7 @@ function animateDrips(time){const under=rig.position.y<-.3&&rig.position.z<-28.5
 const {cryptGhost,animateGhosts}=brideGuide(T,{
   scene,rig,view:()=>renderer.xr.isPresenting?renderer.xr.getCamera():camera,
   flash:()=>flashAt,lite:decor221.lite,translate:villaTr,
-  opacity:()=>story.brideOpacity,rise:()=>story.brideRise,mouth:()=>story.brideMouth,speaking:()=>story.brideSpeaking,coffin:{x:tx,y:coffinRimY,z:tz},graves:solidGraves,paused:()=>caretaker.underground()||(story.busy&&!story.brideSpeaking)||invOpen||!!graveWork||!!spirit
+  opacity:()=>story.brideSpeaking?story.brideOpacity:0,rise:()=>story.brideRise,mouth:()=>story.brideMouth,speaking:()=>story.brideSpeaking,coffin:{x:tx,y:coffinRimY,z:tz},graves:solidGraves,paused:()=>caretaker.underground()||(story.busy&&!story.brideSpeaking)||invOpen||!!graveWork||!!spirit
 });
 // Luna nascosta dalle nuvole.
 window.level294.stage(65);await experience.stage(65,'Scena, luci e ambiente');
@@ -1789,6 +1816,7 @@ window.level294.stage(90);await experience.finish(scene,camera,async()=>{
 });backpack3D.warm(false);
 if(location.hostname==='appassets.androidplatform.net')console.info('OmegaReal menu ready');
 function blocked(x,z,oldZ){
+ if(spirit?.g.emily)return true;
  const custom=story?.block(x,z);if(custom!=null)return custom;
  if(rig.position.y>=0&&z> -15.7&&z< -11.35&&Math.abs(x-40)<5.15)return true;
  if(caretaker.underground())return caretaker.blocked(x,z,oldZ);if(mill.blocked(x,z,rig.position.y))return true;if(x>54.87||z>41.8||z< -33.83||caretaker.blocked(x,z,oldZ))return true;if(rig.position.y>=-.3){for(const tree of forestTrunks)if(Math.hypot(x-tree.x,z-tree.z)<tree.r)return true;for(const tree of entranceTrees)if(Math.hypot(x-tree.x,z-tree.z)<.56)return true;for(const g of solidGraves)if(Math.abs(x-g.x)<g.w+.20&&Math.abs(z-g.z)<g.d+.20)return true;for(const side of [-1,1]){for(const pz of [21,8,-8,-19])if(Math.hypot(x-side*2.4,z-pz)<.33)return true;if(Math.abs(x-side*2.7)<.72&&Math.abs(z-30)<.72)return true;if(Math.hypot(x-(secondX+side*1.40),z-(secondZ-1.80))<.41||Math.hypot(x-(secondX+side*1.95),z-(secondZ-1.95))<.34)return true;}}if(rig.position.y>=0&&Math.abs(z+21.85)<.73&&Math.abs(x)>.61&&Math.abs(x)<1.29)return true;
@@ -1817,7 +1845,7 @@ const sceneProfiler=createSceneProfiler(T,renderer,scene);let profileQuest=0,pro
  bride:(time,dt)=>{
  const near=Math.hypot(rig.position.x-.15,rig.position.z+32.05);
  if(near<20&&loadCrypt291){loadCrypt291();loadCrypt291=null}
- if(near<22)updateBrideAwakening?.(dt)
+ if(near<22&&!spirit?.g.emily)updateBrideAwakening?.(dt)
 },
  brook:time=>{updateBrook(time,rig.position,mill.waterMotion);torchieres.visible=rig.position.y<.55&&Math.abs(rig.position.x-1.25)<7&&rig.position.z< -20;},wind:animateWindLeaves, drips:animateDrips, ghosts:animateGhosts,
  graveLights:updateGraveLights, postLights:updatePostLights,

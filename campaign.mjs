@@ -8,7 +8,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {advance,gifts,objective} from './vows.mjs?v=323';
 import {inspection} from './focus.mjs';
 import {buildWorld} from './relics.mjs?v=323';
-import {cinema} from './ceremony.mjs?v=323';
+import {cinema} from './ceremony.mjs?v=323.1';
 
 export const sites=[
  [42.73,-2.62,-5.51,2.52,'Il prigioniero · Scacchiera'],
@@ -22,7 +22,7 @@ export const sites=[
 export function campaign(ctx){
  const {T,scene,rig,state,save,notify,caretaker,mill,renderer,fx,tokens}=ctx;
  const world=buildWorld(ctx,sites),cin=cinema(ctx,world);
- let climbing=false,elapsed=0,reward=-1;
+ let climbing=false,elapsed=0,reward=-1,emilySeen=false;
  let room=false,arrived=0,last='',lastNotice=0;
  const solved=i=>{
   if(advance(state(),i,'solved')){
@@ -179,15 +179,21 @@ export function campaign(ctx){
   offer(i,then){cin.start('offer',i,then)},
   reject(){cin.start('bread',4)},
   snapshotPosition(pos){return climbing?towerExit():room?[44.35,3,18.3]:pos.toArray()},
-  restore(){climbing=false;world.inside.room.visible=false;reward=-1;room=false;world.room.visible=false;cin.reset();puzzle.close();world.devices.forEach(d=>{d.reset?.();d.progress=-1});last='';arrived=0},
+  tellLegend(){if(!state().legend&&!cin.active)cin.start('bride')},
+  restore(){emilySeen=false;climbing=false;world.inside.room.visible=false;reward=-1;room=false;world.room.visible=false;cin.reset();puzzle.close();world.devices.forEach(d=>{d.reset?.();d.progress=-1});last='';arrived=0},
   render(){return puzzle.render()||cin.render()},
   frame(t,dt){
    const s=state(),p=rig.position,active=ctx.active();
+   const inCrypt=p.y< -2.42&&p.z< -29.18&&p.z> -33.85&&p.x> -1.1&&p.x<3.6&&!caretaker.underground()&&ctx.gate();
+   if(!inCrypt)emilySeen=false;
    if(active&&!cin.active&&!puzzle.active&&reward<0){
     const wheel=mill.watchWheel(dt);if(wheel)follow(wheel,dt);
     if(s.complete)cin.start('end');
     else if(s.mask===127&&!s.open)cin.start('bell');
-    else if(s.open&&!s.legend&&ctx.gate()&&!caretaker.underground()&&p.y< -2.42&&Math.hypot(Math.max(0,Math.abs(p.x-.15)-.855),Math.max(0,Math.abs(p.z+32.05)-1.425))<.66)cin.start('bride')
+    else if(s.open&&inCrypt&&!emilySeen&&!document.hidden&&Math.hypot(p.x-.15,p.z+32.05)<3.23){
+     emilySeen=true;
+     ctx.playEmily()
+    }
    }
    world.update(t,s,cin);puzzle.tick(t);cin.tick(t);
    caretaker.bread.visible=!s.bread&&p.y>=0&&p.distanceToSquared(world.points[4].position)<1300;

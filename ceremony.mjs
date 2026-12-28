@@ -40,7 +40,8 @@ export function cinema(ctx,world){
   speechSynthesis.speak(voice)
  }
  let sob=null;
- const crying=fetch('./assets/audio/emily-sob.wav').then(r=>{
+ let crying;
+ const loadCrying=()=>crying??=fetch('./assets/audio/emily-sob.wav').then(r=>{
   if(!r.ok)throw Error('Emily audio '+r.status);
   return r.arrayBuffer()
  }).catch(e=>{console.warn(e);return null});
@@ -48,7 +49,7 @@ export function cinema(ctx,world){
   const {ac,master}=ctx.audio();
   if(!ac||!master||ctx.muted())return;
   try{
-   const bytes=await crying;if(!bytes)return;
+   const bytes=await loadCrying();if(!bytes)return;
    const buffer=await ac.decodeAudioData(bytes.slice(0));
    if(kind!=='bride'||ctx.muted()||t>=buffer.duration)return;
    const source=ac.createBufferSource(),gain=ac.createGain();
