@@ -107,11 +107,7 @@ export function cinema(ctx,world){
    words.style.background='linear-gradient(90deg,transparent,#100915db 24%,#100915db 76%,transparent)';
    words.style.padding='9px 0';
   }
-  if(kind==='challenge'||kind==='crown'){
-   next=after;prepare();souls=spirits(layer,convergence,bell);
-   portrait=add(new T.Group());face=souls.portrait(portrait,0,colors[0]);
-   flare=light(colors[0],6,portrait);flash.color.setHex(0xad82ff)
-  }
+  if(kind==='challenge'||kind==='crown')next=after;
   if(kind==='free'){
    souls=spirits(layer,convergence,bell);portrait=add(new T.Group());
    face=souls.portrait(portrait,i,colors[i]);flare=light(colors[i],7.9,portrait);
@@ -386,22 +382,13 @@ export function cinema(ctx,world){
  }
  const mechanismDelay=passage-8;
  function prisoner(){
-  const line=kind==='crown'?'Ecco, ora la corona è tua.':'Se vuoi la corona, dovrai battermi.';
-  world.board.crownPoint.getWorldPosition(focus);
-  const rise=smooth(t/.85),vanish=smooth((t-4.25)/.7);
-  shot.position.set(41.55,-1.89,-5.51);
-  shot.lookAt(focus.x,focus.y+.025,focus.z);
-  shot.fov=shot.aspect<1?82:61;shot.updateProjectionMatrix();
-  portrait.position.copy(focus);
-  portrait.position.x-=.19;
-  portrait.position.y+=-.24+.61*rise+.036*Math.sin(t*2.7);
-  portrait.scale.setScalar(.255*rise*(1-vanish));
-  souls.update(t);face.visible=souls.ready;face.material.uniforms.clock.value=t;
-  flare.material.opacity=.58;
-  flash.position.copy(portrait.position);flash.position.x-=.38;
-  flash.intensity=1.35*rise*(1-vanish);
-  once(.65,()=>{caption('«'+line+'»');speak(line,.94,true)});
-  if(t>4.98){const cb=next;reset();cb?.()}
+  const won=kind==='crown',line=won?'Ora la corona è tua.':'Se vuoi la corona, mi devi battere!';
+  world.edward.shot(shot,t,won,flash);
+  once(won?1.52:.7,()=>{caption('Edward · «'+line+'»');speak(line,.92,true)});
+  if(t>(won?7.2:4.45)){
+   if(t<(won?9:7)&&voice&&(speechSynthesis.speaking||speechSynthesis.pending))return;
+   const cb=next;reset();cb?.()
+  }
  }
  function ending(elapsed){
   const phase=ctx.mill.windRegulator(elapsed),t=Math.max(0,elapsed-mechanismDelay);
