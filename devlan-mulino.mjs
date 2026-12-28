@@ -47,7 +47,7 @@ export function millBlocked(x,z,y){
 
 export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasShovel,onCue=()=>{}}){
   const root=new T.Group();root.name='DevLAN · Mulino abbandonato';root.position.set(MILL_ORIGIN.x,0,MILL_ORIGIN.z);root.scale.z=-1;scene.add(root);
-  const low=mode!=='pc', s=millState();let seed=4391;const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const low=mode!=='pc', s=millState();
   const mat=(color,roughness=.92,metalness=0,extra={})=>new T.MeshStandardMaterial({color,roughness,metalness,...extra});
   // DevLAN texture cache. Data channels stay linear. Never use albedo as a bump map.
   const profiles=new Map();
@@ -77,7 +77,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   const rotten=surface(0xb59a78,'legno_vecchio.webp',0,.045), beam=surface(0xe5cba7,'nightlow/exp-oak',0,.027);
   const plank=surface(0xc9ac83,'pavimento_usurato.webp'), iron=surface(0xb7b2aa,'nightlow/maze-aged-iron',.49,.018);
   const brass=surface(0xffdfae,'nightlow/ch2-antique-brass',.59), dark=mat(0x243829,.94);
-  const slate=surface(0x88868a,'tegole_v8.webp',0,.044), moss=mat(0x414d32,.99), debrisMat=rotten;
+  const slate=surface(0x88868a,'tegole_v8.webp',0,.044), moss=mat(0x414d32,.99);
   const cleanWood=surface(0xffe6c6,'nightlow/exp-oak',0,.019);
   const glass=mat(0x52686a,.3,.2,{transparent:true,opacity:.32,side:T.DoubleSide}), glow=new T.ShaderMaterial({
     uniforms:{power:{value:0}},toneMapped:false,
@@ -155,8 +155,61 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
   const brokenPaddles=new T.Group();wheel.add(brokenPaddles);
   for(const i of [2,8]){const a=i*Math.PI/6;const g=new T.Group();g.rotation.z=-a;brokenPaddles.add(g);block(g,rotten,-.11,1.80,-.28,.14,.18,.32,0,.21,.20);block(g,rotten,.12,1.76,.26,.12,.12,.34,.15,0,-.35);}
   const newPaddles=[paddle(2,cleanWood),paddle(8,cleanWood)];newPaddles.forEach(o=>o.visible=false);
-  const driftwood=new T.Group();driftwood.position.set(-4.15,.10,-3.59);root.add(driftwood);
-  for(let i=0;i<13;i++)block(driftwood,debrisMat,(random()-.5)*.85,random()*.22,(random()-.5)*.55,.09,.09,.48+random()*.43,(random()-.5)*.25,random()*3.14,(random()-.5)*.22);
+  // Branches wedged across the mill race. Keep the raised bank end within shovel reach.
+  const driftwood=new T.Group();driftwood.position.set(-4.15,0,-5.04);root.add(driftwood);
+  const bark=[],cuts=[],mud=[],upWood=new T.Vector3(0,1,0);
+  function branch(start,end,r){
+    const a=new T.Vector3(...start),b=new T.Vector3(...end),axis=b.clone().sub(a);
+    const len=axis.length(),q=new T.Quaternion().setFromUnitVectors(upWood,axis.normalize());
+    const mid=a.clone().lerp(b,.5),g=new T.CylinderGeometry(.76*r,r,len,10,3,true);
+    const pos=g.attributes.position;
+    for(let i=0;i<pos.count;i++){
+      const t=pos.getY(i)/len+.5,k=1+.09*Math.sin((i%11)*13.2+t*2);
+      pos.setXYZ(i,pos.getX(i)*k+r*.32*Math.sin(Math.PI*t),pos.getY(i),pos.getZ(i)*k)
+    }
+    g.computeVertexNormals();bark.push(g.applyQuaternion(q).translate(...mid.toArray()));
+    for(const [p,size] of [[a,r],[b,r*.76]]){
+      const cap=new T.CylinderGeometry(size,size,.009,12,1,true);
+      const rings=[cap];
+      for(const [inner,outer,tone] of [[0,.23,.55],[.23,.42,.9],[.42,.48,.56],[.48,.65,.95],[.65,.7,.62],[.7,.89,1],[.89,1,.28]]){
+        const ring=new T.RingGeometry(size*inner,size*outer,12).rotateX(p===a?Math.PI/2:-Math.PI/2).translate(0,p===a?-.0045:.0045,0);
+        const rgb=new Float32Array(ring.attributes.position.count*3).fill(tone);
+        ring.setAttribute('color',new T.BufferAttribute(rgb,3));rings.push(ring)
+      }
+      cap.setAttribute('color',new T.BufferAttribute(new Float32Array(cap.attributes.position.count*3).fill(.26),3));
+      cuts.push(mergeGeometries(rings).applyQuaternion(q).translate(...p.toArray()))
+    }
+  }
+  for(const [a,b,r] of [
+    [[-.42,.15,1.08],[.39,-.11,-1.34],.155],
+    [[.32,.08,1.22],[-.31,.2,-1.14],.13],
+    [[-.22,.39,.87],[.43,.05,-.86],.119],
+    [[.24,.34,.62],[-.46,.01,-.76],.103],
+    [[-.4,.22,.52],[.56,.36,-.18],.081],
+    [[-.11,.28,.54],[-.54,.6,.16],.065],
+    [[-.39,.5,.3],[-.62,.54,.42],.03],
+    [[.16,.22,-.24],[.24,.67,-.65],.055],
+    [[.21,.49,-.48],[.5,.57,-.54],.035],
+    [[-.32,.18,-.9],[.35,.2,.81],.064],
+    [[-.43,.12,-.49],[.14,.47,.47],.056],
+    [[-.48,.26,1.05],[.41,.63,-.82],.135],
+    [[.48,.38,.84],[-.38,.56,-1.02],.12],
+    [[-.4,.63,-.64],[.38,.57,.72],.115],
+    [[-.29,.8,.67],[.29,.62,-.91],.123],
+    [[.31,.78,.39],[-.52,.83,-.38],.086],
+    [[-.23,.74,.47],[-.53,1.18,.08],.064],
+    [[-.41,1.01,.22],[-.35,1.22,.35],.031],
+    [[.12,.7,-.26],[.46,1.24,-.56],.069],
+    [[.32,1.02,-.44],[.65,1.15,-.3],.043],
+    [[.34,.62,.65],[-.1,1.04,-.23],.072]
+  ])branch(a,b,r);
+  for(let i=0;i<12;i++)mud.push(new T.DodecahedronGeometry(1).scale(.36,.23,.33).translate(.17*Math.sin(i*4),-.105+.06*Math.cos(i),i*.19-1.08));
+  const wetWood=surface(0xffddb4,'nightlow/exp-oak',0,.038);
+  wetWood.emissive.setHex(0xd3a16b);
+  for(const [pieces,material] of [[bark,wetWood],[cuts,mat(0xffdb9c,.88,0,{vertexColors:true,emissive:0x39210d})],[mud,surface(0x9a8265,'pietra_muschio.webp',0,.032)]]){
+    const mesh=new T.Mesh(mergeGeometries(pieces),material);mesh.receiveShadow=mode==='pc';driftwood.add(mesh);
+    pieces.forEach(g=>g.dispose())
+  }
   const lever=new T.Group();lever.position.set(-3.49,.72,-2.62);root.add(lever);
   block(lever,stone,0,-.418,0,.41,.602,.43);
   for(const [h,w] of [[-.61,.51],[-.152,.455],[-.094,.496]])block(lever,iron,0,h,0,w,.054,w);
@@ -617,8 +670,8 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     if(!inside&&!s.paddleFixed&&y<1.0)add(wheel,s.paddleFound?'Monta le due pale sulla ruota':'Due pale spezzate — cerca i ricambi nel mulino',s.paddleFound?change(()=>{s.paddleFixed=true;brokenPaddles.visible=false;newPaddles.forEach(o=>o.visible=true);},'touch'):null,3.8,.14);
     if(inside&&!s.gearFound&&y<1.45)add(spareGear,'Raccogli l’ingranaggio di ricambio',change(()=>{s.gearFound=true;spareGear.visible=false;}));
     if(inside&&!s.gearFixed&&y<1.45)add(gearB,s.gearFound?'Sostituisci l’ingranaggio rotto':'Ingranaggio rotto — cerca il ricambio accanto alle botti',s.gearFound?change(()=>{s.gearFixed=true;gearB.visible=false;repairedGear.visible=true;},'drop'):null,2.7,.15);
-    if(!inside&&!s.cleared&&y<1)add(driftwood,hasShovel()?'Libera il canale con la pala':'Fango e rami — serve la pala del capanno',hasShovel()?change(()=>{s.cleared=true;driftwood.visible=false;},'drop'):null,2.8,.20);
-    if(!inside&&y<1)add(lever,s.sluiceOpen?'Mulino in funzione':!s.cleared?'Libera prima il canale':!s.paddleFixed||!s.gearFixed?'Ripara la ruota e gli ingranaggi prima di avviare il mulino':'Avvia il mulino',!s.sluiceOpen&&s.cleared&&s.paddleFixed&&s.gearFixed?change(()=>{s.sluiceOpen=true;wheelReveal=1.5;},'drop'):null,2.6,.20);
+    if(!inside&&!s.cleared&&y<1)add(driftwood,hasShovel()?'Libera il canale con la pala':'I tronchi bloccano la ruota. Prendi la pala nel capanno.',hasShovel()?change(()=>{s.cleared=true;driftwood.visible=false;},'drop'):null,3.15,.12);
+    if(!inside&&y<1)add(lever,s.sluiceOpen?'Mulino in funzione':!s.cleared?'Usa la pala sui tronchi nel ruscello':!s.paddleFixed||!s.gearFixed?'Ripara la ruota e gli ingranaggi prima di avviare il mulino':'Avvia il mulino',!s.sluiceOpen&&s.cleared&&s.paddleFixed&&s.gearFixed?change(()=>{s.sluiceOpen=true;wheelReveal=1.5;},'drop'):null,2.6,.20);
     if(inside&&y>2.1)add(regulator,s.activated?'Macchina del tempo abilitata':!millPowered(s)?'Macchina del tempo bloccata — riattiva il mulino':!millCanActivate(s)?'Regolatore in carica…':'Porta il cristallo al centro del regolatore',null,2.75,.10);
     candidates.sort((a,b)=>a.d-b.d);return candidates[0]||null;
   }
