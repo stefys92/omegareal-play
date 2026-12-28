@@ -116,7 +116,7 @@ const villaWords={"Voltati…":"Turn around…","Alla tua destra…":"To your ri
 import {configureCaretakerMaterial,loadCaretakerTexture} from './devlan-caretaker-quality.mjs?v=259';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createCaretaker} from './devlan-caretaker.mjs?v=323';
-import {createMill} from './devlan-mulino.mjs?v=323';
+import {createMill} from './devlan-mulino.mjs?v=323.2';
 import {fitCutter,buildSparks,moveSparks} from './devlan-actions.mjs?v=212';
 import {FLAME_GEO,candles as candleBank,fire as nightFire,flameMaterial as nightClock,candleGeometry as nightWax,WAX as nightMats} from './night-wick.mjs';
 import {installMoonBake} from './devlan-moon.mjs?v=262';
@@ -1380,7 +1380,7 @@ const portal296=new T.Group();portal296.position.set(40,0,-12);scene.add(portal2
 const boards297=pithead(portal296);
 import {votives as candleOrder} from './rules319.mjs?v=323';
 import {gifts,souls,record,journal,advance,count,hints} from './vows.mjs?v=323';
-import {campaign} from './campaign.mjs?v=323.1';
+import {campaign} from './campaign.mjs?v=323.2';
 let case297=record(),until297=0;
 const bag297=journal(()=>case297,()=>['Diario della Miniera XVII',...(hasCryptKey?['Chiave della cripta']:[])]);
 const archive297=document.createElement('button');archive297.textContent='Lettere e indizi';archive297.style.cssText='position:absolute;top:-44px;left:2px;transform:none;width:auto;height:40px;padding:8px;background:#23160c;color:#ffe5ba;border:1px solid #aa8750';inventoryPanel.append(archive297);archive297.onclick=()=>bag297.show();
@@ -1513,6 +1513,7 @@ function playSpirit(g,i,part,note){
 for(const type of ['keydown','pointerdown','pointermove','mousedown','mousemove','touchstart','touchmove','click','wheel']){
  window.addEventListener(type,e=>{
    if(!spirit){
+    if(story.travelling&&(villaMenu.open||e.code==='Escape'))return;
     if(story.cinematic&&!case297.complete){e.stopImmediatePropagation();if(e.cancelable)e.preventDefault()}
     return
    }
@@ -1523,6 +1524,7 @@ for(const type of ['keydown','pointerdown','pointermove','mousedown','mousemove'
  },{capture:true,passive:false});
 }
 window.addEventListener('pagehide',()=>endSpirit(false));
+document.addEventListener('visibilitychange',()=>story.pauseClock());
 
 const voice297=document.createElement('div');voice297.id='notice321';voice297.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:24%;width:min(80vw,560px);background:#091319ed;border:1px solid #86aab7;padding:12px;color:#eafaff;font:17px/1.35 Georgia;pointer-events:none;text-align:center;z-index:25';document.body.append(voice297);voice297.hidden=true;
 function say297(text){voice297.textContent=text;voice297.hidden=false;until297=performance.now()+9000}
@@ -1868,7 +1870,7 @@ renderer.setAnimationLoop((time,frame)=>{if(document.hidden&&!renderer.xr.isPres
    if(steady>=12||t-start>3500)window.level294.ready();else requestAnimationFrame(settle294)
   }
   requestAnimationFrame(settle294)
- }else window.level294.ready()}tick297(time);portal296.visible=rig.position.y>=0&&Math.hypot(rig.position.x-40,rig.position.z+12)<34;villaMenu.tick();if(villaMenu.open)portrait323.leave();const trackedPose=trackHead(frame);updateInventory();if(!villaMenu.open)devlan.animate(['bride'],time,dt);if(villaMenu.open){renderer.toneMappingExposure=mode==='pc'?1.28:mode==='vr'?1.20:1.15;if(mobileAction)mobileActionFinish();frameCount=0;frameElapsed=0;devlanFrameSamples.length=0;lastStats=time;if(renderer.xr.isPresenting){rain.visible=!caretaker.underground()&&!inShed(rig.position.x,rig.position.z)&&!caretaker.inside(rig.position.x,rig.position.z)&&!insideMausoleum(rig.position.x,rig.position.z)&&!mill.inside(rig.position.x,rig.position.z);rain.position.set(rig.position.x,0,rig.position.z);rainMat.uniforms.clock.value=time*.001;mistUniforms.clock.value=time*.001;mistGroup.visible=rig.position.y>-.3&&!story.room;treeClock.value=time*.001;devlan.animate(devlanAmbientTracks,time,dt);devlan.animate(devlanLightTracks,time,dt);}villaMenu.render(camera);return;}devlan.update(rawDt/1000);vrEngine.update(rawDt/1000);if(time-lastForestLOD>180){lastForestLOD=time;// The player stays at the grave during the aerial shot. Budget meshes around the camera.
+ }else window.level294.ready()}tick297(time);portal296.visible=rig.position.y>=0&&Math.hypot(rig.position.x-40,rig.position.z+12)<34;villaMenu.tick();if(villaMenu.open)portrait323.leave();const trackedPose=trackHead(frame);updateInventory();if(!villaMenu.open)devlan.animate(['bride'],time,dt);if(villaMenu.open){story.pauseClock();renderer.toneMappingExposure=mode==='pc'?1.28:mode==='vr'?1.20:1.15;if(mobileAction)mobileActionFinish();frameCount=0;frameElapsed=0;devlanFrameSamples.length=0;lastStats=time;if(renderer.xr.isPresenting){rain.visible=!caretaker.underground()&&!inShed(rig.position.x,rig.position.z)&&!caretaker.inside(rig.position.x,rig.position.z)&&!insideMausoleum(rig.position.x,rig.position.z)&&!mill.inside(rig.position.x,rig.position.z);rain.position.set(rig.position.x,0,rig.position.z);rainMat.uniforms.clock.value=time*.001;mistUniforms.clock.value=time*.001;mistGroup.visible=rig.position.y>-.3&&!story.room;treeClock.value=time*.001;devlan.animate(devlanAmbientTracks,time,dt);devlan.animate(devlanLightTracks,time,dt);}villaMenu.render(camera);return;}devlan.update(rawDt/1000);vrEngine.update(rawDt/1000);if(time-lastForestLOD>180){lastForestLOD=time;// The player stays at the grave during the aerial shot. Budget meshes around the camera.
  const viewpoint=story.bellView||rig;
  const aerial=viewpoint!==rig&&viewpoint.position.y>10;
  updateForestLOD(T,forestLOD,viewpoint,aerial||pcSpeed&&Number(renderer.domElement.dataset.devlanScale)<.95);

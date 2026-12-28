@@ -21,7 +21,17 @@ Per staccarti premi S, freccia giù o E, fai clic o tocca lo schermo. Per guarda
 3. Raggiungi Arthur. Senza aver aperto il libro, la medaglia resta sul corpo anche se hai già parlato con il capoturno. La lettura viene salvata.
 4. Usa la medaglia nella dinamo. Completa il ciclo per ottenere la chiave e accedere ai passaggi laterali. Resta necessario aiutare l'infermiera prima dell'uscita verso Emily.
 
+## Emily nella cripta
+
+Dopo aver aperto la cripta con la chiave della dinamo, avvicinati al sarcofago. Il filmato di 13 secondi usa il volume delle voci. Su alcuni browser serve un tocco oppure il tasto E per avviare l'audio. Alla fine ritorni nella posizione iniziale e la leggenda viene registrata. Per riascoltare Emily esci dalla cripta e rientra. Guardando dalla parete del cunicolo non si avvia il filmato.
+
+## Macchina del tempo
+
+Libera il canale, ripara le pale e l'ingranaggio, apri la chiusa e attendi la carica. Porta il cristallo purificato al piano superiore, punta al centro del quadrante e interagisci. Su PC usa Esc per mettere in pausa e riprendere.
+
+La lancetta raggiunge il XII, si illumina la spia, si attivano le bobine e la levetta scatta in due tempi. Il cristallo appare a 3,30 secondi. Il viaggio porta nel 1897 a 9,12 secondi. Il capitolo si conclude e viene salvato a 14,62 secondi.
+
 ## Verifiche
 
-Da questa cartella, con Node.js 26, esegui `node tests/percorso323.mjs` per i controlli sulla visuale e sul registro. Le prove grafiche sono raccolte a parte in Prove-OmegaReal-V323.zip.
+Da questa cartella, con Node.js 26, esegui `node tests/percorso323.mjs` per i controlli sulla visuale e sul registro. Esegui anche `node tests/attivazione323.mjs` per le verifiche di Emily e dei tempi del mulino.
 

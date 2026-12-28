@@ -8,7 +8,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {advance,gifts,objective} from './vows.mjs?v=323';
 import {inspection} from './focus.mjs';
 import {buildWorld} from './relics.mjs?v=323';
-import {cinema} from './ceremony.mjs?v=323.1';
+import {cinema} from './ceremony.mjs?v=323.2';
 
 export const sites=[
  [42.73,-2.62,-5.51,2.52,'Il prigioniero · Scacchiera'],
@@ -114,7 +114,12 @@ export function campaign(ctx){
    return {label:'Prendi il pane · E',action:()=>{s.bread=1;save();notify('Pane del custode · Offrilo a Balthazar.')}}
   }
   if(y>2.65&&near(43,.24,2.8)&&mill.target(controller)?.object===mill.regulator){
-   if(mill.canActivateTimeMachine())return s.crystal?{label:'Inserisci il cristallo · E',action(){mill.state.activated=true;cin.start('end')}}:{label:'Regolatore carico · Manca il cristallo purificato',action:()=>notify(objective(s))}
+   if(mill.canActivateTimeMachine()&&s.crystal&&!mill.aimedAtDial())return {label:'Punta il centro del quadrante'};
+   if(mill.canActivateTimeMachine())return s.crystal?{label:'Inserisci il cristallo · E',action(){
+    if(cin.active||s.complete||!s.crystal||!mill.canActivateTimeMachine())return;
+    if(mill.target(controller)?.object!==mill.regulator||!mill.aimedAtDial())return;
+    mill.state.activated=true;cin.start('end')
+   }}:{label:'Regolatore carico · Manca il cristallo purificato',action:()=>notify(objective(s))}
   }
   if(room&&near(78,15.845,1.38))return {label:'Torna nella camera · E',action:()=>enter(false)};
   if(s.asked&32&&!(s.taken&32)&&y>2.6&&near(44.6,20.44,2.18))
@@ -163,6 +168,7 @@ export function campaign(ctx){
   return null
  }
  return {
+  get travelling(){return cin.kind==='end'},pauseClock(){cin.pauseClock()},
   get frozen(){return world.inside.frozen},get bellView(){return cin.bellView},get brideOpacity(){return state().legend?0:cin.brideOpacity},get brideRise(){return cin.brideRise},get brideMouth(){return cin.brideMouth},get brideSpeaking(){return cin.kind==='bride'},get cinematic(){return cin.active},get room(){return room||climbing},get busy(){return reward>=0||puzzle.active||cin.active},
   target,press(e){if(puzzle.active)puzzle.press(e)},
   floor(x,z,h,f){return climbing?stairHeight(x-X,z,h):f},

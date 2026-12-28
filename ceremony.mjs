@@ -1,3 +1,4 @@
+import {passage,finished} from './attivazione323.mjs?v=323.2';
 import {objective} from './vows.mjs?v=323';
 import {grain} from './craft.mjs?v=323';
 import {timegate} from './timegate.mjs?v=323';
@@ -72,14 +73,14 @@ export function cinema(ctx,world){
   if(oldAudio){oldAudio[0].volume=oldAudio[1];oldAudio=null}
   if(screen){screen.removeFromParent();screen.geometry.dispose();screen.material.dispose();rt.dispose();screen=rt=null}
   layer.traverse(m=>{if(m.isInstancedMesh)m.dispose();if((m.isMesh||m.isPoints)&&m.geometry!==FLAME_GEO)m.geometry.dispose();if(m.material!==flameMaterial)m.material?.dispose()});
-  textures.forEach(a=>a.dispose());textures.clear();layer.clear();delete layer.userData.collet;events.clear();dust=[];
+  textures.forEach(a=>a.dispose());textures.clear();layer.clear();events.clear();dust=[];
   document.body.classList.remove('spirit308','v321-film');caption('');words.style.background='';words.style.padding='';veil.style.opacity=0;
   if(kind==='end'&&!ctx.state().complete)ctx.mill.state.activated=false;
   world.lamp.intensity=0;world.tongue.rotation.z=world.arm.rotation.z=0;ctx.view(view.yaw,view.pitch);ctx.reset();kind='';index=-1;t=0
  }
  function start(name,i=-1,after=null){
   if(kind)return;
-  kind=name;index=i;t=0;if(name==='end'&&ctx.state().complete)t=13.6+mechanismDelay;last=performance.now();view=ctx.sample();ctx.reset();document.body.classList.add('spirit308','v321-film');
+  kind=name;index=i;t=0;if(name==='end'&&ctx.state().complete)t=finished;last=performance.now();view=ctx.sample();ctx.reset();document.body.classList.add('spirit308','v321-film');
   worldPos=camera.getWorldPosition(new T.Vector3());
   flash=world.lamp;flash.color.setHex(0xffe6ca);flash.intensity=0;
   echoes=[];
@@ -172,10 +173,8 @@ export function cinema(ctx,world){
     worldPos.set(42.92,4.52,-1.89);
     tunnel=timegate(layer,focus,worldPos,colors,textures,renderer.xr.isPresenting||innerWidth<820);
     crystal=quartz(layer,.103);crystal.position.copy(focus);
-    // One instanced draw for the sliding collet and its seven jaws.
-    const jaws=new T.InstancedMesh(new T.BoxGeometry(.061,.098,.067),new T.MeshStandardMaterial({color:0xba9251,metalness:.69,roughness:.43}),7);
-    jaws.position.copy(focus);jaws.position.z-=.127;jaws.frustumCulled=false;
-    layer.add(jaws);layer.userData.collet=jaws
+    crystal.visible=false;
+    crystal.onBeforeRender=()=>{crystal.material.uniforms.t.value=t};
    }else{
     const audio=ctx.audio().soundtrack;if(audio&&typeof audio.volume==='number'){oldAudio=[audio,audio.volume];audio.volume=0}
    }
@@ -385,7 +384,7 @@ export function cinema(ctx,world){
    fire(desk,x,.518,.375,1.44);light(0xff982f,1.47,desk).position.set(x,.55,.384)
   }
  }
- const mechanismDelay=1.12;
+ const mechanismDelay=passage-8;
  function prisoner(){
   const line=kind==='crown'?'Ecco, ora la corona è tua.':'Se vuoi la corona, dovrai battermi.';
   world.board.crownPoint.getWorldPosition(focus);
@@ -405,47 +404,31 @@ export function cinema(ctx,world){
   if(t>4.98){const cb=next;reset();cb?.()}
  }
  function ending(elapsed){
-  ctx.mill.windRegulator(elapsed);
-  const t=Math.max(0,elapsed-mechanismDelay);
-  const f=smooth(t/7.8),pull=smooth((t-4)/4),vortex=smooth((t-2.24)/1.36);
+  const phase=ctx.mill.windRegulator(elapsed),t=Math.max(0,elapsed-mechanismDelay);
+  const f=smooth(t/7.8),pull=phase.travel,vortex=phase.spiral,energy=phase.gem;
+  if(shot.aspect<1){shot.fov=Math.max(79,360/Math.PI*Math.atan(.64/shot.aspect));shot.updateProjectionMatrix()}
   shot.position.lerpVectors(worldPos,focus,.935*pull);shot.lookAt(focus);
   flash.position.copy(focus);flash.position.y+=.36;flash.intensity=f*2.7;
   tunnel.update(t,vortex,pull);
-  const energy=1-smooth((t-2.8)/1.21);
-  const seat=smooth((t-.05)/1.44);
-  const collet=layer.userData.collet,aperture=.139+.112*smooth(t/.52)-.086*smooth((t-1.11)/.51);
-  collet.visible=t<3.12;
-  if(collet.visible){
-    for(let i=0;i<7;i++){
-      const a=i*tau/7;
-      dummy.position.set(Math.sin(a)*aperture,Math.cos(a)*aperture,0);
-      dummy.rotation.set(0,0,-a);dummy.scale.setScalar(1);
-      dummy.updateMatrix();collet.setMatrixAt(i,dummy.matrix)
-    }
-    collet.instanceMatrix.needsUpdate=true
-  }
-  crystal.visible=t<4.2;
-  crystal.position.lerpVectors(worldPos,focus,.31+.69*seat);
-  crystal.position.x+=.12*(1-seat);crystal.position.y-=.151*(1-seat);
-  crystal.position.z-=.118*seat;
-  crystal.rotation.y=t*(1.12+seat*1.93);crystal.scale.setScalar((.064+.059*seat)*energy);
-  flash.color.setHex(colors[Math.floor(t*3)%7]);
-  flash.intensity=seat*(1.24+vortex*2.7)*(.86+.14*Math.sin(t*13));
-  opening.position.copy(crystal.position);opening.scale.setScalar(.5+f*.42);opening.material.opacity=.18*energy*seat;
+  crystal.visible=energy>0;
+  crystal.position.z=focus.z-.113-.09*vortex;
+  crystal.rotation.y=t*4;crystal.scale.setScalar(.123*energy);
+  opening.visible=energy>0;
+  opening.position.copy(focus);opening.scale.setScalar(.77+f*.42);opening.material.opacity=.23*energy;
   for(let k=0;k<7;k++){
    let {star,wave,beam}=echoes[k],a=k*tau/7+t*(.8+f*1.6),r=vortex*(.34+.055*k);
-   star.visible=wave.visible=t<3.96;wave.material.opacity=.19*energy;
+   star.visible=wave.visible=vortex>0&&energy>0;wave.material.opacity=.19*energy;
    star.scale.setScalar(.081*energy);star.position.set(focus.x+Math.sin(a)*r,focus.y+Math.cos(a)*r,focus.z-.025);
    ray(beam,focus,star.position,.004*r*energy);
    wave.position.copy(focus);wave.lookAt(worldPos);wave.rotateX(.36*Math.sin(a));wave.scale.setScalar(r*1.08)
   }
-  once(.1,()=>ctx.burst(580,.41,3.8));once(4+mechanismDelay,()=>ctx.burst(1330,.65,4.4));
-  fade=smooth((t-7)/.94)*(1-smooth((t-8)/1.06));
-  if(t>=8){
-   once(8+mechanismDelay,past);shot.position.set(.03,59.94,2.53-.18*smooth((t-8)/5));shot.lookAt(0,60,0);
-   caption('1897   ·   Prima della firma del contratto')
+  if(!ctx.state().complete){once(.1,()=>ctx.burst(580,.41,3.8));once(5.12,()=>ctx.burst(1330,.65,4.4))}
+  fade=phase.fade;
+  if(phase.past){
+   once(passage,past);shot.position.set(.03,59.94,2.53-.18*smooth((t-8)/5));shot.lookAt(0,60,0);
+   if(!phase.done)caption('1897   ·   Prima della firma del contratto')
   }
-  if(t>13.5){
+  if(phase.done){
    flash.intensity=0;
    if(!ctx.state().complete){ctx.state().complete=true;ctx.save()}
    document.body.classList.remove('spirit308','v321-film');
@@ -454,8 +437,9 @@ export function cinema(ctx,world){
  }
  function tick(now){
   if(!kind)return;
-  if(!document.hidden&&!ctx.paused())t+=Math.max(0,Math.min(1.25,(now-last)/1000));
-  if(kind==='end')t=Math.min(t,13.6+mechanismDelay);last=now;fade=0;flash.distance=16;
+  if(last!==null&&!document.hidden&&!ctx.paused())t+=Math.max(0,Math.min(1.25,(now-last)/1000));
+  if(kind==='end')t=Math.min(t,finished);
+  last=now;fade=0;flash.distance=16;
   shot.aspect=renderer.xr.isPresenting?16/9:camera.aspect;shot.fov=shot.aspect<1?79:57;shot.updateProjectionMatrix();shot.layers.mask=camera.layers.mask;
   if(kind==='offer'||kind==='bread')deliver();else if(kind==='free'){flash.color.setHex(colors[index]);freeing()}else if(kind==='bell')toll();else if(kind==='bride')bride();else if(kind==='challenge'||kind==='crown')prisoner();else ending(t);
   veil.style.opacity=String(kind?fade:0)
@@ -464,7 +448,7 @@ export function cinema(ctx,world){
   if(!kind||ctx.paused())return false;
   const fog=scene.fog,density=fog?.density;
   if(fog&&kind==='bell')fog.density=.019;
-  if(kind==='end'&&t>=8+mechanismDelay)scene.fog=null;
+  if(kind==='end'&&t>=passage)scene.fog=null;
   try{
    if(!renderer.xr.isPresenting){
     const visible=ctx.caretaker.carriedLantern.visible;
@@ -484,5 +468,5 @@ export function cinema(ctx,world){
    return false
   }finally{scene.fog=fog;if(fog)fog.density=density}
  }
- return {get bellView(){return kind==='bell'?shot:null},get brideOpacity(){return kind==='bride'?brideOpacity():1},get brideRise(){return kind==='bride'?brideRise():0},get brideMouth(){return mouth()},get kind(){return kind},get active(){return !!kind},start,tick,render,reset,extinguished:i=>kind==='free'&&i===index&&t>.09,fading:i=>kind==='free'&&i===index?.001+.999*smooth((t-2.7)/1.5):0}
+ return {pauseClock(){last=null},get bellView(){return kind==='bell'?shot:null},get brideOpacity(){return kind==='bride'?brideOpacity():1},get brideRise(){return kind==='bride'?brideRise():0},get brideMouth(){return mouth()},get kind(){return kind},get active(){return !!kind},start,tick,render,reset,extinguished:i=>kind==='free'&&i===index&&t>.09,fading:i=>kind==='free'&&i===index?.001+.999*smooth((t-2.7)/1.5):0}
 }

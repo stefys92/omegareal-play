@@ -1,3 +1,4 @@
+import {activation,atDial} from './attivazione323.mjs?v=323.2';
 import {loadCaretakerTexture} from './devlan-caretaker-quality.mjs?v=259';
 import {bindNightlow} from './devlan-nightlow.mjs?v=307';
 import {applyMaterialRelief} from './devlan-relief.mjs?v=259';
@@ -347,13 +348,12 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     glow.uniforms.power.value=light;
     if(enamel){enamel.emissive.setHex(0x0ccd59);enamel.emissiveIntensity=.018+.14*light}
   }
+  const phaseState={};
   function windRegulator(seconds){
-    const ease=v=>v*v*(3-2*v);
-    const sweep=ease(clamp(seconds/1.45,0,1));
-    const light=ease(clamp((seconds-1.5)/.32,0,1));
-    const lever=.32*ease(clamp((seconds-2.03)/.31,0,1))+.68*ease(clamp((seconds-2.46)/.28,0,1));
-    setRegulator(.12+.38*sweep,light,lever);
-    ledEffect(Math.max(0,seconds-1.5),light);
+    const sequence=activation(seconds,phaseState);
+    setRegulator(.12+.38*sequence.sweep,sequence.light,sequence.lever);
+    ledEffect(sequence.current,sequence.light);
+    return sequence
   }
   const powerLamp=new T.Mesh(new T.SphereGeometry(.10,12,8),glow);powerLamp.position.set(.51,1.39,.33);regulatorFallback.add(powerLamp);
   const switcher=new T.Group();switcher.position.set(.47,1.10,.34);regulator.add(switcher);const selector=new T.Group();switcher.add(selector);selector.position.set(0,.02,.05);
@@ -467,7 +467,8 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
       rubber:mat(0x2d2924,.89,.02,{vertexColors:true}),
       glow
     };
-    enamel=materials.enamel;
+    // The enamel of the switch base is passive. Only the dial receives the green emission.
+    enamel=materials.enamel.clone();
     const parents={body:regulator,dial,needle,switch:switcher,grip:selector,lamp:regulator},groups={};
     for(const key of Object.keys(parents)){const g=new T.Group();g.name='DevLAN · Blender cronomeccanica '+key;groups[key]=g;}
     for(const {part,mat:key,v,i} of data.entries){
@@ -483,7 +484,8 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
       const geo=new T.BufferGeometry();geo.setIndex(i);
       for(const [name,arr,size] of [['position',pos,3],['normal',normal,3],['uv',uv,2],['color',color,3]])geo.setAttribute(name,new T.BufferAttribute(arr,size));
       geo.normalizeNormals();geo.computeBoundingSphere();geo.computeBoundingBox();
-      const mesh=new T.Mesh(geo,materials[key]);mesh.name='DevLAN · Cronometro '+part+' '+key;mesh.receiveShadow=!low;
+      const material=part==='dial'&&key==='enamel'?enamel:materials[key];
+      const mesh=new T.Mesh(geo,material);mesh.name='DevLAN · Cronometro '+part+' '+key;mesh.receiveShadow=!low;
       if(part==='switch'&&(key==='brass'||key==='rubber')){
         mesh.position.copy(selector.position).multiplyScalar(-1);
         groups.grip.add(mesh);
@@ -586,6 +588,9 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     droplets.count=count;droplets.visible=count>0;if(count)droplets.instanceMatrix.needsUpdate=true;
   }
   const aimRay=new T.Raycaster(), aimBox=new T.Box3(), hitPoint=new T.Vector3(), world=new T.Vector3();
+  const dialCenter=new T.Vector3();
+  // Reuse the current pointer / headset ray already computed by target().
+  function aimedAtDial(){return atDial(aimRay.ray,dial.getWorldPosition(dialCenter))}
   function target(controller){
     const {x,y,z}=rig.position;if(y<-.3||Math.hypot(x-MILL_ORIGIN.x,MILL_ORIGIN.z-z)>8)return null;
     const view=controller||getCamera();view.updateWorldMatrix(true,false);if(controller)aimRay.setFromXRController(view);else aimRay.setFromCamera(getAim(),view);
@@ -682,7 +687,7 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     if(p.y<-.3||Math.abs(p.x-MILL_ORIGIN.x)>W+.39||Math.abs(p.z-MILL_ORIGIN.z)>D+.4||!millBlocked(p.x,p.z,p.y))return;
     p.set(MILL_ORIGIN.x-.55,p.y>1.55?MILL_LEVEL:.12,MILL_ORIGIN.z);
   }
-  return {root,regulator,windRegulator,watchWheel(dt){
+  return {root,regulator,aimedAtDial,windRegulator,watchWheel(dt){
     if(wheelReveal<=0)return null;
     wheelReveal-=dt;
     return wheel.getWorldPosition(world)
