@@ -1435,7 +1435,7 @@ const portal296=new T.Group();portal296.position.set(40,0,-12);scene.add(portal2
 const boards297=pithead(portal296);
 import {votives as candleOrder} from './rules319.mjs?v=323';
 import {gifts,souls,record,journal,advance,count,hints} from './vows.mjs?v=323';
-import {campaign} from './campaign.mjs?v=334e';
+import {campaign} from './campaign.mjs?v=334f';
 let case297=record(),until297=0;
 const bag297=journal(()=>case297,()=>[...(case297.letters?['Carte del custode']:[]),...(hasCryptKey?['Chiave della cripta']:[])]);
 const archive297=document.createElement('button');archive297.textContent='Lettere e indizi';archive297.style.cssText='position:absolute;top:-44px;left:2px;transform:none;width:auto;height:40px;padding:8px;background:#23160c;color:#ffe5ba;border:1px solid #aa8750';inventoryPanel.append(archive297);archive297.onclick=()=>bag297.show();

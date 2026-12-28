@@ -6,7 +6,7 @@ import {chessTable} from './chess.mjs?v=323';
 import {candles,flameMaterial,WAX} from './night-wick.mjs';
 import {loadCaretakerTexture} from './devlan-caretaker-quality.mjs?v=259';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {hall} from './hall.mjs?v=323';
+import {hall} from './hall.mjs?v=334f';
 import {colors} from './vows.mjs?v=323';
 import {tower} from './tower.mjs?v=323';
 export function buildWorld({T,scene,mode,rig,graves,renderer,caretaker},sites){
@@ -47,9 +47,6 @@ export function buildWorld({T,scene,mode,rig,graves,renderer,caretaker},sites){
  }
  const built=tower({T,scene,box,ball,rod,group,mesh,batch,plate,stone,oak,bronze,gilt,dark,mat,pi});
  const {room,door,maze,build}=hall(scene,low);
- // Replace only the bedroom portal surface. The actual labyrinth is constructed on entry.
- const pane=door.children.find(o=>o.material?.defines?.PREVIEW);
- if(pane)bedroomGlass(T,pane,door,low,caretaker);
  const points=sites.map(([x,y,z])=>group(scene,x,y,z));
  const board=chessTable(points[0]);
  const inside=bellRoom(scene);
@@ -131,70 +128,4 @@ export function buildWorld({T,scene,mode,rig,graves,renderer,caretaker},sites){
   built.frame.visible=built.arm.visible=cin.kind==='bell'||(p.y>-.6&&p.distanceToSquared(built.root.position)<3216);
  }
  return {...built,room,update,soft,lamp,board,maze,build,points,inside,devices}
-}
-
-// Off-axis reflection of the real bedroom. The mirror is parallel to XY and faces -Z.
-// Only a visible, nearby pane refreshes its small target; the room beyond it is clipped.
-function bedroomGlass(T,pane,door,low,caretaker){
- const m=pane.material;
- m.uniforms.chart.value.dispose();m.dispose();
- const map=new T.WebGLRenderTarget(low?126:216,low?224:384);
- const eye=new T.PerspectiveCamera(),last=new T.Vector3(),pos=new T.Vector3();
- let previous=-Infinity,fixed=null;
- // A stationary reflection is reusable until the GPU context is restored.
- const resetGlass=()=>{previous=-Infinity;fixed=null};
- let listening=false,lit=false;
- pane.material=new T.ShaderMaterial({
-  uniforms:{image:{value:map.texture}},
-  vertexShader:`varying vec2 tile;
-   void main(){
-    tile=vec2(1.-uv.x,uv.y);
-    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-   }`,
-  fragmentShader:`uniform sampler2D image;varying vec2 tile;
-   float stain(vec2 uv){return fract(sin(dot(floor(uv),vec2(12.37,35.28)))*2731.63);}
-   void main(){
-    vec3 room=texture2D(image,tile).rgb;
-    float rim=smoothstep(.72,1.,length(tile*2.-1.));
-    float speck=stain(tile*vec2(174.,335.));
-    float age=rim*(.25+.75*speck);
-    vec3 silver=room*vec3(.76,.85,.91)+vec3(.027,.043,.053);
-    vec3 c=mix(silver,vec3(.14,.125,.095),.61*age)+speck*.008;
-    gl_FragColor=vec4(c,1.);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-   }`
- });
- pane.onBeforeRender=(renderer,scene,view)=>{
-  const still=low||renderer.xr.isPresenting;
-  const light=!!caretaker.state.lit;
-  if(lit!==light){lit=light;resetGlass()}
-  if(still&&fixed===true)return;
-  const now=performance.now();
-  pos.setFromMatrixPosition(view.matrixWorld);
-  const distance=door.position.distanceToSquared(pos);
-  if(pos.z>=door.position.z-.05||distance>20.25)return;
-  if(still)pos.set(door.position.x,door.position.y+.26,door.position.z-2.2);
-  const x=door.position.x-pos.x,y=door.position.y-pos.y,z=door.position.z-.03,d=z-pos.z;
-  if(fixed===still&&(now-previous<(distance>9?300:125)||pos.distanceToSquared(last)<.0016))return;
-  if(!listening){
-   renderer.domElement.addEventListener('webglcontextrestored',resetGlass);
-   listening=true
-  }
-  fixed=still;previous=now;last.copy(pos);
-  eye.layers.mask=view.layers.mask;
-  eye.position.set(pos.x,pos.y,z+d);
-  eye.near=d;eye.far=d+11;
-  eye.projectionMatrix.makePerspective(x-.635,x+.635,y+1.13,y-1.13,eye.near,eye.far);
-  eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
-  const old=renderer.getRenderTarget(),xr=renderer.xr.enabled,shadows=renderer.shadowMap.autoUpdate;
-  door.visible=false;renderer.xr.enabled=false;renderer.shadowMap.autoUpdate=false;
-  try{
-   renderer.setRenderTarget(map);
-   if(!renderer.autoClear)renderer.clear();
-   renderer.render(scene,eye)
-  }finally{
-   renderer.setRenderTarget(old);renderer.xr.enabled=xr;renderer.shadowMap.autoUpdate=shadows;door.visible=true
-  }
- }
 }

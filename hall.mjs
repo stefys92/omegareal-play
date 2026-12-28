@@ -3,9 +3,9 @@ import {plan} from './plan318.mjs';
 import {obj,mesh,mat,grain,box,oval,cyl,ring,rod,path,lathe,bake,canvas,black,patina,gold,ivory,pi,tau} from './craft.mjs?v=323';
 import {candles} from './night-wick.mjs';
 // Reflect rays through the physical floor plan. One pass, a bounded number of cell crossings, no recursive scene renders.
-function silver(layout,low,preview=false){
+function silver(layout,low){
  const map=new T.DataTexture(layout.data,11,16,T.RGBAFormat);map.needsUpdate=true;
- return new T.ShaderMaterial({side:T.DoubleSide,uniforms:{chart:{value:map},clock:{value:0}},defines:{STEPS:low?10:21,PREVIEW:preview?1:0},
+ return new T.ShaderMaterial({side:T.DoubleSide,uniforms:{chart:{value:map},clock:{value:0}},defines:{STEPS:low?10:21},
  vertexShader:`varying vec3 wp;varying vec3 norm;varying vec2 tile;void main(){
   vec4 w=modelMatrix*vec4(position,1.);wp=w.xyz;norm=normalize(mat3(modelMatrix)*normal);tile=uv;gl_Position=projectionMatrix*viewMatrix*w;
  }`,fragmentShader:`varying vec3 wp;varying vec3 norm;varying vec2 tile;
@@ -26,11 +26,6 @@ function silver(layout,low,preview=false){
   bool wall=abs(n.y)<.2;
   vec3 p=o+.007*n,d=reflect(v,n);
   float distance0=length(wp-cameraPosition),dist=0.,fac=1.;
-  #if PREVIEW
-   vec2 glass=2.*tile-1.;
-   p=vec3(.014,1.43,15.);
-   d=normalize(vec3(1.,.72*glass.y-.38*v.y,.44*glass.x-.23*v.x));
-  #endif
   vec3 c=vec3(0.);
   if(!wall){c=stone(o.xz,o.y>1.);fac=.22+.57*pow(1.-abs(n.y*v.y),2.);}
   for(int k=0;k<STEPS;k++){
@@ -80,35 +75,53 @@ function silver(layout,low,preview=false){
    c=c*vec3(.91,1.,.96)+vec3(.17,.14,.08)*stain*stain*(.16+1.-smoothstep(.0,.08,edge));
   }
   c=mix(c,vec3(.018,.073,.064),smoothstep(4.,24.,distance0));
-  #if PREVIEW
-   float r=length(glass);
-   float haze=smoothstep(.57,1.,r);
-   float shine=pow(max(0.,cos(glass.x*3.+glass.y*1.6-.42+v.x)),23.);
-   c=mix(c*vec3(.74,1.13,1.13),vec3(.037,.24,.186),.13+.47*haze)+vec3(.15,.43,.33)*(.37*shine+haze*haze);
-  #endif
   gl_FragColor=vec4(c,1.);
  }`
  })
 }
+// A small silvered pane needs no second scene render when the bedroom comes into view.
+function bedroomPane(){
+ const map=canvas(128,224,(c,w,h)=>{
+  const wash=c.createLinearGradient(0,0,w,h);
+  for(const [t,col] of [[0,'#1c3038'],[.25,'#53717a'],[.29,'#68858a'],[.39,'#395562'],[.43,'#486672'],[.47,'#324d59'],[.83,'#192e39'],[1,'#47646a']])wash.addColorStop(t,col);
+  c.fillStyle=wash;c.fillRect(0,0,w,h);
+  c.scale(w,h);
+  const rim=c.createRadialGradient(.5,.5,.29,.5,.5,.5);
+  rim.addColorStop(0,'rgba(9,24,31,0)');rim.addColorStop(.9,'rgba(12,21,24,.52)');rim.addColorStop(1,'rgba(205,186,141,.54)');
+  c.fillStyle=rim;c.fillRect(0,0,1,1);
+  c.fillStyle='rgba(220,219,192,.27)';
+  for(let i=0;i<320;i++){
+   const r=.49-.23*(i%37/37)**4;
+   c.fillRect(.5+r*Math.cos(i*2.4),.5+r*Math.sin(i*2.4),.008,.0045)
+  }
+ });
+ return new T.MeshBasicMaterial({map})
+}
 export function ovalGate(parent,x,y,z,preview){
  const p=obj(parent,x,y,z);
+ const wood=preview?grain('noce-220',0xffe0b7,.64):null;
+ if(wood)wood.emissive.setHex(0x1e0e06);
  const m=preview||mat(0x30514b,.6,.18,0x083b32);
  const g=mesh(p,new T.CircleGeometry(1,80),m,0,0,.03);g.scale.set(.635,1.13,1);
  for(let i=0;i<5;i++){
-  const r=ring(p,[gold,black,patina,gold,patina][i],0,0,.016+i*.006,1,.022+i%3*.008,80);
+  const r=ring(p,wood||[gold,black,patina,gold,patina][i],0,0,.016+i*.006,1,.022+i%3*.008,80);
+  if(wood){
+   const uv=r.geometry.attributes.uv;
+   for(let j=0;j<uv.count;j++)uv.setXY(j,uv.getX(j)*5,uv.getY(j)*.19+i*.17)
+  }
   r.scale.set(.62+i*.036,1.105+i*.036,1.28)
  }
- for(let i=0;i<48;i++){const a=i*tau/48;oval(p,gold,.724*Math.sin(a),1.218*Math.cos(a),.068,.022,.022,.022,8)}
+ for(let i=0;i<(wood?12:48);i++){const a=i*tau/(wood?12:48);oval(p,gold,.724*Math.sin(a),1.218*Math.cos(a),.068,.022,.022,.022,8)}
  for(const d of [-1,1]){
-  path(p,gold,.026,[[0,1.202,.04],[.18*d,1.336,.04],[.354*d,1.264,.04],[.29*d,1.164,.04],[.248*d,1.207,.04]]);
-  for(let i=0;i<4;i++)oval(p,patina,.105*d*i,1.349-i*.043,.061,.045,.111-i*.009,.046).rotation.z=d*i*.42
+  path(p,wood||gold,.026,[[0,1.202,.04],[.18*d,1.336,.04],[.354*d,1.264,.04],[.29*d,1.164,.04],[.248*d,1.207,.04]]);
+  for(let i=0;i<4;i++)oval(p,wood||patina,.105*d*i,1.349-i*.043,.061,.045,.111-i*.009,.046).rotation.z=d*i*.42
  }
  oval(p,mat(0x074936,.56,.14,0x207150),0,1.281,.119,.079,.113,.043);
  return bake(p)
 }
 export function hall(scene,low){
  const maze=plan(),room=obj(scene,78,0,0);room.visible=false;
- const door=ovalGate(scene,44.6,4.35,20.44,silver(maze,low,true));door.rotation.y=pi;door.visible=false;
+ const door=ovalGate(scene,44.6,4.35,20.44,bedroomPane());door.scale.setScalar(.75);door.rotation.y=pi;door.visible=false;
  let ready=false;
  function build(){
   if(ready)return;

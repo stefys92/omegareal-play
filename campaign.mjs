@@ -9,7 +9,7 @@ import {votives} from './rules319.mjs';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {advance,gifts,objective} from './vows.mjs?v=323';
 import {inspection} from './focus.mjs';
-import {buildWorld} from './relics.mjs?v=334e';
+import {buildWorld} from './relics.mjs?v=334f';
 import {cinema} from './ceremony.mjs?v=333';
 
 export const sites=[
