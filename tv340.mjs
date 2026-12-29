@@ -43,7 +43,7 @@ let marker,gameCanvas;
 export function highlight(ready){
  if(!marker||marker.classList.contains('ready')===!!ready)return;
  marker.classList.toggle('ready',!!ready);
- marker.hidden=!ready&&!cursor.active;
+ marker.hidden=false;
  gameCanvas.classList.toggle('tv-action-ready',!!ready);
 }
 export function remote(look,point,interact,canvas){
@@ -56,7 +56,18 @@ export function remote(look,point,interact,canvas){
   (list.find(b=>b.classList.contains('primary'))||list[0])?.focus();
  }
  if(menu){new MutationObserver(focus).observe(menu,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});focus()}
- let aiming=false;
+ let aiming=false,mouseAim=false;
+ function followMouse(e){
+  if(locked()||blocked()||aiming||e.buttons||e.pointerType==='touch')return;
+  const r=canvas.getBoundingClientRect();
+  if(!r.width||!r.height)return;
+  mouseAim=true;cursor.active=true;dot.hidden=false;
+  moveTo(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height);
+ }
+ function centerMouse(){
+  if(!mouseAim)return;
+  mouseAim=false;cursor.active=false;moveTo(0,0);dot.hidden=false;
+ }
  const dot=document.createElement('div'),badge=document.createElement('div');
  gameCanvas=canvas;marker=dot;dot.id='tv-aim';dot.hidden=true;
  dot.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:clamp(8px,1vh,14px);aspect-ratio:1;border:2px solid #211711;border-radius:50%;background:#fffcef;box-shadow:0 0 5px #000;pointer-events:none;z-index:15';
@@ -69,13 +80,13 @@ export function remote(look,point,interact,canvas){
  function moveTo(x,y){
   cursor.x=Math.max(-.97,Math.min(.97,x));cursor.y=Math.max(-.95,Math.min(.95,y));
   dot.style.left=(50+50*cursor.x)+'%';dot.style.top=(50-50*cursor.y)+'%';
-  highlight(false);point(cursor.x,cursor.y);
+  point(cursor.x,cursor.y);
  }
  function setAim(next){
-  cursor.active=next;moveTo(0,0);
-  aiming=next;dot.hidden=!next;
+  mouseAim=false;cursor.active=next;moveTo(0,0);
+  aiming=next;dot.hidden=false;
   const en=document.documentElement.lang==='en';
-  badge.innerHTML='↑ ↓ '+(next?(en?'Aim':'Mira'):(en?'Walk':'Cammina'))+' · ← → '+(next?(en?'Aim':'Mira'):(en?'Turn':'Ruota'))+' &nbsp; <span style="color:#ff4949">●</span> '+(en?'Use':'Interagisci')+' &nbsp; <span style="color:#65ee80">●</span> '+(next?(en?'Walk':'Cammina'):(en?'Aim':'Mira'));
+  badge.innerHTML='↑ ↓ '+(next?(en?'Aim':'Mira'):(en?'Walk':'Cammina'))+' · ← → '+(next?(en?'Aim':'Mira'):(en?'Turn':'Ruota'))+' &nbsp; <span style="color:#ff4949">●</span> '+(en?'Use / Click / ✕':'Usa / Clic / ✕')+' &nbsp; <span style="color:#65ee80">●</span> '+(next?(en?'Walk':'Cammina'):(en?'Aim':'Mira'));
  }
  setAim(false);
  const aliases={48:'0',49:'1',96:'0',97:'1',405:'ColorF2Yellow',23:'Enter',404:'ColorF1Green',403:'ColorF0Red',183:'ColorF0Red',13:'Enter',37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',461:'Back',10009:'Back'};
@@ -99,12 +110,13 @@ export function remote(look,point,interact,canvas){
  document.addEventListener('close',restoreFocus,true);
  function resetNavigation(){
   halt();
-  if(aiming)setAim(false);
+  centerMouse();if(aiming)setAim(false);
   if(visible(pause))controls(pause).find(el=>el.tagName==='BUTTON')?.focus();else restoreFocus();
  }
  if(menu)new MutationObserver(resetNavigation).observe(menu,{attributes:true,attributeFilter:['hidden']});
  if(pause)new MutationObserver(resetNavigation).observe(pause,{attributes:true,attributeFilter:['style']});
  function ring(k,down){
+  if(down)centerMouse();
   const state=held.get(k);
   if(!down){
    if(!state)return;
@@ -178,6 +190,10 @@ export function remote(look,point,interact,canvas){
   e.preventDefault();e.stopImmediatePropagation();take();
  },true);
  syncMouse();
+ canvas.addEventListener('mousemove',followMouse);
+ canvas.addEventListener('mouseleave',centerMouse);
+ // The existing click handler filters camera drags and invokes questInteract once.
+ canvas.addEventListener('click',e=>{if(e.detail>0)followMouse(e)},true);
  let lastPress=-Infinity;
  function take(){
   const now=performance.now();
