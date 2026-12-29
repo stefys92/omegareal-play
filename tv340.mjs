@@ -6,7 +6,15 @@ export function setup(T){
  const style=document.createElement('style');
  style.textContent=`#quest-hint[data-tv-action]::before,#use:not([hidden])::before{content:"●";color:var(--tv-action,#ff4949);font-size:1.25em;margin-right:.45em;vertical-align:middle}
  #quest-hint[data-tv-action],#use:not([hidden]){font-size:clamp(16px,2.2vh,28px)}
- `+'#touchpad,#villa-menu .platforms,#hud{display:none!important} #villa-menu button:focus,dialog button:focus,.tv-pause button:focus{outline:3px solid #ffd583!important;outline-offset:2px;background:#572420!important}';
+ `+'#touchpad,#villa-menu .platforms,#hud{display:none!important} dialog button:focus,.tv-pause button:focus{outline:3px solid #ffd583!important;outline-offset:2px;background:#572420!important}';
+ style.textContent+=`
+ #villa-menu button.primary:not(:focus):not(:hover){filter:none;transform:none}
+ #villa-menu button:enabled:focus{
+   outline:none!important;border-color:transparent!important;box-shadow:none!important;
+   background:transparent url("${new URL('./assets/menu/button-focus-tv.svg',import.meta.url).href}") center/100% 100% no-repeat!important;
+   color:#fff6d8!important;text-shadow:0 2px 3px #210009!important;
+   filter:drop-shadow(0 0 4px #ffae4266)!important;transform:scale(1.025)!important
+ }`;
  document.head.append(style);
  const base=new URL('./',import.meta.url);
  T.DefaultLoadingManager.setURLModifier(url=>{
@@ -31,9 +39,12 @@ export function display(renderer){
  });
 }
 export const cursor={x:0,y:0,active:false};
-let marker;
+let marker,gameCanvas;
 export function highlight(ready){
- if(marker&&marker.classList.contains('ready')!==!!ready)marker.classList.toggle('ready',!!ready);
+ if(!marker||marker.classList.contains('ready')===!!ready)return;
+ marker.classList.toggle('ready',!!ready);
+ marker.hidden=!ready&&!cursor.active;
+ gameCanvas.classList.toggle('tv-action-ready',!!ready);
 }
 export function remote(look,point,interact,canvas){
  const menu=document.querySelector('#villa-menu');
@@ -47,12 +58,13 @@ export function remote(look,point,interact,canvas){
  if(menu){new MutationObserver(focus).observe(menu,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});focus()}
  let aiming=false;
  const dot=document.createElement('div'),badge=document.createElement('div');
- marker=dot;dot.id='tv-aim';dot.hidden=true;
+ gameCanvas=canvas;marker=dot;dot.id='tv-aim';dot.hidden=true;
  dot.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:clamp(8px,1vh,14px);aspect-ratio:1;border:2px solid #211711;border-radius:50%;background:#fffcef;box-shadow:0 0 5px #000;pointer-events:none;z-index:15';
+ dot.innerHTML='<svg viewBox="0 0 40 44" aria-hidden="true"><path fill="#ed3037" stroke="white" stroke-width="2.4" stroke-linejoin="round" d="M11 24V6a3.5 3.5 0 0 1 7 0v12a3.5 3.5 0 0 1 7 0v2a3.5 3.5 0 0 1 7 0v2q6-2 6 5l-3 10-3 5H15L3 26q-2-6 4-5Z"/></svg>';
  badge.id='tv-control';
  badge.style.cssText='position:fixed;left:2vw;bottom:3vh;pointer-events:none;z-index:15;padding:.45em .7em;border-radius:5px;background:#100e0bea;color:#fff4d8;font:600 clamp(14px,1.8vh,26px) system-ui';
  const css=document.createElement('style');
- css.textContent='#tv-aim.ready{background:#ffdb34!important;box-shadow:0 0 0 3px #211711,0 0 0 5px #ffdb34!important}body.menu-open :is(#tv-aim,#tv-control),body.v321-film :is(#tv-aim,#tv-control),body.spirit308 :is(#tv-aim,#tv-control),body:has(dialog[open]) :is(#tv-aim,#tv-control),body:has(.tv-pause[style*="display: flex"]) :is(#tv-aim,#tv-control){display:none!important}';
+ css.textContent='canvas.tv-action-ready{cursor:pointer!important}#tv-aim.ready{width:clamp(34px,4.5vh,64px)!important;background:transparent!important;box-shadow:none!important;border:none!important;transform:translate(-36%,-8%)!important;filter:drop-shadow(0 2px 3px black)}#tv-aim svg{display:none}#tv-aim.ready svg{display:block;width:100%}body.menu-open :is(#tv-aim,#tv-control),body.v321-film :is(#tv-aim,#tv-control),body.spirit308 :is(#tv-aim,#tv-control),body:has(dialog[open]) :is(#tv-aim,#tv-control),body:has(.tv-pause[style*="display: flex"]) :is(#tv-aim,#tv-control){display:none!important}';
  document.head.append(css);document.body.append(dot,badge);
  function moveTo(x,y){
   cursor.x=Math.max(-.97,Math.min(.97,x));cursor.y=Math.max(-.95,Math.min(.95,y));
@@ -60,13 +72,13 @@ export function remote(look,point,interact,canvas){
   highlight(false);point(cursor.x,cursor.y);
  }
  function setAim(next){
-  document.documentElement.style.setProperty("--tv-action",next?"#ffdb34":"#ff4949");cursor.active=next;moveTo(0,0);
+  cursor.active=next;moveTo(0,0);
   aiming=next;dot.hidden=!next;
   const en=document.documentElement.lang==='en';
-  badge.innerHTML='<span style="color:#65ee80">●</span> '+(next?(en?'Move':'Cammina')+' &nbsp; <span style="color:#ffdb34">●</span> '+(en?'Take':'Prendi'):(en?'Aim':'Mira')+' &nbsp; <span style="color:#ff4949">●</span> '+(en?'Take':'Prendi'));
+  badge.innerHTML='↑ ↓ '+(next?(en?'Aim':'Mira'):(en?'Walk':'Cammina'))+' · ← → '+(next?(en?'Aim':'Mira'):(en?'Turn':'Ruota'))+' &nbsp; <span style="color:#ff4949">●</span> '+(en?'Use':'Interagisci')+' &nbsp; <span style="color:#65ee80">●</span> '+(next?(en?'Walk':'Cammina'):(en?'Aim':'Mira'));
  }
  setAim(false);
- const aliases={48:'0',49:'1',96:'0',97:'1',405:'ColorF2Yellow',23:'Enter',404:'ColorF1Green',403:'ColorF0Red',13:'Enter',37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',461:'Back',10009:'Back'};
+ const aliases={48:'0',49:'1',96:'0',97:'1',405:'ColorF2Yellow',23:'Enter',404:'ColorF1Green',403:'ColorF0Red',183:'ColorF0Red',13:'Enter',37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',461:'Back',10009:'Back'};
  const send=(code,type='keydown')=>window.dispatchEvent(new KeyboardEvent(type,{code,bubbles:true}));
  // A short D-pad tap may send both events between two rendered frames.
  const held=new Map();
@@ -138,7 +150,7 @@ export function remote(look,point,interact,canvas){
  function input(e){
   if(!e.isTrusted)return;
   const k=aliases[e.keyCode]||({Up:'ArrowUp',Down:'ArrowDown',Left:'ArrowLeft',Right:'ArrowRight'})[e.key]||(e.code?.startsWith('Arrow')?e.code:null)||(['Select','Accept','Return'].includes(e.key)||e.code==='NumpadEnter'?'Enter':e.key),down=e.type==='keydown';
-  const red=k==='ColorF0Red'||k==='Red'||k==='VK_RED'||e.code==='ColorF0Red'||e.keyCode===window.KeyEvent?.VK_RED&&e.keyCode>0;
+  const red=k==='ColorF0Red'||k==='Red'||k==='ColorRed'||k==='KEY_RED'||k==='VK_RED'||e.code==='ColorF0Red'||e.keyCode===window.KeyEvent?.VK_RED&&e.keyCode>0;
   const green=k==='ColorF1Green'||k==='Green'||k==='VK_GREEN'||k==='5'||e.code==='ColorF1Green'||(e.keyCode>0&&e.keyCode===window.KeyEvent?.VK_GREEN);
   const yellow=k==='ColorF2Yellow'||k==='Yellow'||k==='VK_YELLOW'||e.code==='ColorF2Yellow'||(e.keyCode>0&&e.keyCode===window.KeyEvent?.VK_YELLOW);
   if(!yellow&&!red&&!green&&!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter','OK','Back','0','1','2','8'].includes(k))return;
@@ -161,7 +173,7 @@ export function remote(look,point,interact,canvas){
    return;
   }
   if(red||yellow){
-   if(down&&!e.repeat&&!panel)take();
+   if(down&&!e.repeat&&!panel){take();if(aiming)setAim(false)}
    return;
   }
   if(!down){if(k.startsWith('Arrow'))ring(k,false);return}

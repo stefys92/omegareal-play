@@ -1,4 +1,4 @@
-<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII V348 · La Villa di Sangue</title>
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII V349 · La Villa di Sangue</title>
 <script>
 (function(){
  if(new URLSearchParams(location.search).get('testMine')==='1'){
@@ -70,7 +70,7 @@
  function show(mine,fade){
   cover=document.createElement('div');
   cover.style.cssText='position:fixed;inset:0;z-index:2147483647;display:grid;place-content:center;text-align:center;background:black;color:#edcf98;font:20px Georgia;letter-spacing:.14em;transition:opacity .55s;opacity:'+(fade?0:1);
-  cover.innerHTML=(mine?'MINIERA XVII':toMill?'IL MULINO':'LA VILLA DI SANGUE')+'<small style="font:14px Georgia;letter-spacing:.04em;color:#baa88f;margin-top:18px">Caricamento… · V348</small>';
+  cover.innerHTML=(mine?'MINIERA XVII':toMill?'IL MULINO':'LA VILLA DI SANGUE')+'<small style="font:14px Georgia;letter-spacing:.04em;color:#baa88f;margin-top:18px">Caricamento… · V349</small>';
   cover.insertAdjacentHTML('beforeend','<progress aria-label="Caricamento" max="100" value="2" style="width:min(72vw,330px);height:9px;margin:20px auto;accent-color:#ce9b52"></progress>');
   if(mine){
    const lite=['tv','cel','tablet','vr'].includes(url.searchParams.get('mode'))||innerWidth<960;
@@ -83,6 +83,13 @@
    label.style.cssText='font:clamp(13px,1.1vw,20px) Georgia;letter-spacing:.08em;color:#e5d6be;margin-top:1.2em';
    bar.style.cssText='justify-self:center;width:min(64vw,300px);height:6px;margin:18px auto;accent-color:#e4ac59';
    cover.insertAdjacentHTML('afterbegin','<span style="font:clamp(11px,1vw,18px) Georgia;letter-spacing:.3em;color:#dbad6c;margin-bottom:1em">LA VILLA DI SANGUE</span>');
+  }
+  if(mine&&url.searchParams.get('mode')==='tv'){
+   Object.assign(cover.style,{fontSize:'min(5.2vw,10vh)',lineHeight:'1.1',letterSpacing:'.1em',justifyItems:'center',textShadow:'0 2px 6px #000,0 0 18px #000'});
+   cover.style.backgroundImage=cover.style.backgroundImage.replace(/^radial-gradient.*?\),\s*url/,'radial-gradient(ellipse at center,#050709eb 0%,#05070999 30%,transparent 68%),url');
+   Object.assign(cover.querySelector('span').style,{fontSize:'min(2vw,4vh)',color:'#ffda96',marginBottom:'.7em'});
+   Object.assign(cover.querySelector('small').style,{fontSize:'min(2.2vw,4.4vh)',color:'#fff1d9',marginTop:'.75em'});
+   Object.assign(cover.querySelector('progress').style,{width:'38vw',height:'1.3vh',margin:'2.5vh auto 0'});
   }
   document.documentElement.append(cover);
   if(fade){cover.getBoundingClientRect();cover.style.opacity=1}
@@ -125,14 +132,14 @@ header{padding:7px 12px;font-size:13px;letter-spacing:1px;max-width:45vw}
 @media(max-height:690px){header{top:48px;padding:4px 8px}#use{bottom:12px;padding:9px 13px}}
 body.document321 #msg{display:none}
 </style>
-<header>MINIERA XVII · V348<small id="zone">La Villa di Sangue · Capitolo IV</small></header><aside id="msg">Caricamento della miniera…</aside><div id="stats"></div><div id="joy"><i id="dot"></i></div><button id="use" hidden>Entra</button>
+<header>MINIERA XVII · V349<small id="zone">La Villa di Sangue · Capitolo IV</small></header><aside id="msg">Caricamento della miniera…</aside><div id="stats"></div><div id="joy"><i id="dot"></i></div><button id="use" hidden>Entra</button>
 <script>
 const threeRoot='./vendor/three/';
 const importMap=document.createElement('script');
 importMap.type='importmap';
 const revision320=Object.fromEntries(
  'campaign tower relics vows arthur bellroom ceremony chess craft focus infirmary workshops satchel pithead surfaces villa-details'.split(' ').map(m=>['./'+m+'.mjs','./'+m+'.mjs?v=323']));
-importMap.textContent=JSON.stringify({imports:{...revision320,'./devlan-caretaker-quality.mjs?v=259':'./devlan-caretaker-quality.mjs?v=348',three:threeRoot+'build/three.module.js','three/addons/':threeRoot+'examples/jsm/'}});
+importMap.textContent=JSON.stringify({imports:{...revision320,'./devlan-caretaker-quality.mjs?v=259':'./devlan-caretaker-quality.mjs?v=349',three:threeRoot+'build/three.module.js','three/addons/':threeRoot+'examples/jsm/'}});
 document.head.appendChild(importMap);
 </script>
 <script type="module">
@@ -142,10 +149,10 @@ let report320=null;
 if(new URLSearchParams(location.search).get('registro')==='1'){
  const slate=document.createElement('span');
  slate.style.cssText='position:fixed;left:50%;bottom:2px;transform:translateX(-50%);pointer-events:none;z-index:2100;background:#110d0bd9;color:#ffe3b4;font:11px monospace;white-space:nowrap;padding:2px 6px';
- slate.textContent='Prova V348 · Salvataggio separato';
+ slate.textContent='Prova V349 · Salvataggio separato';
  document.body.append(slate);
  report320=(x,y,z,a,b)=>{
-  const text='V348 · '+[x,y,z].map(v=>v.toFixed(2)).join(' ')+' · '+[a,b].map(v=>v.toFixed(3)).join(' ');
+  const text='V349 · '+[x,y,z].map(v=>v.toFixed(2)).join(' ')+' · '+[a,b].map(v=>v.toFixed(3)).join(' ');
   if(slate.textContent!==text)slate.textContent=text;
  };
 }
@@ -155,9 +162,9 @@ import {layMasonry,trackTimber,clearBenchLamp,seepage} from './devlan-miniera-of
 import {closePortal,equipment} from './pompe293.mjs?v=323';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {attachDevLan} from './devlan-runtime.mjs?v=348';
+import {attachDevLan} from './devlan-runtime.mjs?v=349';
 import {workshop} from './devlan-miniera-reperti.mjs?v=323';
-import {mineMaterials,mineTexture,mineUV,mountPlates,propSurface,matchFinish,joinRigid} from './miniera-nightlow.mjs?v=348';
+import {mineMaterials,mineTexture,mineUV,mountPlates,propSurface,matchFinish,joinRigid} from './miniera-nightlow.mjs?v=349';
 import {configureRelief,applyMaterialRelief} from './devlan-relief.mjs';
 const $=id=>document.getElementById(id),stats=$('stats'),msg=$('msg'),use=$('use'),zone=$('zone'),joy=$('joy'),dot=$('dot');
 
@@ -169,9 +176,9 @@ if(chunk298.includes('getPointLightInfo')&&T.ShaderChunk.lights_pars_begin.inclu
 }
 const order298=(a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||
  Math.floor(a.z*400)-Math.floor(b.z*400)||a.material.id-b.material.id||a.z-b.z||a.id-b.id;
-import {pcResolution} from './devlan-pc.mjs?v=348';
+import {pcResolution} from './devlan-pc.mjs?v=349';
 const mineMode=new URLSearchParams(location.search).get('mode')||(matchMedia('(pointer:coarse)').matches?'cel':'pc');
-const tv=mineMode==='tv'?await import('./tv340.mjs?v=348'):null;
+const tv=mineMode==='tv'?await import('./tv340.mjs?v=349.1'):null;
 tv?.setup(T);
 const mineUltra=!tv&&pcResolution(mineMode);
 const mobile=!!tv||matchMedia('(pointer:coarse)').matches,renderer=new T.WebGLRenderer({antialias:mineUltra||(!mobile&&new URLSearchParams(location.search).get('pcQuality')==='quality'),powerPreference:'high-performance'});
@@ -852,7 +859,7 @@ function debris(dt){
  }
 }
 
-import {dialogue} from './voci328.mjs?v=348';
+import {dialogue} from './voci328.mjs?v=349';
 let audio;
 const cast=dialogue(()=>audio,()=>voices287.value/100);
 let registerHeard=false,plateHint=false;
@@ -1833,11 +1840,12 @@ function stationPrompt(){
  else if(pick&&ore<3&&near((ore-1)*1.24,-76.44,2.02))prompt('Estrai '+names[ore]+' · '+(strikes+1)+'/3',()=>{start288()});
  else if(ore===3&&!loaded&&near(0,-72.73,2.14))aimed321(0,1.53,-72.6,'Guarda il cassone','Carica i tre minerali',()=>{look321(0,1.56,-72.6);loaded=true;collapse=0;mix287?.rocks(.62);knock(126,1.1)});
  else if(loaded&&collapse>1&&charge&&!cleared&&near(0,-68.6,2.1))aimed321(.14,1.37,-68.58,'Guarda la miccia nella fessura','Accendi la miccia · riparati',()=>{blast=0;knock();x=1.77;z=-72.8;yaw=2.76;pitch=-.08});
+ else if(tv&&cleared&&near(0,-70.47,2.2))prompt('Sali sul carrello e torna in officina',()=>{open=true;yaw=Math.PI;pitch=-.1;enter('cart',0)});
  else if(cleared&&near(0,-70.47,1.85))aimed321(0,1.04,-70.81,'Guarda lo sportello del carrello',open?'Sali e torna in officina':'Apri lo sportello',()=>{if(open){yaw=Math.PI;pitch=-.1;enter('cart',0)}else open=true})
 }
 scene.add(camera);
 function setLabel(el,value){if(el.textContent!==value)el.textContent=value}
-function prompt(label,cb){action=cb;setLabel(use,label+(mobile?'':' · E'))}
+function prompt(label,cb){action=cb;setLabel(use,label+(tv?' · Rosso / OK':mobile?'':' · E'))}
 function enter(kind,to){unlock287();ride={kind,to,t:0,x,z,h,cart};keys.clear();sx=sy=0}
 function inCabin304(X,Z){return Math.abs(X)<1.07&&Math.abs(Z)<1.12}
 function liftReady304(){return !inside&&!ride&&!paused&&!leaving&&(h===0||h===-12)&&inCabin304(x,z)}
@@ -1930,19 +1938,19 @@ function update(dt){
   else if(h===-12&&Math.abs(x)>3.15)sideAction();
   else if(h===-12&&step===0&&Math.hypot(x+2,z+5.7)<2.35){
    const takeParts=()=>{step=1;tell('Rotaia, leva e staffe raccolte',2)};
-   if(tv?.cursor.active)aimed321(-1.81,1.08,-5.58,'','Prendi rotaia, leva e staffe · Giallo / OK',takeParts);
-   else if(tv)prompt('Prendi rotaia, leva e staffe · Rosso / OK',takeParts);
+   if(tv)prompt('Prendi rotaia, leva e staffe',takeParts);
    else aimed321(-1.81,1.08,-5.58,'Guarda i ricambi sul banco','Prendi rotaia, leva e staffe',()=>step=1);
   }
   else if(tv&&h===-12&&step===1&&Math.hypot(x-.595,z+4.758)<3.25){
-   prompt('Ripara la leva · Rosso / OK',()=>{step=2;tell('Leva montata. Avvicinati al binario interrotto.',2)});
+   prompt('Ripara la leva',()=>{step=2;tell('Leva montata. Avvicinati al binario interrotto.',2)});
   }
   else if(tv&&h===-12&&step===2&&Math.hypot(x+.67,z+8.2)<3.1){
-   prompt('Ripara la rotaia · Rosso / OK',()=>{step=3;fitting=0;tell('Rotaia riparata. Torna allo sportello del carrello.',3)});
+   prompt('Ripara la rotaia',()=>{step=3;fitting=0;tell('Rotaia riparata. Torna allo sportello del carrello.',3)});
   }
   else if(!tv&&h===-12&&step===1&&Math.hypot(x,z+6)<2.6)aimed321(.595,1.28,-4.758,'Guarda il supporto della leva','Ripara la leva',()=>step=2);
   else if(!tv&&h===-12&&step===2&&Math.hypot(x+.67,z+8.2)<2)aimed321(-.67,.17,-8.2,'Guarda il binario interrotto','Ripara la rotaia',()=>{step=3;fitting=0});
-  else if(h===-12&&step===3&&z> -5&&Math.hypot(x,z+4.4)<1.63&&!delivered)aimed321(0,1.04,-4.81,'Guarda lo sportello posteriore',open?'Sali e parti':'Apri lo sportello',()=>{if(open){yaw=0;pitch=-.09;enter('cart',66)}else open=true});
+  else if(tv&&h===-12&&step===3&&!delivered&&Math.hypot(x,z+4.4)<2.25)prompt('Sali sul carrello e parti',()=>{open=true;yaw=0;pitch=-.09;enter('cart',66)});
+  else if(!tv&&h===-12&&step===3&&z> -5&&Math.hypot(x,z+4.4)<1.63&&!delivered)aimed321(0,1.04,-4.81,'Guarda lo sportello posteriore',open?'Sali e parti':'Apri lo sportello',()=>{if(open){yaw=0;pitch=-.09;enter('cart',66)}else open=true});
  }
  const aboard=ride?.kind==='cart'||ride?.kind==='exit'||seated;
  setLabel(zone,aboard?'Galleria XVII · '+Math.round(metres)+' / '+Math.round(length)+' m · '+Math.round(speed*3.6)+' km/h':ride?'Montacarichi':cart===66?'−2 · Fronte di scavo · '+ore+'/3':h===0?'Ponte della Concessione':'−1 · Officina');
@@ -1983,7 +1991,7 @@ function back(){window.level294.go(renderer,false,window.level294.target==='solo
 let paused=false,menuHeld=false,xHeld=false;
 const pauseBox=document.createElement('div');
 pauseBox.style='position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#070504bb;color:#ffe7bd;z-index:110;font:22px Georgia';
-pauseBox.innerHTML='<small>MINIERA XVII · V348</small><strong>Partita in pausa</strong>';
+pauseBox.innerHTML='<small>MINIERA XVII · V349</small><strong>Partita in pausa</strong>';
 document.body.append(pauseBox);pauseBox.append(soundLabel287,voiceLabel287,scoreLabel291);
 function togglePause(value){
  paused=value;pause287();keys.clear();sx=sy=0;finger=null;previous='';
@@ -2027,7 +2035,7 @@ const panel=document.createElement('canvas');panel.width=1024;panel.height=112;
 const ink=panel.getContext('2d'),map=new T.CanvasTexture(panel);map.colorSpace=T.SRGBColorSpace;
 const hint=new T.Mesh(new T.PlaneGeometry(1.05,.115),new T.MeshBasicMaterial({map,transparent:true,depthTest:false,depthWrite:false}));hint.renderOrder=999;hint.position.set(0,-.32,-1);camera.add(hint);hint.visible=false;
 function drawHint(){
- const label=paused?'V348   ·   B/Y Riprendi   ·   A Menu principale   ·   X Zaino':reading>0?notice:showVR&&vrLabel?vrLabel:ride?.kind==='cart'?Math.round(metres)+' m    ·    '+Math.round(speed*3.6)+' km/h'+(showVR?'    ·    '+vrLabel:''):action?use.textContent.replace(/ · E$/,'')+'  ·  A':(!msg.hidden?msg.textContent:'X · Zaino     B/Y · Menu     A · Interagisci');
+ const label=paused?'V349   ·   B/Y Riprendi   ·   A Menu principale   ·   X Zaino':reading>0?notice:showVR&&vrLabel?vrLabel:ride?.kind==='cart'?Math.round(metres)+' m    ·    '+Math.round(speed*3.6)+' km/h'+(showVR?'    ·    '+vrLabel:''):action?use.textContent.replace(/ · E$/,'')+'  ·  A':(!msg.hidden?msg.textContent:'X · Zaino     B/Y · Menu     A · Interagisci');
  if(previous===label)return;previous=label;ink.clearRect(0,0,1024,112);ink.fillStyle='#100c09dd';ink.fillRect(0,0,1024,112);ink.fillStyle='#ffe2ad';ink.font='36px Georgia';ink.textAlign='center';ink.fillText(label,512,69,980);map.needsUpdate=true
 }
 renderer.xr.addEventListener('sessionstart',()=>{anchored=false;resetVR();hint.visible=true;bar.style.display='none';keys.clear()});
@@ -2787,7 +2795,7 @@ function finishVR(){
 window.level294.stage(96);
 import {archiveReady,obstruction,canTakeBadge} from './rules319.mjs?v=323';
 import {journal,record} from './vows.mjs?v=329';
-import {purification} from './fusion.mjs?v=348';
+import {purification} from './fusion.mjs?v=349';
 const prior297=window.transfer317;
 if(!prior297)throw new Error('Percorso del cimitero incompleto.');
 const vow=prior297.case297=record(prior297.case297),depth=vow.depth;

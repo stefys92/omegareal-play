@@ -1,8 +1,8 @@
-OMEGAREAL V348  /  TV
+OMEGAREAL V349  /  TV
 Base OmegaReal 9055236 e OmegaReal Play dbdd150. Il camino usa le fiamme, le braci e il legno del salone di La Villa del Sangue. Fiamme, braci, scintille e luce passano da arancio a blu e ritorno in 12 secondi.
 
 Estrai in una cartella nuova. Non richiede di sovrascrivere la versione precedente.
-Per PC usa AVVIA-V348.cmd con Python installato. In Impostazioni > Risoluzione PC scegli Ultra oppure Standard. Ultra è riservata ai PC recenti molto performanti.
+Per PC usa AVVIA-V349.cmd con Python installato. In Impostazioni > Risoluzione PC scegli Ultra oppure Standard. Ultra è riservata ai PC recenti molto performanti.
 Per Quest 3 puoi usare il tuo server HTTPS WebXR abituale con questa cartella e il percorso /vr/?vrQuality=detail.
 
 Prova USB locale da Windows senza pubblicazione
