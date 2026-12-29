@@ -136,6 +136,48 @@ export function remote(look,point,interact,canvas){
   }
   requestAnimationFrame(repeat);
  }
+ // TV mouse mode is opt-in. Browser chrome is outside the page.
+ const mouse=document.createElement('button');
+ const english=document.documentElement.lang==='en';
+ const title=english?'Mouse · Full screen':'Mouse · Schermo intero';
+ mouse.type='button';mouse.textContent=title;
+ mouse.style.cssText='position:fixed;left:2vw;bottom:10vh;z-index:16;background:#160f0dea;color:white;border:1px solid #dcb779;border-radius:6px;padding:.45em .75em;font:600 clamp(14px,1.8vh,26px) system-ui';
+ document.body.append(mouse);
+ const locked=()=>document.pointerLockElement===canvas;
+ const blocked=()=>visible(menu)||visible(pause)||visible(document.querySelector('#inventory-panel'))||document.querySelector('dialog[open]');
+ function syncMouse(){
+  const busy=!!blocked();
+  if(busy&&locked())document.exitPointerLock();
+  mouse.hidden=busy||locked();
+  if(locked()&&!busy&&document.activeElement!==canvas)restoreFocus()
+ }
+ const watch=new MutationObserver(syncMouse);
+ for(const el of [menu,pause,document.querySelector('#inventory-panel')])if(el)watch.observe(el,{attributes:true,attributeFilter:['hidden','style','class']});
+ watch.observe(document.body,{attributes:true,attributeFilter:['open'],subtree:true,childList:true});
+ document.addEventListener('pointerlockchange',syncMouse);
+ function unavailable(){
+  mouse.textContent=english?'Mouse unlocked · Green to aim':'Mouse libero · Verde per mirare';
+ }
+ document.addEventListener('pointerlockerror',unavailable);
+ mouse.onclick=e=>{
+  e.stopPropagation();setAim(false);restoreFocus();
+  try{
+   if(canvas.requestPointerLock)canvas.requestPointerLock()?.catch(unavailable);
+   else unavailable();
+  }catch{unavailable()}
+  const root=document.documentElement,full=root.requestFullscreen||root.webkitRequestFullscreen;
+  if(full&&!document.fullscreenElement&&!document.webkitFullscreenElement){
+   try{full.call(root)?.catch(()=>{})}catch{}
+  }
+ };
+ document.addEventListener('mousemove',e=>{
+  if(locked()&&!blocked()&&!aiming)look(-.003*(e.movementX||0),-.003*(e.movementY||0));
+ });
+ addEventListener('click',e=>{
+  if(!locked()||blocked()||e.target!==canvas)return;
+  e.preventDefault();e.stopImmediatePropagation();take();
+ },true);
+ syncMouse();
  let lastPress=-Infinity;
  function take(){
   const now=performance.now();
