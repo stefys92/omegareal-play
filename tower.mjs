@@ -30,6 +30,22 @@ export function tower({scene}){
   }
   for(const d of [-1,1]){
    const X=w*d/2;
+   if(trim===timber){
+    box(u,trim,X,k/2,.058,r*1.64,k,.257);
+    for(const y of [.23,k-.08]){
+     box(u,wrought,X,y,.058,r*1.83,.146,.279);
+     for(const side of [-1,1])oval(u,pull,X+side*.094,y,.2,.019,.019,.012)
+    }
+    const curve=new T.CubicBezierCurve3(new T.Vector3(X,k,.058),new T.Vector3(X,k+w*.31,.058),new T.Vector3(.23*w*d,h-w*.16,.058),new T.Vector3(0,h,.058));
+    const g=new T.TubeGeometry(curve,24,.154,12,false),uv=g.attributes.uv;
+    for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*curve.getLength()/1.45,uv.getY(i)*.67);
+    mesh(u,g,trim);
+    if(d===1){
+     box(u,wrought,0,h,.056,.21,.21,.325).rotation.z=pi/4;
+     oval(u,pull,0,h,.224,.036,.036,.019)
+    }
+    continue
+   }
    cyl(u,trim,X,k/2,.01,r,k,r*1.14,10);
    cyl(u,trim,X,k,.01,r*1.61,r*1.68,r*1.3,10);
    cyl(u,trim,X,.18,.01,r*1.32,.37,r*1.56,10);
@@ -51,8 +67,8 @@ export function tower({scene}){
  }
  // Footings terminate at each jamb, never across the doorway.
  // One solid timber cap per corner. Both slopes share the same diagonal edge.
- const timber=grain('noce-220',0x92afaa,.81);
- timber.emissiveMap=timber.map;timber.emissive.setHex(0x586952);
+ const timber=grain('legno_vecchio',0xe8c59f,.83);
+ timber.emissiveMap=timber.map;timber.emissive.setHex(0xb08861);
  for(let i=0;i<4;i++){
   const corner=obj(m);corner.rotation.y=i*pi/2;
   box(corner,timber,2.411,3.745,2.411,1.282,.114,1.282);
@@ -124,7 +140,7 @@ export function tower({scene}){
   }
   oval(clock,patina,0,12.08,2.536,.151,.151,.06);
   if(!i){
-   arch(w,0,.15,2.411,2.27,5.14,oak,mould,.182);
+   arch(w,0,.15,2.411,2.27,5.14,oak,timber,.182);
    arch(w,0,.15,2.572,2.53,5.45,null,stone,.105);
    // Recessed plank seams, forged iron, edging and studs.
    for(let n=-4;n<=4;n++){

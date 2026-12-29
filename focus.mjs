@@ -55,7 +55,7 @@ export function inspection(ctx,done){
    for(const o of [...pointers,...buttons,caption].filter(Boolean)){
     o.geometry.dispose();o.material.map?.dispose();o.material.dispose()
    }
-   pointers.length=buttons.length=0;caption=null;
+   pointers.length=buttons.length=0;caption=null;aHeld=true;
    exitXR.geometry.dispose();exitXR.material.map.dispose();exitXR.material.dispose();exitXR=null;
    screen.removeFromParent();screen.geometry.dispose();screen.material.dispose();rt.dispose();screen=rt=null}
   p=null;objects=[];ctx.reset();hud.hidden=closeButton.hidden=true;line.textContent='';document.body.classList.remove('spirit308')
@@ -82,7 +82,12 @@ export function inspection(ctx,done){
   focusRing.quaternion.copy(eye.quaternion);focusRing.visible=true
  }
  const pointers=[],buttons=[];
- let caption;
+ for(let i=0;i<2;i++){
+  const c=renderer.xr.getController(i);
+  c.addEventListener('connected',e=>c.userData.focusHand=e.data.handedness);
+  c.addEventListener('disconnected',()=>delete c.userData.focusHand)
+ }
+ let caption,aHeld=true;
  function overlay(o,order){
   Object.assign(o.material,{transparent:true,depthWrite:false,depthTest:false,toneMapped:false,fog:false});
   o.renderOrder=order;return o
@@ -92,9 +97,9 @@ export function inspection(ctx,done){
    const dot=overlay(mesh(screen,new T.CircleGeometry(.011,16),new T.MeshBasicMaterial({color:i?0xffdd73:0x78edff}),0,0,.012),29004);
    dot.visible=false;pointers.push(dot)
   }
-  if(index!==4)return;
+  if(index===4)
   for(let i=0;i<4;i++)buttons.push(overlay(plaque(screen,String(i+1),.19,.084,(i-1.5)*.244,-.447,.005),29002));
-  caption=overlay(plaque(screen,line.textContent,1.10,.078,0,.447,.005),29002);
+  caption=overlay(plaque(screen,line.textContent,1.31,.085,-.092,.574,.005),29002);
  }
  function trace(c){
   c.updateWorldMatrix(true,false);screen.updateWorldMatrix(true,true);
@@ -153,6 +158,14 @@ export function inspection(ctx,done){
     exitXR.renderOrder=screen.renderOrder+1;prepareVR()
    }
    aimVR();
+   const right=Array.from(renderer.xr.getSession?.()?.inputSources||[]).find(s=>s.handedness==='right');
+   const aDown=!!right?.gamepad?.buttons[4]?.pressed;
+   const tap=aDown&&!aHeld;aHeld=aDown;
+   if(tap){
+    const c=[0,1].map(i=>renderer.xr.getController(i)).find(c=>c.visible&&c.userData.focusHand==='right');
+    if(c)press({target:c});
+    if(!p||!screen)return false
+   }
    const dst=renderer.getRenderTarget();renderer.xr.enabled=false;screen.visible=false;
    try{renderer.setRenderTarget(rt);renderer.render(view,eye)}finally{renderer.setRenderTarget(dst);renderer.xr.enabled=true;screen.visible=true}
    return false

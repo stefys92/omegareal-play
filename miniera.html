@@ -1734,7 +1734,11 @@ function inSight321(tx,ty,tz,cos=.86){
   X=tx-x,Y=ty-1.64,Z=tz-z,d=Math.hypot(X,Y,Z)||1;
  const front=-X*Math.sin(a)-Z*Math.cos(a);
  const depth=front*Math.cos(b)+Y*Math.sin(b);
- if(renderer.xr.isPresenting)return front>.78*Math.hypot(X,Z);
+ if(renderer.xr.isPresenting){
+  if(front>.78*Math.hypot(X,Z))return true;
+  aimPoint334.set(tx,ty+h,tz-offset());
+  return hands302.some(hand=>hand.visible&&controllerRay334(hand).distanceSqToPoint(aimPoint334)<.29*.29)
+ }
  const edge=depth*Math.tan(camera.fov*Math.PI/360)*.93;
  return depth>cos*d&&Math.abs(X*Math.cos(a)-Z*Math.sin(a))<edge*camera.aspect&&Math.abs(Y*Math.cos(b)-front*Math.sin(b))<edge
 }
@@ -1934,13 +1938,14 @@ renderer.xr.addEventListener('sessionend',()=>{if(show302)close302();anchored=fa
 function xrInput(dt){quality.update(dt);
  forwardXR=sideXR=0;const session=renderer.xr.getSession();if(!session)return;
  headAngle=headEuler.setFromQuaternion(headQ).y;
- let trigger=false,turn=0,menuDown=false,xDown=false,nextPage=false;
+ let trigger=false,source334=null,turn=0,menuDown=false,xDown=false,nextPage=false;
  for(const source of session.inputSources){
  const pad=source.gamepad;if(!pad)continue;
+ if(pad.buttons[0]?.pressed){trigger=true;source334=source}
  nextPage||=source.handedness==='right'&&!!pad.buttons[4]?.pressed;
  menuDown||=!!pad.buttons[5]?.pressed;if(source.handedness==='left')xDown=!!pad.buttons[4]?.pressed||(pad.buttons.length<5&&!!pad.buttons[3]?.pressed);const axis=i=>Math.abs(pad.axes[i]||0)>.19?pad.axes[i]:0;
  if(source.handedness==='left'){const click=!!pad.buttons[3]?.pressed;if(pad.buttons.length>=5&&click&&!heldStats)showVR=!showVR;heldStats=click;sideXR=axis(2);forwardXR=-axis(3)}
- else {turn=axis(2);trigger=pad.buttons[0]?.pressed||pad.buttons[4]?.pressed;
+ else {turn=axis(2);trigger||=!!pad.buttons[4]?.pressed;
  }
  }
  const toggled=menuDown&&!menuHeld;
@@ -1962,7 +1967,14 @@ function xrInput(dt){quality.update(dt);
  if(paused||toggled){pressed=trigger;forwardXR=sideXR=0;return}
  if(!snap&&Math.abs(turn)>.7){yaw-=Math.sign(turn)*Math.PI/6;snap=true}
  if(Math.abs(turn)<.3)snap=false;
- if(trigger&&!pressed)activate();pressed=trigger;
+ if(trigger&&!pressed){
+  if(inside&&ward.ready&&ward.age<0&&!register284.visible){
+   const hand=source334?hands302.find(o=>o.userData.source334===source334):null;
+   const note=wardAim334(hand);
+   if(note>=0)wardUse285(note);else tell('Punta un simbolo e premi il grilletto.',1.1)
+  }else activate()
+ }
+ pressed=trigger;
 }
 
 // Isolated ride preview without inventory or save changes.
@@ -2156,6 +2168,29 @@ function ring286(i,level=1){unlock287();
   }
  }catch{}
 }
+const aimRay334=new T.Raycaster(),aimPoint334=new T.Vector3();
+function controllerRay334(hand){
+ hand.updateWorldMatrix(true,false);aimRay334.setFromXRController(hand);return aimRay334.ray
+}
+function wardAim334(hand){
+ const test=c=>{
+  if(!c.visible)return -1;
+  const ray=controllerRay334(c);
+  let nearest=.215*.215,note=-1;
+  for(const p of ward.plates){
+   if(!p.visible)continue;
+   const distance=ray.distanceSqToPoint(p.getWorldPosition(aimPoint334));
+   if(distance<nearest){nearest=distance;note=p.userData.note}
+  }
+  return note
+ };
+ if(hand)return test(hand);
+ for(const side of ['right','left']){
+  const c=hands302.find(o=>o.userData.source334?.handedness===side);
+  if(c){const n=test(c);if(n>=0)return n}
+ }
+ return -1
+}
 function wardUse285(i){
  if(ward.age>=0||ward.hit>0)return;
  const item=ward.items[i];
@@ -2192,7 +2227,8 @@ function wardAction285(D){ward.ready=false;
   prompt('Ascolta la voce nel muro',()=>{ward.asked=true;nurse(1)});
  }else if(ward.mask!==7)prompt('Esamina il foro nella pietra',()=>tell(wardHint285(),7));
  else if(ward.hit<=0){
-  ward.ready=true;const i=x<5.615?0:x>6.385?2:1;
+  ward.ready=true;const i=renderer.xr.isPresenting?wardAim334():x<5.615?0:x>6.385?2:1;
+  if(i<0){prompt('Punta un simbolo con il controller',()=>{});return true}
   prompt('Ricorda · '+tools285[i].toLowerCase()+' · '+ward.index+'/3',()=>wardUse285(i))
  }
  return true
@@ -2212,10 +2248,11 @@ function wardFrame285(dt,t){
   if(cue!=null&&cast.pending('Infermiera-'))w.age=Math.min(w.age+dt,cue-.001);
   else w.age+=dt;
  }
+ const pointed=renderer.xr.isPresenting&&w.ready&&w.age<0?wardAim334():-1;
  if(w.age<1.5||w.plates[0]?.visible)w.plates.forEach((p,i)=>{
   const active=order285.indexOf(i)<w.index;
-  p.material.emissive.setHex(active?0x22b69e:0x313a3e);
-  p.material.emissiveIntensity=(active?.75:.26)+(i===w.selected?w.hit*2:0);
+  p.material.emissive.setHex(i===pointed?0xffb840:active?0x22b69e:0x313a3e);
+  p.material.emissiveIntensity=(i===pointed?1:active?.75:.26)+(i===w.selected?w.hit*2:0);
   p.position.z=.215+(i===w.selected?.018*w.hit*Math.sin(65*t):0);
   if(w.age>=1.1){p.visible=false;for(const trim of p.userData.trim)trim.visible=false}
  });
@@ -2754,6 +2791,8 @@ let itemsAll302=[],selected302=-1;
 const packRay=new T.Raycaster(),packPoint=new T.Vector3(),packPlane=new T.Plane(new T.Vector3(0,0,1),-.13);
 const hands302=[0,1].map(i=>{
  const hand=renderer.xr.getController(i);base.add(hand);
+ hand.addEventListener('connected',e=>hand.userData.source334=e.data);
+ hand.addEventListener('disconnected',()=>delete hand.userData.source334);
  hand.addEventListener('select',()=>{
   if(!show302||!pack302)return;
   const slot=point302(hand);
