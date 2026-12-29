@@ -36,7 +36,7 @@ export function controllers({menu,pause,canvas,look,interact,inventory}){
   if(!visible(menu)&&!visible(pause))return;
   move();origin=document.activeElement;box.showModal();close.focus();refresh();
  }
- function refresh(){keys.textContent=tr('In ascolto dei tasti…','Listening for input…');update()}
+ function refresh(){learning=true;keys.textContent=tr('In ascolto dei tasti…','Listening for input…');update()}
  scan.onclick=refresh;close.onclick=()=>box.close();
  box.onclose=()=>{if(visible(origin))origin.focus()};
  function add(){
@@ -61,6 +61,8 @@ export function controllers({menu,pause,canvas,look,interact,inventory}){
   else if(['Enter','OK','Select'].includes(e.key)||[13,23].includes(e.keyCode))document.activeElement.click();
   else if(e.key.startsWith('Arrow')||[37,38,39,40].includes(e.keyCode))(document.activeElement===close?scan:close).focus();
  },true);
+ let customX=null,learning=false;
+ const binding=pad=>'omega.cross.'+pad.id+'.'+pad.buttons.length;
  function update(){
   let pad=null,error='';
   try{
@@ -75,10 +77,16 @@ export function controllers({menu,pause,canvas,look,interact,inventory}){
   if(!box.open&&document.querySelector('#villa-boot:not([hidden])')){move();return}
   const b=pad.buttons.map(x=>x.pressed),a=pad.axes;
   const standard=pad.mapping==='standard';
-  if(id!==pad.id){move();previous=b;id=pad.id}
+  if(id!==pad.id){
+   move();previous=b.slice();id=pad.id;customX=null;
+   try{const saved=localStorage.getItem(binding(pad));if(saved!==null&&Number.isInteger(+saved)&&+saved>=0&&+saved<b.length)customX=+saved}catch{}
+  }
+  // Raw Sony layouts may put Cross at 14. Never overlay virtual D-pad buttons on raw indices.
+  const legacy=/playstation.*3|dualshock.*3|054c.*0268/i.test(id)&&b.length>=17;
+  const cross=standard?0:(customX??(legacy?14:0));
   const old=previous;previous=b;
   // Let the left stick navigate menus like a D-pad.
-  if(!box.open){
+  if(standard&&!box.open){
    b[12] ||= a[1]<-.6;b[13] ||= a[1]>.6;
    b[14] ||= a[0]<-.6;b[15] ||= a[0]>.6;
   }
@@ -86,10 +94,28 @@ export function controllers({menu,pause,canvas,look,interact,inventory}){
   if(box.open){
    status.textContent=pad.id+'\n'+(standard?tr('Connesso','Connected'):tr('Rilevato · mappatura non standard','Detected · nonstandard mapping'));
    readout.textContent=tr('Tasti ','Buttons ')+(b.map((v,i)=>v?i:null).filter(n=>n!==null).join(', ')||'—')+' · '+tr('Assi ','Axes ')+a.slice(0,6).map(n=>n.toFixed(2)).join('  ');
+   if(!standard){
+    const pressed=b.findIndex((down,i)=>down&&!old[i]);
+    if(learning&&pressed>=0){
+     learning=false;
+     customX=pressed;
+     try{localStorage.setItem(binding(pad),String(pressed))}catch{}
+    }
+    status.textContent+='\n'+(learning?tr('Premi ✕ per assegnare Interagisci','Press ✕ to bind Use'):tr('✕ Interagisci · tasto ','✕ Use · button ')+customX);
+   }
    move();if(standard&&(edge(1)||edge(9)))box.close();return
   }
-  if(!standard||document.hidden||!document.hasFocus()){move();return}
+  if(document.hidden||!document.hasFocus()){move();return}
   const panel=document.querySelector('dialog[open]')||(visible(menu)?menu:visible(pause)?pause:null);
+  if(!standard){
+   move();
+   if(!edge(cross))return;
+   if(panel){
+    const selected=panel.contains(document.activeElement)?document.activeElement:null;
+    (selected||panel.querySelector('button:not(:disabled)'))?.click();
+   }else if(!visible(document.querySelector('#inventory-panel')))interact();
+   return;
+  }
   if(panel){
    move();
    const list=Array.from(panel.querySelectorAll('button:not(:disabled)')).filter(visible),i=list.indexOf(document.activeElement);
