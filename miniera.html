@@ -1,6 +1,12 @@
 <!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII V334 · La Villa di Sangue</title>
 <script>
 (function(){
+ if(new URLSearchParams(location.search).get('testMine')==='1'){
+  window.mineTest334=true;
+  window.transfer317={p:[40,0,-8.25],caretaker:{lanterna:true,pala:true,tenaglie:true,fiammiferi:true,lente:true,innaffiatoio:true,straccio:true},
+   case297:{version:317,asked:127,solved:127,taken:127,mask:127,open:true,depth:{light:true}}};
+  const u=new URL(location.href);u.searchParams.delete('prova');u.searchParams.set('passaggio','test-mine');history.replaceState(null,'',u);return
+ }
  let slots;
  try{slots=[sessionStorage.getItem('villa294'+(new URLSearchParams(location.search).get('registro')==='1'?'-registro320':'')),localStorage.getItem('villa4-save'+(new URLSearchParams(location.search).get('registro')==='1'?'-registro320':''))].map(v=>JSON.parse(v||'null'))}catch{slots=[]}
  const save=slots[1]||slots[0],v=save?.case297;
@@ -44,7 +50,7 @@
    busy=true;show(mine,true);
    const q=new URLSearchParams(location.search);
    for(const k of ['prova','refresh','retry'])q.delete(k);
-   q.set('passaggio',kind);q.set('v','334c');if(kind==='resume'&&toMill)q.set('arrivo','mulino');
+   q.delete('testMine');q.set('passaggio',kind);q.set('v','334q');if(kind==='resume'&&toMill)q.set('arrivo','mulino');
    setTimeout(()=>{
     renderer.setAnimationLoop(null);
     location.replace((mine?'./miniera.html?':'./?')+q);
@@ -1898,10 +1904,10 @@ function permitDeparture(){
  return false
 }
 function leaveMine(destination){
- if(destination==='home'&&!permitDeparture())return;
+ if(destination==='home'&&!window.mineTest334&&!permitDeparture())return;
  if(leaving)return;
  saveDepth(true);leaving=true;
- const go=()=>{if(destination==='mill'){window.level294.go(renderer,false,'resume',true);return}if(destination==='home'){back();return}
+ const go=()=>{if(window.mineTest334&&destination!=='refresh'){back();return}if(destination==='mill'){window.level294.go(renderer,false,'resume',true);return}if(destination==='home'){back();return}
  const u=new URL(location.href);u.searchParams.delete('v');u.searchParams.set('refresh',Date.now());location.replace(u.href)};
  const session=renderer.xr.getSession();
  if(session)session.end().then(go).catch(()=>{if(destination==='mill')go();else leaving=false});else go()
@@ -2663,6 +2669,7 @@ function saveDepth(force=false){
  const sig=JSON.stringify(next);
  if(!force&&sig===stamp)return;
  Object.assign(depth,next);
+ if(window.mineTest334){stamp=sig;return}
  const data=JSON.stringify(prior297);
  try{sessionStorage.setItem('villa294'+(new URLSearchParams(location.search).get('registro')==='1'?'-registro320':''),data)}catch{}
  try{localStorage.setItem('villa4-save'+(new URLSearchParams(location.search).get('registro')==='1'?'-registro320':''),data);stamp=sig}catch{}
@@ -2674,6 +2681,10 @@ function restoreWard(){
   ward.age=63;ward.spoken=7;for(const plate of ward.plates){plate.visible=false;for(const trim of plate.userData.trim)trim.visible=false}
   for(const shard of ward.shards)if(!shard.r)shard.o.visible=false
  }
+}
+if(window.mineTest334){
+ h=Lift.position.y=-12;x=0;z=-2.65;yaw=0;pitch=-.12;
+ pauseBox.querySelector('small').textContent='TEST MINIERA - Nessun salvataggio';
 }
 if(depth.fromEmily){delete depth.fromEmily;z=13.4}
 found=!!depth.found;badge.visible=!found;spent283=!!depth.spent;

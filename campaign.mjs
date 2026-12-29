@@ -1,7 +1,7 @@
 import {dialogue} from './voci328.mjs';
 import {makeEdward} from './edward.mjs?v=329';
 import {grain as clothFinish} from './craft.mjs?v=323';
-import {church as towerBase} from './tower.mjs?v=334p';
+import {church as towerBase} from './tower.mjs?v=334q';
 const [towerX,,towerZ]=towerBase;
 const towerExit=()=>[towerX,0,towerZ+5.11];
 import {X,TOP,stairHeight,stairBlock} from './bellroom.mjs?v=334p';
@@ -9,7 +9,7 @@ import {votives} from './rules319.mjs';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {advance,gifts,objective} from './vows.mjs?v=323';
 import {inspection} from './focus.mjs?v=334k';
-import {buildWorld} from './relics.mjs?v=334p';
+import {buildWorld} from './relics.mjs?v=334q';
 import {cinema} from './ceremony.mjs?v=333';
 
 export const sites=[

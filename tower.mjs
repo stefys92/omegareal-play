@@ -50,6 +50,30 @@ export function tower({scene}){
   }else box(m,mould,0,y,0,w,h,w)
  }
  // Footings terminate at each jamb, never across the doorway.
+ // One solid timber cap per corner. Both slopes share the same diagonal edge.
+ const timber=grain('noce-220',0x92afaa,.81);
+ timber.emissiveMap=timber.map;timber.emissive.setHex(0x586952);
+ for(let i=0;i<4;i++){
+  const corner=obj(m);corner.rotation.y=i*pi/2;
+  box(corner,timber,2.411,3.745,2.411,1.282,.114,1.282);
+  const cap=box(corner,timber,2.41,4.412,2.41,1.2,1.24,1.2);
+  const pos=cap.geometry.attributes.position;
+  for(let j=0;j<pos.count;j++)if(pos.getY(j)>0){
+   if(pos.getX(j)>0)pos.setX(j,.34);
+   if(pos.getZ(j)>0)pos.setZ(j,.34);
+  }
+  cap.geometry.computeVertexNormals();
+  box(corner,timber,2.28,5.059,2.28,1.012,.076,1.012);
+  for(const [y,end] of [[3.92,2.984],[4.9,2.778]]){
+   const span=end-1.81,mid=end-span/2;
+   box(corner,wrought,mid,y,end,span,.06,.03).rotation.x=-.207;
+   box(corner,wrought,end,y,mid,.03,.06,span).rotation.z=.207;
+   for(const a of [1.92,end-.11]){
+    oval(corner,bead,a,y,end+.016,.021,.021,.012,8);
+    oval(corner,bead,end+.016,y,a,.012,.021,.021,8)
+   }
+  }
+ }
  const dial=canvas(1024,1024,(a,W)=>{
   a.translate(512,512);const bg=a.createRadialGradient(0,0,32,0,0,512);
   bg.addColorStop(0,'#fff7d2');bg.addColorStop(.79,'#f3d9ac');bg.addColorStop(1,'#b59268');a.fillStyle=bg;a.fillRect(-512,-512,W,W);
@@ -74,8 +98,8 @@ export function tower({scene}){
     const width=.826-.009*k;
     box(w,k<2?damp:stone,x,.236+k*.475,2.51,width,.469,.91-.008*k);
    }
-   for(const [h,r,v] of [[.11,.977,.21],[.29,.91,.144],[.417,.851,.088],[3.745,.84,.114]])box(w,h<.35?damp:mould,x,h,2.513,r,v,r+.04);
-   box(w,mould,x,4.39,2.75,.744,1.33,.24).rotation.x=-.26;
+   for(const [h,r,v] of [[.11,.977,.21],[.29,.91,.144],[.417,.851,.088]])box(w,h<.35?damp:mould,x,h,2.513,r,v,r+.04);
+
    for(let y of [5.96,9.96,14.35])box(w,mould,x,y,2.49,.85,.138,.895);
    const win=arch(w,.598*d,6.53,2.392,.73,2.87,light,mould,.092);
    for(let j=0;j<4;j++)box(win,lead,0,.39+j*.562,.033,.69,.038,.045);
@@ -204,7 +228,7 @@ export function tower({scene}){
  // Bell detail can be culled inside the tower or behind the roof line.
  root.userData.frame=frame;
  // Keep the tower silhouette readable through the cemetery fog.
- for(const material of [stone,mould,damp,slates,oak,alloy,light,shadow,lead,wrought,bead,pull]){
+ for(const material of [stone,mould,timber,damp,slates,oak,alloy,light,shadow,lead,wrought,bead,pull]){
   material.onBeforeCompile=shader=>{
    shader.vertexShader=shader.vertexShader.replace('#include <fog_vertex>',[
     '#include <fog_vertex>','#ifdef USE_FOG','vFogDepth *= 0.39;','#endif'

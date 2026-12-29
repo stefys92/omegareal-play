@@ -32,7 +32,8 @@
    busy=true;show(mine,true);
    const q=new URLSearchParams(location.search);
    for(const k of ['prova','refresh','retry'])q.delete(k);
-   q.set('passaggio',kind);q.set('v','334p');
+   if(kind==='test-mine')q.set('testMine','1');
+   q.set('passaggio',kind);q.set('v','334q');
    setTimeout(()=>{
     renderer.setAnimationLoop(null);
     location.replace((mine?'./miniera.html?':'./?')+q);
@@ -98,7 +99,7 @@ body.mobile-ui:is(.v321-film,:has(#villa-menu:not([hidden]))) #devlan-profile-pa
 body,canvas{user-select:none;-webkit-user-select:none}input,textarea,[contenteditable=true]{user-select:text;-webkit-user-select:text}
 </style><div id="hud"><b>La Villa di Sangue 4 · V334</b><br><small>WASD / frecce · Maiusc per correre · trascina per guardare<br>Touch: joystick + trascina lo schermo<br>VR: sinistra cammina · destra ruota<br>Seconda cripta: avvicinati al cancello per aprirlo<br>Inventario: I / Zaino / X sinistro · B/Y: menu</small><br><span id="stats"></span></div><div id="touchpad" aria-label="Joystick movimento"><div id="stick"></div></div><audio id="soundtrack" src="./assets/audio/music/ambient.mp3" loop preload="auto" playsinline></audio><script type="module">
 import {createBackpack} from './assets/menu/pack302.js?v=323';
-import {createVillaMenu} from './assets/menu/menu317.js?v=330';
+import {createVillaMenu} from './assets/menu/menu317.js?v=334q';
 import {createBootExperience} from './assets/menu/experience.js?v=330';
 import {isAppleMobile,installAppleMobileTextures} from './devlan-ios.mjs?v=254';
 import * as T from 'three';
@@ -1435,7 +1436,7 @@ const portal296=new T.Group();portal296.position.set(40,0,-12);scene.add(portal2
 const boards297=pithead(portal296);
 import {votives as candleOrder} from './rules319.mjs?v=323';
 import {gifts,souls,record,journal,advance,count,hints} from './vows.mjs?v=323';
-import {campaign} from './campaign.mjs?v=334p';
+import {campaign} from './campaign.mjs?v=334q';
 let case297=record(),until297=0;
 const bag297=journal(()=>case297,()=>[...(case297.letters?['Carte del custode']:[]),...(hasCryptKey?['Chiave della cripta']:[])]);
 const archive297=document.createElement('button');archive297.textContent='Lettere e indizi';archive297.style.cssText='position:absolute;top:-44px;left:2px;transform:none;width:auto;height:40px;padding:8px;background:#23160c;color:#ffe5ba;border:1px solid #aa8750';inventoryPanel.append(archive297);archive297.onclick=()=>bag297.show();
