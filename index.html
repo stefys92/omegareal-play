@@ -32,7 +32,7 @@
    busy=true;show(mine,true);
    const q=new URLSearchParams(location.search);
    for(const k of ['prova','refresh','retry'])q.delete(k);
-   q.set('passaggio',kind);q.set('v','334b');
+   q.set('passaggio',kind);q.set('v','334p');
    setTimeout(()=>{
     renderer.setAnimationLoop(null);
     location.replace((mine?'./miniera.html?':'./?')+q);
@@ -46,7 +46,7 @@ const importMap=document.createElement('script');
 importMap.type='importmap';
 const revision320=Object.fromEntries(
  'campaign tower relics vows arthur bellroom ceremony chess craft focus infirmary workshops satchel pithead surfaces villa-details'.split(' ').map(m=>['./'+m+'.mjs','./'+m+'.mjs?v=323']));
-importMap.textContent=JSON.stringify({imports:{...revision320,'./bellroom.mjs':'./bellroom.mjs?v=332','./bellroom.mjs?v=323':'./bellroom.mjs?v=332','./chess.mjs?v=323':'./chess.mjs?v=328',...Object.fromEntries(['workshops','relics','focus','vows'].flatMap(m=>['','?v=323'].map(q=>['./'+m+'.mjs'+q,'./'+m+'.mjs?v=331']))),three:threeRoot+'build/three.module.js','three/addons/':threeRoot+'examples/jsm/'}});
+importMap.textContent=JSON.stringify({imports:{...revision320,'./bellroom.mjs':'./bellroom.mjs?v=334p','./bellroom.mjs?v=323':'./bellroom.mjs?v=334p','./chess.mjs?v=323':'./chess.mjs?v=328',...Object.fromEntries(['workshops','relics','focus','vows'].flatMap(m=>['','?v=323'].map(q=>['./'+m+'.mjs'+q,'./'+m+'.mjs?v=331']))),three:threeRoot+'build/three.module.js','three/addons/':threeRoot+'examples/jsm/'}});
 document.head.appendChild(importMap);
 </script><style>body{margin:0;background:#111;overflow:hidden;font:14px system-ui;color:#eee}#hud{position:absolute;top:16px;left:16px;background:#111b;padding:15px;border:1px solid #7775;border-radius:10px;pointer-events:none}#hud b{font-size:20px}#hud small{color:#bbb}canvas{display:block}button{cursor:pointer}</style><style>canvas{touch-action:none}#touchpad{display:none;position:fixed;left:22px;bottom:28px;width:132px;height:132px;border-radius:50%;background:#0007;border:2px solid #ffffff50;touch-action:none;z-index:10}#stick{position:absolute;left:43px;top:43px;width:46px;height:46px;border-radius:50%;background:#ffffff80;pointer-events:none}@media(pointer:coarse){#touchpad{display:block}#hud{font-size:11px;max-width:70%;padding:8px}#hud b{font-size:14px}}</style><link rel="stylesheet" href="assets/menu/menu.css?v=108"><style>body.mobile-ui #touchpad{left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:96px;height:96px}body.mobile-ui #stick{left:32px;top:32px;width:32px;height:32px}body.mobile-ui #quest-hint{bottom:calc(122px + env(safe-area-inset-bottom,0px))!important;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;font:12px system-ui!important;padding:7px 10px!important;white-space:normal}body.mobile-ui #inventory-panel{bottom:calc(170px + env(safe-area-inset-bottom,0px))!important;width:min(620px,96vw)!important}body.mobile-ui #inventory-close{right:2px!important;top:-25px!important;width:36px!important;height:36px!important;font:16px Georgia!important;padding:0!important;line-height:1!important}body.mobile-ui #inventory-button{right:12px!important;bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;font:14px Georgia!important;padding:8px 12px!important;min-height:44px}body.mobile-ui #hud{top:8px;left:8px;max-width:58%;font-size:10px;padding:7px}body.mobile-ui #hud b{font-size:12px}@media (orientation:landscape) and (max-height:450px){body.mobile-ui #quest-hint{bottom:12px!important;max-width:calc(100vw - 260px)}body.mobile-ui #inventory-panel{bottom:62px!important;width:min(480px,65vw)!important}}</style><link rel="stylesheet" href="assets/menu/experience.css?v=108"><style id="inventory-layout-v110">
 #inventory-panel{bottom:calc(64px + env(safe-area-inset-bottom,0px))!important;width:min(620px,calc(100vw - 32px))!important}
@@ -1435,7 +1435,7 @@ const portal296=new T.Group();portal296.position.set(40,0,-12);scene.add(portal2
 const boards297=pithead(portal296);
 import {votives as candleOrder} from './rules319.mjs?v=323';
 import {gifts,souls,record,journal,advance,count,hints} from './vows.mjs?v=323';
-import {campaign} from './campaign.mjs?v=334n';
+import {campaign} from './campaign.mjs?v=334p';
 let case297=record(),until297=0;
 const bag297=journal(()=>case297,()=>[...(case297.letters?['Carte del custode']:[]),...(hasCryptKey?['Chiave della cripta']:[])]);
 const archive297=document.createElement('button');archive297.textContent='Lettere e indizi';archive297.style.cssText='position:absolute;top:-44px;left:2px;transform:none;width:auto;height:40px;padding:8px;background:#23160c;color:#ffe5ba;border:1px solid #aa8750';inventoryPanel.append(archive297);archive297.onclick=()=>bag297.show();

@@ -7,7 +7,8 @@ export const church=[33.6,0,-15.07];
 export const belfry=[church[0],16.87,church[2]];
 export function tower({scene}){
  const root=obj(scene,...church),m=obj(root),arm=obj(root,0,18,0),details=obj(root);
- const stone=grain('conci-220',0xb4ada4),mould=grain('calcare-220',0xd1c4ab),damp=grain('pietra_muschio',0x827d68);
+ const stone=grain('pietra_muschio',0xffffff,.97,0),mould=grain('calcare-220',0xd1c4ab),damp=grain('pietra_muschio',0xaaa897,.97,0);
+ stone.normalScale.setScalar(.7);damp.normalScale.setScalar(.7);
  for(const m of [stone,mould]){m.emissiveMap=m.map;m.emissive.setHex(0x706256)}
  const slates=grain('tegole_v8',0x586677,.83,.14),oak=grain('legno_porta_verticale',0x92603e),alloy=antique(0xe4c79e);
  // Soft baked bounce, kept on the same PBR maps. No local shadow lights.
@@ -16,6 +17,8 @@ export function tower({scene}){
  }
  const wrought=grain('metallo_arrugginito',0x907b69,.73,.4);
  wrought.emissiveMap=wrought.map;wrought.emissive.setHex(0xc3a080);
+ const pull=antique(0xffda99);
+ pull.roughness=.39;pull.emissiveMap=pull.map;pull.emissive.setHex(0xa67240);
  const bead=mat(0xb78d57,.48,.5,0x503217);
  const light=mat(0x110d09,.2,.3,0x6f3a12),shadow=mat(0x110e0a),lead=mat(0x2d312f,.33,.68);
  function arch(parent,x,y,z,w,h,finish,trim=mould,r=.12){
@@ -116,9 +119,11 @@ export function tower({scene}){
      for(const q of [-1,1])ring(w,wrought,.284*d,y+q*.087,2.48,.094,.021,16);
      for(let j=0;j<4;j++)oval(w,bead,d*(.27+.21*j),y,2.474,.018,.018,.018,8)
     }
-    cyl(w,wrought,d*.19,1.817,2.441,.106,.05,.106,12).rotation.x=pi/2;
-    ring(w,bead,d*.19,1.817,2.478,.086,.009,20);
-    ring(w,bead,d*.19,1.716,2.54,.114,.024);
+    cyl(w,wrought,d*.19,1.817,2.451,.113,.052,.113,24).rotation.x=pi/2;
+    ring(w,pull,d*.19,1.817,2.48,.093,.011,32);
+    oval(w,pull,d*.19,1.817,2.514,.052,.052,.074,20);
+    for(const dy of [-1,1])oval(w,pull,d*.19,1.817+dy*.066,2.478,.012);
+    mesh(w,new T.TorusGeometry(.114,.023,12,48),pull,d*.19,1.703,2.544);
     for(let k=0;k<4;k++)box(w,wrought,d*.558,.528+k*.128,2.433,1.04,.022,.021);
     for(let k=0;k<3;k++)box(w,oak,d*.56,.42+.14*k,2.426,1.011,.108,.018);
     oval(w,gold,d*.19,1.817,2.537,.049)
@@ -199,7 +204,7 @@ export function tower({scene}){
  // Bell detail can be culled inside the tower or behind the roof line.
  root.userData.frame=frame;
  // Keep the tower silhouette readable through the cemetery fog.
- for(const material of [stone,mould,damp,slates,oak,alloy,light,shadow,lead,wrought,bead]){
+ for(const material of [stone,mould,damp,slates,oak,alloy,light,shadow,lead,wrought,bead,pull]){
   material.onBeforeCompile=shader=>{
    shader.vertexShader=shader.vertexShader.replace('#include <fog_vertex>',[
     '#include <fog_vertex>','#ifdef USE_FOG','vFogDepth *= 0.39;','#endif'

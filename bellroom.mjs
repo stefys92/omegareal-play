@@ -1,3 +1,4 @@
+import {createCaretakerFacadeMaterial} from './devlan-caretaker-quality.mjs?v=259';
 import {clockWheel} from './gear332.mjs';
 import {antique} from './craft.mjs?v=323';
 import * as T from 'three';
@@ -9,7 +10,7 @@ import {engage,stopped,X,TOP} from './rules319.mjs';
 export {X,TOP,stairHeight,stairBlock} from './rules319.mjs';
 export function bellRoom(scene){
  const room=obj(scene,X,0,0);room.visible=false;
- let exitLeaf;
+ let exitLeaf,walls,facade;
  let built=false,devices,clock=0,pendulum,api,weights,angles=[1,1,2],spin=0,hold=0,done=false;
  function build(){
   if(built)return;built=true;
@@ -146,7 +147,10 @@ export function bellRoom(scene){
   lathe(trim,patina,-.93,0,1.31,[[0,0],[.187,.01],[.184,.08],[.10,.12],[.073,.82],[.129,.89],[.172,.92],[.172,.957],[0,.957]],32);
   for(const h of [.085,.915,.958])ring(trim,gold,-.93,h,1.31,.17,.009,30).rotation.x=pi/2;
   blank.dispose();
-  bake(trim);bake(fixed);candles(room,bank)
+  bake(trim);bake(fixed);candles(room,bank);
+  walls=fixed.children.find(o=>o.material===stone);
+  facade=createCaretakerFacadeMaterial(T,4,null);
+  facade.polygonOffset=false;
  }
  const spec={world:true,eye:[X+.91,TOP+1.71,.653],at:[X+.91,TOP+1.586,2.39],span:1.946,ratio:1.38,
   reset(){angles=[1,1,2];hold=spin=0;done=false},
@@ -157,6 +161,13 @@ export function bellRoom(scene){
  };
  function tick(dt,solved){
   if(!room.visible)return;
+  if(facade?.visible){
+   const uv=walls.geometry.attributes.uv;
+   for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*1.45/1.55,uv.getY(i)*1.45/1.55);
+   uv.needsUpdate=true;
+   facade.emissiveMap=facade.map;facade.emissive.setHex(0x413731);
+   walls.material.dispose();walls.material=facade;facade=null;
+  }
   spin=Math.max(0,spin-dt);
   if(!done||hold<=0)clock+=dt;
   pendulum.rotation.z=Math.sin(clock*2.3)*.286;

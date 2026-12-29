@@ -126,5 +126,11 @@ mini('straccio',4,g=>{
   group.getObjectByName('Tools_Rag').position.set(.041,-.028,.018);
   pair.add(group);normalize(pair);brighten(pair);
  }
- return {root,update,warm,setCleaningKit,focus,mini};
+ function preview(id){
+  const source=miniature[id];if(!source)return null;
+  const model=source.clone();model.visible=true;model.position.set(0,0,0);
+  model.scale.multiplyScalar(2.65);
+  return model
+ }
+ return {root,update,warm,setCleaningKit,focus,mini,preview};
 }

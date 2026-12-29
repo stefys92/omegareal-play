@@ -1,14 +1,14 @@
 
 import {registers,upholstery,blade,oven,envy} from './workshops.mjs?v=323';
 import {projectBox} from './surfaces.mjs';
-import {bellRoom} from './bellroom.mjs?v=323';
+import {bellRoom} from './bellroom.mjs?v=334p';
 import {chessTable} from './chess.mjs?v=323';
 import {candles,flameMaterial,WAX} from './night-wick.mjs';
 import {loadCaretakerTexture} from './devlan-caretaker-quality.mjs?v=259';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {hall} from './hall.mjs?v=334m';
 import {colors} from './vows.mjs?v=323';
-import {tower} from './tower.mjs?v=323';
+import {tower} from './tower.mjs?v=334p';
 export function buildWorld({T,scene,mode,rig,graves,renderer,caretaker},sites){
  const low=mode!=='pc',loader=new T.TextureLoader(),pi=Math.PI;
  function tex(name,srgb=false){
