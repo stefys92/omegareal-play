@@ -1,8 +1,8 @@
-OMEGAREAL V342  /  TV
-Base OmegaReal 29d7bcd e OmegaReal Play 350c891. Il camino usa le fiamme, le braci e il legno del salone di La Villa del Sangue. Fiamme, braci, scintille e luce passano da arancio a blu e ritorno in 12 secondi.
+OMEGAREAL V343  /  TV
+Base OmegaReal 8fdc736 e OmegaReal Play d3adfd6. Il camino usa le fiamme, le braci e il legno del salone di La Villa del Sangue. Fiamme, braci, scintille e luce passano da arancio a blu e ritorno in 12 secondi.
 
 Estrai in una cartella nuova. Non richiede di sovrascrivere la versione precedente.
-Per PC usa AVVIA-V342.cmd con Python installato. In Impostazioni > Risoluzione PC scegli Ultra oppure Standard. Ultra è riservata ai PC recenti molto performanti.
+Per PC usa AVVIA-V343.cmd con Python installato. In Impostazioni > Risoluzione PC scegli Ultra oppure Standard. Ultra è riservata ai PC recenti molto performanti.
 Per Quest 3 puoi usare il tuo server HTTPS WebXR abituale con questa cartella e il percorso /vr/?vrQuality=detail.
 
 Prova USB locale da Windows senza pubblicazione
