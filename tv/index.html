@@ -1,0 +1,20 @@
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../icon192.png"><title>OmegaReal TV · V340</title>
+<style>body{background:#100f12;color:#efd9be;text-align:center;font:3vh Georgia;margin:24vh 12vw}h1{color:#d6a86a}p{line-height:1.55}</style>
+<h1>La Villa di Sangue 4 · TV</h1>
+<p id="info">Verifica della grafica 3D…</p>
+<p>↑ ↓ Cammina · ← → Ruota · OK Interagisci<br>1 Zaino · 2 e 8 Guarda in alto e in basso · 0 Menu</p>
+<script>
+var info=document.getElementById('info');
+try{
+ var gl=document.createElement('canvas').getContext('webgl2',{antialias:false});
+ if(!gl) info.textContent='WebGL 2 non disponibile. Per giocare su questa TV collega un PC tramite HDMI.';
+ else if(!HTMLScriptElement.supports || !HTMLScriptElement.supports('importmap') || !Object.hasOwn)
+  info.textContent='Il browser non supporta i moduli del gioco. Controlla se è disponibile un aggiornamento della TV.';
+ else{
+  var ext=gl.getExtension('WEBGL_lose_context');if(ext)ext.loseContext();
+  info.textContent='Avvio in modalità TV leggera · V340';
+  setTimeout(function(){location.replace('../index.html?mode=tv&v=340')},1800)
+ }
+}catch(e){info.textContent='Grafica 3D non disponibile in questo browser.'}
+</script></html>

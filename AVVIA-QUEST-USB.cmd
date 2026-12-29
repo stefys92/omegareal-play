@@ -9,6 +9,6 @@ adb reverse --no-rebind tcp:8334 tcp:8334 || (echo Controlla il collegamento USB
 echo Apri nel browser del Quest con il cavo collegato
 echo http://localhost:8334/vr/?vrQuality=detail
 echo Per terminare premi Ctrl+C nel server.
-%PYTHON% avvia339.py --no-browser
+%PYTHON% avvia340.py --no-browser
 adb reverse --remove tcp:8334
 pause
