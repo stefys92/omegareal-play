@@ -66,7 +66,7 @@ export function remote(look,point,interact,canvas){
   badge.innerHTML='<span style="color:#65ee80">●</span> '+(next?(en?'Move':'Cammina')+' &nbsp; <span style="color:#ffdb34">●</span> '+(en?'Take':'Prendi'):(en?'Aim':'Mira')+' &nbsp; <span style="color:#ff4949">●</span> '+(en?'Take':'Prendi'));
  }
  setAim(false);
- const aliases={405:'ColorF2Yellow',23:'Enter',404:'ColorF1Green',403:'ColorF0Red',13:'Enter',37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',461:'Back',10009:'Back'};
+ const aliases={48:'0',49:'1',96:'0',97:'1',405:'ColorF2Yellow',23:'Enter',404:'ColorF1Green',403:'ColorF0Red',13:'Enter',37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',461:'Back',10009:'Back'};
  const send=(code,type='keydown')=>window.dispatchEvent(new KeyboardEvent(type,{code,bubbles:true}));
  // A short D-pad tap may send both events between two rendered frames.
  const held=new Map();
@@ -80,10 +80,15 @@ export function remote(look,point,interact,canvas){
  addEventListener('blur',halt);addEventListener('pagehide',halt);
  document.addEventListener('visibilitychange',halt);
  const pause=document.querySelector('.tv-pause');
+ canvas.tabIndex=-1;
+ function restoreFocus(){
+  if(!visible(menu)&&!visible(pause)&&!visible(document.querySelector('#inventory-panel'))&&!document.querySelector('dialog[open]'))canvas.focus({preventScroll:true});
+ }
+ document.addEventListener('close',restoreFocus,true);
  function resetNavigation(){
   halt();
   if(aiming)setAim(false);
-  if(visible(pause))controls(pause).find(el=>el.tagName==='BUTTON')?.focus();
+  if(visible(pause))controls(pause).find(el=>el.tagName==='BUTTON')?.focus();else restoreFocus();
  }
  if(menu)new MutationObserver(resetNavigation).observe(menu,{attributes:true,attributeFilter:['hidden']});
  if(pause)new MutationObserver(resetNavigation).observe(pause,{attributes:true,attributeFilter:['style']});
@@ -144,7 +149,7 @@ export function remote(look,point,interact,canvas){
    halt();
    if(down&&!e.repeat){
     if(k.startsWith('Arrow'))send('KeyP');
-    else if(['1','0','Back','Enter','OK'].includes(k))send('KeyI');
+    else if(['1','0','Back','Enter','OK'].includes(k)){send('KeyI');restoreFocus()}
    }
    return;
   }
@@ -164,7 +169,15 @@ export function remote(look,point,interact,canvas){
    if(!e.repeat&&panel.dispatchEvent(new Event('cancel',{cancelable:true})))panel.close();
    return;
   }
-  if(k==='Back'||k==='0'){halt();if(!e.repeat)send('Escape');return}
+  if(k==='Back'||k==='0'){
+   halt();
+   if(!e.repeat){
+    const wasOpen=visible(menu);
+    send('Escape');
+    if(k==='0'&&wasOpen&&visible(menu))menu.querySelector('[data-action="resume"]')?.click();
+   }
+   return
+  }
   if(panel){
    halt();const list=controls(panel),i=list.indexOf(document.activeElement);
    if(!list.length)return;
@@ -179,7 +192,7 @@ export function remote(look,point,interact,canvas){
   if(k.startsWith('Arrow'))ring(k,true);
   else if(k==='2'||k==='8')look(0,k==='2'?.12:-.12);
 
-  else if(!e.repeat){if(k==='1'){resetNavigation();send('KeyI')}else take()}
+  else if(!e.repeat){if(k==='1'){resetNavigation();send('KeyI');restoreFocus()}else take()}
  }
  addEventListener('keydown',input,true);addEventListener('keyup',input,true);
 }

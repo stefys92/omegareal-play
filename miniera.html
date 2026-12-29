@@ -1,4 +1,4 @@
-<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII V346 · La Villa di Sangue</title>
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="./icon192.png"><title>Miniera XVII V347 · La Villa di Sangue</title>
 <script>
 (function(){
  if(new URLSearchParams(location.search).get('testMine')==='1'){
@@ -70,8 +70,20 @@
  function show(mine,fade){
   cover=document.createElement('div');
   cover.style.cssText='position:fixed;inset:0;z-index:2147483647;display:grid;place-content:center;text-align:center;background:black;color:#edcf98;font:20px Georgia;letter-spacing:.14em;transition:opacity .55s;opacity:'+(fade?0:1);
-  cover.innerHTML=(mine?'MINIERA XVII':toMill?'IL MULINO':'LA VILLA DI SANGUE')+'<small style="font:14px Georgia;letter-spacing:.04em;color:#baa88f;margin-top:18px">Caricamento… · V346</small>';
+  cover.innerHTML=(mine?'MINIERA XVII':toMill?'IL MULINO':'LA VILLA DI SANGUE')+'<small style="font:14px Georgia;letter-spacing:.04em;color:#baa88f;margin-top:18px">Caricamento… · V347</small>';
   cover.insertAdjacentHTML('beforeend','<progress aria-label="Caricamento" max="100" value="2" style="width:min(72vw,330px);height:9px;margin:20px auto;accent-color:#ce9b52"></progress>');
+  if(mine){
+   const lite=['tv','cel','tablet','vr'].includes(url.searchParams.get('mode'))||innerWidth<960;
+   cover.id='mine-loading';
+   cover.style.background='radial-gradient(ellipse at center,#050709b8 0%,#05070940 42%,#05070918 75%,#05070977),url("./assets/menu/mine347'+(lite?'-lite':'')+'.webp") center / cover no-repeat #080909';
+   cover.style.fontSize='clamp(23px,3.35vw,64px)';
+   cover.style.textShadow='0 2px 12px #000';
+   cover.style.color='#ffe2ad';
+   const label=cover.querySelector('small'),bar=cover.querySelector('progress');
+   label.style.cssText='font:clamp(13px,1.1vw,20px) Georgia;letter-spacing:.08em;color:#e5d6be;margin-top:1.2em';
+   bar.style.cssText='justify-self:center;width:min(64vw,300px);height:6px;margin:18px auto;accent-color:#e4ac59';
+   cover.insertAdjacentHTML('afterbegin','<span style="font:clamp(11px,1vw,18px) Georgia;letter-spacing:.3em;color:#dbad6c;margin-bottom:1em">LA VILLA DI SANGUE</span>');
+  }
   document.documentElement.append(cover);
   if(fade){cover.getBoundingClientRect();cover.style.opacity=1}
   timer=setTimeout(()=>{finishTrack();cover.remove();busy=false},60000);
@@ -94,7 +106,7 @@
    finishTrack();busy=true;show(mine,true);
    const q=new URLSearchParams(location.search);
    for(const k of ['prova','refresh','retry'])q.delete(k);
-   q.delete('testMine');q.set('passaggio',kind);q.set('v','346');if(kind==='resume'&&toMill)q.set('arrivo','mulino');
+   q.delete('testMine');q.set('passaggio',kind);q.set('v','347');if(kind==='resume'&&toMill)q.set('arrivo','mulino');
    setTimeout(()=>{
     renderer.setAnimationLoop(null);
     location.replace((mine?'./miniera.html?':'./?')+q);
@@ -113,14 +125,14 @@ header{padding:7px 12px;font-size:13px;letter-spacing:1px;max-width:45vw}
 @media(max-height:690px){header{top:48px;padding:4px 8px}#use{bottom:12px;padding:9px 13px}}
 body.document321 #msg{display:none}
 </style>
-<header>MINIERA XVII · V346<small id="zone">La Villa di Sangue · Capitolo IV</small></header><aside id="msg">Caricamento della miniera…</aside><div id="stats"></div><div id="joy"><i id="dot"></i></div><button id="use" hidden>Entra</button>
+<header>MINIERA XVII · V347<small id="zone">La Villa di Sangue · Capitolo IV</small></header><aside id="msg">Caricamento della miniera…</aside><div id="stats"></div><div id="joy"><i id="dot"></i></div><button id="use" hidden>Entra</button>
 <script>
 const threeRoot='./vendor/three/';
 const importMap=document.createElement('script');
 importMap.type='importmap';
 const revision320=Object.fromEntries(
  'campaign tower relics vows arthur bellroom ceremony chess craft focus infirmary workshops satchel pithead surfaces villa-details'.split(' ').map(m=>['./'+m+'.mjs','./'+m+'.mjs?v=323']));
-importMap.textContent=JSON.stringify({imports:{...revision320,'./devlan-caretaker-quality.mjs?v=259':'./devlan-caretaker-quality.mjs?v=346',three:threeRoot+'build/three.module.js','three/addons/':threeRoot+'examples/jsm/'}});
+importMap.textContent=JSON.stringify({imports:{...revision320,'./devlan-caretaker-quality.mjs?v=259':'./devlan-caretaker-quality.mjs?v=347',three:threeRoot+'build/three.module.js','three/addons/':threeRoot+'examples/jsm/'}});
 document.head.appendChild(importMap);
 </script>
 <script type="module">
@@ -130,10 +142,10 @@ let report320=null;
 if(new URLSearchParams(location.search).get('registro')==='1'){
  const slate=document.createElement('span');
  slate.style.cssText='position:fixed;left:50%;bottom:2px;transform:translateX(-50%);pointer-events:none;z-index:2100;background:#110d0bd9;color:#ffe3b4;font:11px monospace;white-space:nowrap;padding:2px 6px';
- slate.textContent='Prova V346 · Salvataggio separato';
+ slate.textContent='Prova V347 · Salvataggio separato';
  document.body.append(slate);
  report320=(x,y,z,a,b)=>{
-  const text='V346 · '+[x,y,z].map(v=>v.toFixed(2)).join(' ')+' · '+[a,b].map(v=>v.toFixed(3)).join(' ');
+  const text='V347 · '+[x,y,z].map(v=>v.toFixed(2)).join(' ')+' · '+[a,b].map(v=>v.toFixed(3)).join(' ');
   if(slate.textContent!==text)slate.textContent=text;
  };
 }
@@ -143,9 +155,9 @@ import {layMasonry,trackTimber,clearBenchLamp,seepage} from './devlan-miniera-of
 import {closePortal,equipment} from './pompe293.mjs?v=323';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {attachDevLan} from './devlan-runtime.mjs?v=346';
+import {attachDevLan} from './devlan-runtime.mjs?v=347';
 import {workshop} from './devlan-miniera-reperti.mjs?v=323';
-import {mineMaterials,mineTexture,mineUV,mountPlates,propSurface,matchFinish,joinRigid} from './miniera-nightlow.mjs?v=346';
+import {mineMaterials,mineTexture,mineUV,mountPlates,propSurface,matchFinish,joinRigid} from './miniera-nightlow.mjs?v=347';
 import {configureRelief,applyMaterialRelief} from './devlan-relief.mjs';
 const $=id=>document.getElementById(id),stats=$('stats'),msg=$('msg'),use=$('use'),zone=$('zone'),joy=$('joy'),dot=$('dot');
 
@@ -157,9 +169,9 @@ if(chunk298.includes('getPointLightInfo')&&T.ShaderChunk.lights_pars_begin.inclu
 }
 const order298=(a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||
  Math.floor(a.z*400)-Math.floor(b.z*400)||a.material.id-b.material.id||a.z-b.z||a.id-b.id;
-import {pcResolution} from './devlan-pc.mjs?v=346';
+import {pcResolution} from './devlan-pc.mjs?v=347';
 const mineMode=new URLSearchParams(location.search).get('mode')||(matchMedia('(pointer:coarse)').matches?'cel':'pc');
-const tv=mineMode==='tv'?await import('./tv340.mjs?v=346'):null;
+const tv=mineMode==='tv'?await import('./tv340.mjs?v=347'):null;
 tv?.setup(T);
 const mineUltra=!tv&&pcResolution(mineMode);
 const mobile=!!tv||matchMedia('(pointer:coarse)').matches,renderer=new T.WebGLRenderer({antialias:mineUltra||(!mobile&&new URLSearchParams(location.search).get('pcQuality')==='quality'),powerPreference:'high-performance'});
@@ -454,7 +466,7 @@ joy.onpointermove=e=>{if(!joy.hasPointerCapture(e.pointerId))return;let b=joy.ge
 joy.onlostpointercapture=()=>{sx=sy=0;dot.style.transform=''};
 // The repaired left rail matches the original foot, web and railhead elevations.
 const spare=new T.Group();scene.add(spare);spare.position.set(-.67,-12,-8.2);
-let fitting=-1;
+let fitting=-1,workshopStride=0;
 const oxidised=propSurface(mats.Oxide),burnished=propSurface(mats.Steel);
 oxidised.color.setHex(0xbb9880);burnished.color.setHex(0x867e72);burnished.emissive.setHex(0x0b0b0a);
 function railBatch(list,mat){
@@ -840,7 +852,7 @@ function debris(dt){
  }
 }
 
-import {dialogue} from './voci328.mjs?v=346';
+import {dialogue} from './voci328.mjs?v=347';
 let audio;
 const cast=dialogue(()=>audio,()=>voices287.value/100);
 let registerHeard=false,plateHint=false;
@@ -1895,8 +1907,21 @@ function update(dt){
  }else{
   let f=forwardXR+sy+Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown')),s=sideXR+sx+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft')),v=dt*(!lightProfile&&!renderer.xr.isPresenting?3.625:2.9)/Math.max(1,Math.hypot(f,s));
   if(engine||insert283>=0||swing>0||blast>=0&&blast<3.4||ignition>=0&&ignition<3.42)v=0;
+  if(tv){
+   const walking=h===-12&&step<3&&!inside&&Math.abs(x)<=3.15&&z>-11&&z< -2&&v>0&&(f||s);
+   workshopStride=walking?Math.min(.85,workshopStride+dt):0;
+   if(walking)v*=.4+.6*smooth(workshopStride,.18,.85);
+  }
   const X=x+(s*Math.cos(directionXR())-f*Math.sin(directionXR()))*v,Z=z-(f*Math.cos(directionXR())+s*Math.sin(directionXR()))*v;
-  if(walk(X,z))x=X;if(walk(x,Z))z=Z;
+  // The left lane between the bench and cart only spans x=-1.35 to -1.05.
+  const guide=tv&&h===-12&&!inside&&!cart&&lightReady&&step>=1&&x>=-2.36&&x<-.53&&
+    z>=-8.5&&z<=-3.1&&Math.abs(Z-z)>Math.abs(X-x)&&
+    (Z<z?z> -7.65:z< -3.95);
+  if(guide){
+   const lane=x+Math.min(v,Math.max(-v,-1.2-x));
+   if(walk(lane,z))x=lane;
+  }else if(walk(X,z))x=X;
+  if(walk(x,Z))z=Z;
   if(h===0&&z>14.72)prompt('Torna al cimitero',()=>leaveMine('home'));else if(inside)annexAction();else if(cart===66)stationPrompt();
   else if(liftReady304())prompt(h===0?'Scendi al piano −1':'Risali al ponte',()=>{if(h===0||permitDeparture())enter('lift',h===0?-12:0)});
   else if(h===-12&&!lightReady){
@@ -1909,8 +1934,14 @@ function update(dt){
    else if(tv)prompt('Prendi rotaia, leva e staffe · Rosso / OK',takeParts);
    else aimed321(-1.81,1.08,-5.58,'Guarda i ricambi sul banco','Prendi rotaia, leva e staffe',()=>step=1);
   }
-  else if(h===-12&&step===1&&Math.hypot(x,z+6)<2.6)aimed321(.595,1.28,-4.758,'Guarda il supporto della leva','Ripara la leva',()=>step=2);
-  else if(h===-12&&step===2&&Math.hypot(x+.67,z+8.2)<2)aimed321(-.67,.17,-8.2,'Guarda il binario interrotto','Ripara la rotaia',()=>{step=3;fitting=0});
+  else if(tv&&h===-12&&step===1&&Math.hypot(x-.595,z+4.758)<3.25){
+   prompt('Ripara la leva · Rosso / OK',()=>{step=2;tell('Leva montata. Avvicinati al binario interrotto.',2)});
+  }
+  else if(tv&&h===-12&&step===2&&Math.hypot(x+.67,z+8.2)<3.1){
+   prompt('Ripara la rotaia · Rosso / OK',()=>{step=3;fitting=0;tell('Rotaia riparata. Torna allo sportello del carrello.',3)});
+  }
+  else if(!tv&&h===-12&&step===1&&Math.hypot(x,z+6)<2.6)aimed321(.595,1.28,-4.758,'Guarda il supporto della leva','Ripara la leva',()=>step=2);
+  else if(!tv&&h===-12&&step===2&&Math.hypot(x+.67,z+8.2)<2)aimed321(-.67,.17,-8.2,'Guarda il binario interrotto','Ripara la rotaia',()=>{step=3;fitting=0});
   else if(h===-12&&step===3&&z> -5&&Math.hypot(x,z+4.4)<1.63&&!delivered)aimed321(0,1.04,-4.81,'Guarda lo sportello posteriore',open?'Sali e parti':'Apri lo sportello',()=>{if(open){yaw=0;pitch=-.09;enter('cart',66)}else open=true});
  }
  const aboard=ride?.kind==='cart'||ride?.kind==='exit'||seated;
@@ -1952,7 +1983,7 @@ function back(){window.level294.go(renderer,false,window.level294.target==='solo
 let paused=false,menuHeld=false,xHeld=false;
 const pauseBox=document.createElement('div');
 pauseBox.style='position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#070504bb;color:#ffe7bd;z-index:110;font:22px Georgia';
-pauseBox.innerHTML='<small>MINIERA XVII · V346</small><strong>Partita in pausa</strong>';
+pauseBox.innerHTML='<small>MINIERA XVII · V347</small><strong>Partita in pausa</strong>';
 document.body.append(pauseBox);pauseBox.append(soundLabel287,voiceLabel287,scoreLabel291);
 function togglePause(value){
  paused=value;pause287();keys.clear();sx=sy=0;finger=null;previous='';
@@ -1982,12 +2013,12 @@ function leaveMine(destination){
  const session=renderer.xr.getSession();
  if(session)session.end().then(go).catch(()=>{if(destination==='mill')go();else leaving=false});else go()
 }
-xrButton('☰ Menu',()=>togglePause(true));
+xrButton(tv?'☰ Menu [0]':'☰ Menu',()=>togglePause(true));
 for(const [title,fn] of [['Riprendi',()=>togglePause(false)],[window.level294.target==='solo'?'Torna alla Villa':'Menu principale',()=>leaveMine('home')],['Aggiorna',()=>leaveMine('refresh')]]){
  const btn=xrButton(title,fn);btn.style.width='235px';btn.style.fontSize='18px';pauseBox.append(btn)
 }
 const note=document.createElement('small');note.textContent='Aggiorna riavvia la miniera';pauseBox.append(note);
-addEventListener('keydown',e=>{if(document.getElementById('archivio297')?.open)return;if(e.code==='Escape'&&!e.repeat)togglePause(!paused);if(paused&&e.code!=='Escape')e.stopImmediatePropagation()},true);
+
 
 let forwardXR=0,sideXR=0,snap=false,pressed=false,previous='',leaving=false;
 const directionXR=()=>renderer.xr.isPresenting?yaw+headAngle:yaw;
@@ -1996,7 +2027,7 @@ const panel=document.createElement('canvas');panel.width=1024;panel.height=112;
 const ink=panel.getContext('2d'),map=new T.CanvasTexture(panel);map.colorSpace=T.SRGBColorSpace;
 const hint=new T.Mesh(new T.PlaneGeometry(1.05,.115),new T.MeshBasicMaterial({map,transparent:true,depthTest:false,depthWrite:false}));hint.renderOrder=999;hint.position.set(0,-.32,-1);camera.add(hint);hint.visible=false;
 function drawHint(){
- const label=paused?'V346   ·   B/Y Riprendi   ·   A Menu principale   ·   X Zaino':reading>0?notice:showVR&&vrLabel?vrLabel:ride?.kind==='cart'?Math.round(metres)+' m    ·    '+Math.round(speed*3.6)+' km/h'+(showVR?'    ·    '+vrLabel:''):action?use.textContent.replace(/ · E$/,'')+'  ·  A':(!msg.hidden?msg.textContent:'X · Zaino     B/Y · Menu     A · Interagisci');
+ const label=paused?'V347   ·   B/Y Riprendi   ·   A Menu principale   ·   X Zaino':reading>0?notice:showVR&&vrLabel?vrLabel:ride?.kind==='cart'?Math.round(metres)+' m    ·    '+Math.round(speed*3.6)+' km/h'+(showVR?'    ·    '+vrLabel:''):action?use.textContent.replace(/ · E$/,'')+'  ·  A':(!msg.hidden?msg.textContent:'X · Zaino     B/Y · Menu     A · Interagisci');
  if(previous===label)return;previous=label;ink.clearRect(0,0,1024,112);ink.fillStyle='#100c09dd';ink.fillRect(0,0,1024,112);ink.fillStyle='#ffe2ad';ink.font='36px Georgia';ink.textAlign='center';ink.fillText(label,512,69,980);map.needsUpdate=true
 }
 renderer.xr.addEventListener('sessionstart',()=>{anchored=false;resetVR();hint.visible=true;bar.style.display='none';keys.clear()});
@@ -2756,7 +2787,7 @@ function finishVR(){
 window.level294.stage(96);
 import {archiveReady,obstruction,canTakeBadge} from './rules319.mjs?v=323';
 import {journal,record} from './vows.mjs?v=329';
-import {purification} from './fusion.mjs?v=346';
+import {purification} from './fusion.mjs?v=347';
 const prior297=window.transfer317;
 if(!prior297)throw new Error('Percorso del cimitero incompleto.');
 const vow=prior297.case297=record(prior297.case297),depth=vow.depth;
@@ -2850,6 +2881,12 @@ function mineItems302(){
  if(charge&&!cleared)items.push('Candelotto e fiammiferi');
  if(vow.crystal&&!vow.complete)items.push('Cristallo purificato');else if(!vow.crystal&&packed)items.push(...names);return items
 }
+// Handle TV shortcuts before the journal captures modal keyboard input.
+if(tv)addEventListener('keydown',e=>{
+ if(!bag297.sheet.open||!['0','1','Back'].includes(e.key)&&![48,49,96,97,461,10009].includes(e.keyCode))return;
+ e.preventDefault();e.stopImmediatePropagation();
+ if(!e.repeat)bag297.sheet.close();
+},true);
 const bag297=journal(()=>record(prior297.case297),mineItems302,()=>togglePause(false));
 import {createBackpack} from './assets/menu/pack302.js?v=334p';
 let pack302=null,show302=false,returnPause302=false,page302=0,items302=[];
@@ -2968,8 +3005,8 @@ function openBag297(){
  if(paused||leaving||renderer.xr.isPresenting)return;
  togglePause(true);pauseBox.style.display='none';bag297.show()
 }
-xrButton('Zaino [I]',openBag297);
-addEventListener('keydown',e=>{if(e.code==='KeyI'&&!e.repeat){e.stopImmediatePropagation();openBag297()}else if(bag297.sheet.open)e.stopImmediatePropagation()},true);
+xrButton(tv?'Zaino [1]':'Zaino [I]',openBag297);
+
 
 const update303=installMine303({groups,mats,cliffColor,haze,tick,sites,lampCentres,sections,hemi,sun,scene,renderer,mobile});
 renderer.setOpaqueSort(order298);
@@ -3036,6 +3073,8 @@ tv?.remote((dx,dy)=>{yaw+=dx;pitch=T.MathUtils.clamp(pitch+dy,-1.3,1.3)},()=>{},
  }
  activate();
 },view);
+addEventListener('keydown',e=>{if(document.getElementById('archivio297')?.open)return;if(e.code==='Escape'&&!e.repeat)togglePause(!paused);if(paused&&e.code!=='Escape')e.stopImmediatePropagation()},true);
+addEventListener('keydown',e=>{if(e.code==='KeyI'&&!e.repeat){e.stopImmediatePropagation();openBag297()}else if(bag297.sheet.open)e.stopImmediatePropagation()},true);
 renderer.setAnimationLoop((t,frame)=>{if(tv&&last&&t-last<32)return;if(document.hidden&&!renderer.xr.isPresenting){last=t;return}
  if(document.hidden&&!frame)return;
  if(frame){
