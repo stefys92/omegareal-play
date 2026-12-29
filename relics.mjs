@@ -6,7 +6,7 @@ import {chessTable} from './chess.mjs?v=323';
 import {candles,flameMaterial,WAX} from './night-wick.mjs';
 import {loadCaretakerTexture} from './devlan-caretaker-quality.mjs?v=259';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {hall} from './hall.mjs?v=334i';
+import {hall} from './hall.mjs?v=334j';
 import {colors} from './vows.mjs?v=323';
 import {tower} from './tower.mjs?v=323';
 export function buildWorld({T,scene,mode,rig,graves,renderer,caretaker},sites){
