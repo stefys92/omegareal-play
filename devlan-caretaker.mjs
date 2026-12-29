@@ -2,7 +2,7 @@ import {layerPlaster} from './devlan-plaster.mjs?v=336';
 import {cellarStorage} from './cantina329.mjs?v=330';
 import {projectBox} from './surfaces.mjs';
 import {dressKitchen,shade} from './villa-details.mjs';
-import {flameMaterial as nightFlame,fire as nightFire} from './night-wick.mjs';
+import {fire as nightFire} from './night-wick.mjs';
 import {bowlWater,bridgeBlocked,bridgeFloor} from './devlan-ambienti.mjs?v=307';
 import {bindNightlow} from './devlan-nightlow.mjs?v=307';
 import salaBake from './devlan-sala.mjs?v=220';
@@ -16,6 +16,95 @@ import {projectGroundMaterial} from './devlan-cemetery.mjs?v=307';
 import {applyMaterialRelief} from './devlan-relief.mjs?v=259';
 import {applyCaretakerSurface,loadCaretakerTexture,configureCaretakerMaterial,createCaretakerFacadeMaterial,createCaretakerIvyTexture} from './devlan-caretaker-quality.mjs?v=259';
 // DevLAN: external woodland and two-storey caretaker house.
+// Nightlow / La Villa del Sangue, GreatHallScene. Shared flame and coal programs.
+function buildHallFire(T,hearth){
+ const clock={value:0},uniforms={uTime:clock,uPower:{value:1}};
+ const noise=`
+float h21(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
+float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+  return mix(mix(h21(i),h21(i+vec2(1,0)),f.x), mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x), f.y); }
+float fbm(vec2 p){ float s=0.0,a=0.5; for(int i=0;i<4;i++){ s+=vn(p)*a; p*=2.03; a*=0.5; } return s; }`;
+ const flames=new T.ShaderMaterial({
+  uniforms,transparent:true,depthWrite:false,side:T.DoubleSide,
+  blending:T.AdditiveBlending,toneMapped:false,
+  vertexShader:`varying vec2 vUv; varying float vSeed; attribute float seed;
+    void main(){ vUv = uv; vSeed = seed; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader:`uniform float uTime; uniform float uPower; varying vec2 vUv; varying float vSeed; ${noise}
+    void main(){
+      vec2 uv = vUv; float t = uTime*1.6 + vSeed*7.0;
+      // turbolenza che sale: le lingue si piegano e si staccano
+      float n = fbm(vec2(uv.x*3.0 + vSeed*3.0, uv.y*2.2 - t*1.5));
+      float n2 = fbm(vec2(uv.x*6.0 - vSeed, uv.y*4.0 - t*2.4));
+      float x = (uv.x - 0.5) * 2.0 + (n - 0.5) * 0.9 * uv.y;
+      float shape = 1.0 - abs(x) / max(0.05, (1.0 - uv.y) * 0.95);
+      float body = clamp(shape, 0.0, 1.0) * smoothstep(0.0, 0.08, uv.y);
+      float heat = body * (0.55 + n2 * 0.9) - uv.y * 0.55;
+      heat = clamp(heat * 1.7, 0.0, 1.0) * uPower;
+      vec3 deep = vec3(0.55, 0.06, 0.01), orange = vec3(1.0, 0.38, 0.06), core = vec3(1.0, 0.76, 0.36);
+      vec3 col = mix(deep, orange, smoothstep(0.1, 0.5, heat));
+      col = mix(col, core, smoothstep(0.62, 0.95, heat));
+      float a = smoothstep(0.02, 0.35, heat);
+      if (a < 0.01) discard;
+      gl_FragColor = vec4(col * (0.48 + heat * .81) * a, a);
+    }`
+ });
+ const embers=new T.ShaderMaterial({
+  uniforms,vertexShader:`varying vec2 vUv; varying vec3 vN; void main(){ vUv = uv; vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader:`uniform float uTime; uniform float uPower; varying vec2 vUv; varying vec3 vN; ${noise}
+    void main(){
+      vec2 p = vUv * vec2(9.0, 5.0);
+      float cells = fbm(p * 1.4);
+      float crack = 1.0 - smoothstep(0.0, 0.09, abs(cells - 0.5));
+      float breath = 0.65 + 0.35 * sin(uTime * 1.3 + fbm(p * 0.6 + uTime * 0.15) * 9.0);
+      float glow = crack * breath * uPower;
+      vec3 ash = mix(vec3(0.05,0.045,0.04), vec3(0.22,0.2,0.18), fbm(p * 3.0));
+      vec3 hot = mix(vec3(0.7,0.08,0.01), vec3(1.0,0.55,0.15), crack * breath);
+      gl_FragColor = vec4(ash * (0.5 + 0.5 * vN.y) + hot * glow * 2.2, 1.0);
+    }`
+ });
+ const fire=new T.Group();hearth.add(fire);fire.position.set(0,.146,.066);
+ const width=.58,height=.62;
+ const coal=new T.Mesh(new T.SphereGeometry(1,20,10,0,Math.PI*2,0,Math.PI/2),embers);
+ coal.scale.set(width*.5,.087,width*.28);coal.position.y=.04;fire.add(coal);
+ // Merge all five crossed flames into a single draw. Keep the hall's three
+ // directions and per-plane seed, including in stereo.
+ const xyz=[],uv=[],seed=[],indices=[];
+ for(const [j,[x,h,w]] of [[-.32,.75,.9],[0,1,1.15],[.3,.8,.95],[-.12,.6,.7],[.15,.55,.65]].entries()){
+  const z=(j%2)*.078-.025;
+  for(let i=0;i<3;i++){
+   const k=seed.length,a=i*Math.PI/3;
+   for(const [u,v] of [[0,0],[1,0],[0,1],[1,1]]){
+    const dx=(u-.5)*w*width*.68;
+    xyz.push(x*width+dx*Math.cos(a),.122+v*h*height,z-dx*Math.sin(a));
+    uv.push(u,v);seed.push(i*.37+.1)
+   }
+   indices.push(k,k+1,k+2,k+2,k+1,k+3)
+  }
+ }
+ const g=new T.BufferGeometry();
+ for(const [name,values,n] of [['position',xyz,3],['uv',uv,2],['seed',seed,1]])g.setAttribute(name,new T.Float32BufferAttribute(values,n));
+ g.setIndex(indices);
+ const tongues=new T.Mesh(g,flames);tongues.renderOrder=10;fire.add(tongues);
+ const sparks=new T.InstancedMesh(new T.SphereGeometry(.008,4,3),new T.MeshBasicMaterial({
+  color:0xffb060,toneMapped:false,transparent:true,blending:T.AdditiveBlending,depthWrite:false
+ }),18);
+ sparks.frustumCulled=false;fire.add(sparks);
+ const pose=new T.Object3D();
+ const light=new T.PointLight(0xff6a24,0,2.2,2.2);light.position.set(0,.55,.44);hearth.add(light);
+ return (time,active)=>{
+  fire.visible=active;
+  if(!active){light.intensity=0;return}
+  const t=clock.value=time*.001;
+  light.intensity=(12+Math.sin(t*5.3)*1.6+Math.sin(t*11.1)*.8)*.14;
+  for(let i=0;i<18;i++){
+   const a=(t*(.35+i*7%5*.08)+i*.618)%1;
+   pose.position.set(Math.sin(i*12.9)*width*.3+Math.sin(a*9+i)*.06,.1+a*.82,Math.cos(a*7+i)*.06);
+   pose.scale.setScalar(1-a);pose.updateMatrix();sparks.setMatrixAt(i,pose.matrix)
+  }
+  sparks.instanceMatrix.needsUpdate=true
+ }
+}
+
 export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAsset,decor221,worldBlocked,getViewCamera,maxAnisotropy=8,treeGeos,treeBark,leafMap,leafGeo,treeClock,materials,dirty,onCutter,onCue}){
  const root=new T.Group(),outside=new T.Group(),house=new T.Group(),upper=new T.Group();scene.add(root);root.add(outside,house,upper);
  const state={pala:false,lanterna:false,fiammiferi:false,tenaglie:false,straccio:false,innaffiatoio:false,lit:false,water:false,waterAmount:0,gate:false,drawer:false,lensDrawer:false,bathCandlesLit:false,lente:false,coachOpen:false};
@@ -1854,75 +1943,23 @@ const rightBed=bed.clone(true);
  for(const part of [...trim295.children])if(part.name!=='Hearth_Iron')part.removeFromParent();
  hearth.add(trim295);
  batchBathAsset(hearth);
- // One shared field for all flame tongues. Coals remain visible through the grate.
- const coalMat=new T.MeshStandardMaterial({color:0x493027,roughness:1,emissive:0x6e1403,emissiveIntensity:.42});
- const coal=new T.InstancedMesh(new T.IcosahedronGeometry(.035,1),coalMat,42);
- const coalDummy=new T.Object3D();let hearthSeed=196;const rnd=()=>{hearthSeed=(Math.imul(hearthSeed,1664525)+1013904223)>>>0;return hearthSeed/4294967296;};
- for(let i=0;i<42;i++){coalDummy.position.set((rnd()-.5)*.57,.155+rnd()*.035,(rnd()-.5)*.40+.04);coalDummy.rotation.set(rnd()*3,rnd()*3,rnd()*3);coalDummy.scale.set(.55+rnd()*.9,.35+rnd()*.45,.55+rnd()*.9);coalDummy.updateMatrix();coal.setMatrixAt(i,coalDummy.matrix);coal.setColorAt(i,new T.Color().setRGB(.28+rnd()*.45,.18+rnd()*.20,.13+rnd()*.12));}hearth.add(coal);
- const charMat=mats.wood.clone();charMat.color.set(0x554039);charMat.roughness=1;
- const endMat=new T.MeshStandardMaterial({color:0x35231b,roughness:1});
+ const logMaterial=(part,color,emissive)=>{
+  const read=(suffix,data)=>loadCaretakerTexture(T,'assets/devlan-materials/nightlow/log-'+part+suffix+'.jpg',()=>{},maxAnisotropy,{data});
+  const height=read('-height',true);
+  return new T.MeshStandardMaterial({color,map:read('',false),bumpMap:height,bumpScale:.013,
+   emissive,emissiveMap:height,emissiveIntensity:.48,roughness:.96})
+ };
+ const charMat=logMaterial('bark',0x65463a,0x7a1f08);
+ const endMat=logMaterial('end',0x99765d,0x8a2409);
  const logGeo=new T.CylinderGeometry(.065,.083,.46,14,2);
  for(let n=0;n<4;n++){const log=mesh(hearth,logGeo,[charMat,endMat,endMat],(n%2-.5)*.20,.225+Math.floor(n/2)*.10,.04+(n%2)*.09);log.rotation.z=1.48;log.rotation.y=n%2?.65:-.55;}
- const hearthFire=new T.Group();hearth.add(hearthFire);
- const hearthClock={value:0};
- // Nightlow flame profile and motion. The hearth has its own clock and palette.
- const hearthMat=nightFlame.clone();
- hearthMat.uniforms.uTime=hearthClock;
- const cold=hearthMat.uniforms.cold={value:0};
- hearthMat.vertexShader=/* glsl */ `
-  varying vec2 vPos;
-  varying float vPhase,vHall;
-  uniform float uTime;
-  void main(){
-   vPhase=instanceMatrix[3].x*73.+instanceMatrix[3].z*31.;
-   vHall=0.;
-   vPos=position.xy;
-   float t=uTime*4.+vPhase;
-   float sway=vPos.y*(.13*sin(t)+.06*sin(2.3*t));
-   vec3 p=vec3(vPos.x+sway,vPos.y*(1.+.14*sin(t*.71)),0.);
-   vec4 base=modelViewMatrix*instanceMatrix[3];
-   base.xy+=p.xy*vec2(instanceMatrix[0].x,instanceMatrix[1].y);
-   gl_Position=projectionMatrix*base;
-  }`;
- hearthMat.fragmentShader='uniform float cold;\n'+nightFlame.fragmentShader.replace('void main()', 'void nightlow(vec2 vPos)')+/* glsl */ `
-  void main(){
-   float flow=vPos.y*89.-uTime*7.+vPhase;
-   float lift=smoothstep(.002,.092,vPos.y);
-   vec2 curl=vec2(.008*sin(flow)+.004*sin(2.24*flow+uTime*3.),
-                  .012*sin(flow*.81+vPos.x*189.)+.006*cos(flow*1.77));
-   nightlow(vPos+curl*lift);
-   vec3 c=gl_FragColor.rgb;
-   vec3 spectral=vec3(c.b*.68,c.r*.54+c.g*.43,c.r*1.12);
-   float fade=1.-smoothstep(.028,.052,abs(vPos.x));
-   fade*=smoothstep(-.018,.006,vPos.y)*(1.-smoothstep(.096,.14,vPos.y));
-   gl_FragColor=vec4(mix(c,spectral,cold)*fade*.48,1.);
-  }`;
- const flamePlane=new T.PlaneGeometry(.104,.158).translate(0,.061,0);
- const liteFire=decor221.lite||mode!=='pc';
- const tongues=new T.InstancedMesh(flamePlane,hearthMat,liteFire?7:11);
- tongues.name='Camino del custode - Nightlow';
- const pose=new T.Object3D();
- for(let i=0;i<tongues.count;i++){
-  const back=i<7,u=back?(i-3)/3:(i-8.5)/2;
-  pose.position.set(u*.237,back?.307:.256,back?.035+.064*Math.sin(i*3.7):.192);
-  pose.scale.set(4.4+.68*Math.cos(i),back?6.15-2.56*Math.abs(u)+1.16*Math.sin(i*4):2.43+.64*Math.cos(i),1);
-  pose.updateMatrix();tongues.setMatrixAt(i,pose.matrix)
- }
- tongues.frustumCulled=false;hearthFire.add(tongues);
- const warmLight=new T.Color(0xff7730),blueLight=new T.Color(0x419aff);
- const warmCoal=new T.Color(0xbd3008),blueCoal=new T.Color(0x1266c5);
- const warmSpark=new T.Color(0xff9a32),blueSpark=new T.Color(0x80eaff);
- const sparkGeo=new T.BufferGeometry(),sparkPos=new Float32Array(24*3);sparkGeo.setAttribute('position',new T.BufferAttribute(sparkPos,3));const sparks=new T.Points(sparkGeo,new T.PointsMaterial({color:0xff9a32,size:.009,transparent:true,opacity:.65,depthWrite:false}));sparks.frustumCulled=false;hearthFire.add(sparks);
- const hearthLight=new T.PointLight(0xff7730,0,2.2,2);hearthLight.position.set(0,.55,.44);hearth.add(hearthLight);
+ const animateHallFire=buildHallFire(T,hearth);
  house.add(hearth);registerOcclusion(hearth);
  colliders.push({x:hx-3.48,z:hz-3.35,w:.65,d:.475,floor:0});
- function updateHearth(time){const p=rig.position;const active=p.y>-.25&&p.y<2.2&&p.x>hx-8&&p.x<hx+1.3&&Math.abs(p.z-hz)<5.4;hearthFire.visible=active;hearthLight.intensity=active?1.68+.17*Math.sin(time*.0032)+.10*Math.sin(time*.0067)+.07*Math.sin(time*.0171):0;if(!active)return;hearthClock.value=time/1000;
-  const phase=hearthClock.value%24;
-  cold.value=T.MathUtils.smoothstep(phase,10,14)-T.MathUtils.smoothstep(phase,19,23);
-  hearthLight.color.lerpColors(warmLight,blueLight,cold.value);
-  coalMat.emissive.lerpColors(warmCoal,blueCoal,cold.value);
-  sparks.material.color.lerpColors(warmSpark,blueSpark,cold.value);
-  coalMat.emissiveIntensity=.42+.10*Math.sin(time*.004);for(let i=0;i<24;i++){const t=(time*.00055+i*.173)%1;sparkPos[i*3]=Math.sin(i*12.7+t*4)*(.12+t*.09);sparkPos[i*3+1]=.22+t*.65;sparkPos[i*3+2]=.04+Math.cos(i*8.3+t*3)*.10;}sparkGeo.attributes.position.needsUpdate=true;}
+ function updateHearth(time){
+  const p=rig.position;
+  animateHallFire(time,p.y>-.25&&p.y<2.2&&p.x>hx-8&&p.x<hx+1.3&&Math.abs(p.z-hz)<5.4)
+ }
 
  function inside(x,z){return Math.abs(x-hx)<6.88&&Math.abs(z-hz)<3.88;}
  function stair(x,z){return Math.abs(x-hx-stairX)<.76&&z<=hz+2.65&&z>=hz-1.85;}
