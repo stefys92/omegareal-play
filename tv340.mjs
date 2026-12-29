@@ -208,7 +208,9 @@ export function remote(look,point,interact,canvas){
  function input(e){
   if(!e.isTrusted)return;
   const k=aliases[e.keyCode]||({Up:'ArrowUp',Down:'ArrowDown',Left:'ArrowLeft',Right:'ArrowRight'})[e.key]||(e.code?.startsWith('Arrow')?e.code:null)||(['Select','Accept','Return'].includes(e.key)||e.code==='NumpadEnter'?'Enter':e.key),down=e.type==='keydown';
-  const red=k==='ColorF0Red'||k==='Red'||k==='ColorRed'||k==='KEY_RED'||k==='VK_RED'||e.code==='ColorF0Red'||e.keyCode===window.KeyEvent?.VK_RED&&e.keyCode>0;
+  const keyboardX=e.code==='KeyX'||k==='x'||k==='X'||e.keyCode===88;
+  if(keyboardX&&(e.ctrlKey||e.altKey||e.metaKey||e.target.isContentEditable||e.target.matches?.('input,textarea,select')))return;
+  const red=keyboardX||k==='ColorF0Red'||k==='Red'||k==='ColorRed'||k==='KEY_RED'||k==='VK_RED'||e.code==='ColorF0Red'||e.keyCode===window.KeyEvent?.VK_RED&&e.keyCode>0;
   const green=k==='ColorF1Green'||k==='Green'||k==='VK_GREEN'||k==='5'||e.code==='ColorF1Green'||(e.keyCode>0&&e.keyCode===window.KeyEvent?.VK_GREEN);
   const yellow=k==='ColorF2Yellow'||k==='Yellow'||k==='VK_YELLOW'||e.code==='ColorF2Yellow'||(e.keyCode>0&&e.keyCode===window.KeyEvent?.VK_YELLOW);
   if(!yellow&&!red&&!green&&!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter','OK','Back','0','1','2','8'].includes(k))return;
