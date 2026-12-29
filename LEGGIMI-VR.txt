@@ -1,8 +1,8 @@
-OMEGAREAL V335  /  MATERIALI VR  /  Revisione 1
+OMEGAREAL V336  /  MATERIALI VR E RISOLUZIONE PC
 Base stefys92/omegareal 2f14966, sincronizzata con omegareal-play 6c431f3.
 
 Estrai in una cartella nuova. Non richiede di sovrascrivere la versione precedente.
-Per PC usa Avvia-OmegaReal.bat con Python installato.
+Per PC usa AVVIA-V336.cmd con Python installato. In Impostazioni > Risoluzione PC scegli Ultra oppure Standard. Ultra è riservata ai PC recenti molto performanti.
 Per Quest 3 puoi usare il tuo server HTTPS WebXR abituale con questa cartella e il percorso /vr/?vrQuality=detail.
 
 Prova USB locale da Windows senza pubblicazione

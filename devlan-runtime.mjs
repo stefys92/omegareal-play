@@ -1,3 +1,4 @@
+import {pcRatio} from './devlan-pc.mjs?v=336';
 const levels = [1, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.6, 0.5];
 
 export function createFrameBudget(onScale, minScale = .5) {
@@ -27,14 +28,18 @@ export function createFrameBudget(onScale, minScale = .5) {
   };
 }
 
-export function attachDevLan(renderer, { maxPixelRatio, minScale = .5 }) {
-  const ceiling = Math.min(window.devicePixelRatio || 1, maxPixelRatio);
+export function attachDevLan(renderer, { maxPixelRatio, minScale = .5, ultra=false }) {
+  let current=1;
+  const ceiling=()=>ultra?pcRatio(innerWidth,innerHeight,devicePixelRatio,renderer.capabilities.maxTextureSize):Math.min(window.devicePixelRatio||1,maxPixelRatio);
   const applyScale = (scale) => {
-    renderer.setPixelRatio(ceiling * scale);
+    current=scale;
+    const target=ceiling()*scale;
+    if(renderer.getPixelRatio()!==target)renderer.setPixelRatio(target);
+    renderer.domElement.dataset.pcUltra=String(ultra);
     renderer.domElement.dataset.devlanScale = String(scale);
   };
   applyScale(1);
-  const budget = createFrameBudget(applyScale,minScale);
+  let budget=createFrameBudget(applyScale,ultra?.75:minScale);
   const animationTracks = new Map();
   function addAnimation(name, callback) {
     if (animationTracks.has(name)) throw new Error('Duplicate DevLAN animation: '+name);
@@ -49,6 +54,13 @@ export function attachDevLan(renderer, { maxPixelRatio, minScale = .5 }) {
     }
   }
   return {
+    setUltra(on){
+      ultra=on;
+      budget=createFrameBudget(applyScale,ultra?.75:minScale);
+      applyScale(1);
+    },
+    resizeDisplay(){if(ultra&&!renderer.xr.isPresenting)applyScale(current)},
+    setDisplayScale:applyScale,
     addAnimation,
     animate,
     update(delta) {

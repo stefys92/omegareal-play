@@ -1,3 +1,4 @@
+import {layerPlaster} from './devlan-plaster.mjs?v=336';
 import {cellarStorage} from './cantina329.mjs?v=330';
 import {projectBox} from './surfaces.mjs';
 import {dressKitchen,shade} from './villa-details.mjs';
@@ -73,16 +74,18 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
  }
  for(const m of [mats.wall,mats.damp])bakedWorkshopLight(m);
  // Keep the large plaster sheet for stains. Use square 25 cm detail tiles near the viewer.
- if(mode==='vr'){
+ if(mode==='vr'||mode==='pc'){
   const read=(file,clamp,data=true)=>new Promise(resolve=>loadCaretakerTexture(T,file,resolve,anisotropy,{data,clamp}));
   Promise.all([
    read(limeFile+'.webp',true,false),
    read(limeFile+'-normal.webp',true),
-   read('assets/devlan-materials/micro-normal.webp',false)
-  ]).then(([color,normal,micro])=>{
+   read('assets/devlan-materials/micro-normal.webp',false),
+   ...(mode==='pc'?[read('assets/devlan-materials/intonaco_umido.webp',false,false),read('assets/devlan-materials/intonaco_umido-normal.webp',false)]:[])
+  ]).then(([color,normal,micro,plaster,slope])=>{
    if(!color||!normal||!micro)return;
    for(const material of [mats.wall,mats.damp]){
     if(!material.map)continue;
+    if(plaster&&slope)layerPlaster(T,material,plaster,slope);
     applyCaretakerSurface(T,material,{micro,microScale:72,microScaleY:27,microStrength:.29,relief:false,bump:0});
    }
   });
