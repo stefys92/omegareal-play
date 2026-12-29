@@ -1,0 +1,19 @@
+OMEGAREAL V335  /  MATERIALI VR  /  Revisione 1
+Base stefys92/omegareal 2f14966, sincronizzata con omegareal-play 6c431f3.
+
+Estrai in una cartella nuova. Non richiede di sovrascrivere la versione precedente.
+Per PC usa Avvia-OmegaReal.bat con Python installato.
+Per Quest 3 puoi usare il tuo server HTTPS WebXR abituale con questa cartella e il percorso /vr/?vrQuality=detail.
+
+Prova USB locale da Windows senza pubblicazione
+Servono Python 3.9+, adb nel PATH (Android Platform Tools), Quest in modalità sviluppatore e debug USB autorizzato per il PC. Collega un solo dispositivo con un cavo dati.
+1. Avvia AVVIA-QUEST-USB.cmd. Lascia aperta la finestra.
+2. Nel browser del visore digita http://localhost:8334/vr/?vrQuality=detail
+3. Seleziona Entra in VR. Per la prova bilanciata usa /vr/?vrQuality=standard
+4. Chiudi il server con Ctrl+C. Se il collegamento resta occupato dopo una chiusura forzata, rimuovi il solo inoltro creato per questa prova con adb reverse --remove tcp:8334.
+
+Controlli suggeriti nel visore
+A 30–60 cm inclina la lanterna sullo zaino e sulle coperte. Guarda di sbieco il tappeto e poi spostalo. Controlla l'intonaco accanto alle porte e la vasca. In miniera verifica il cuoio della mano. Confronta la stabilità durante il movimento in qualità e bilanciata.
+La versione mantiene i profili VR e le impostazioni dei salvataggi originali. Se cambi server o porta i salvataggi locali del browser possono risultare separati.
+Prova software su Chromium con WebGL e profilo Quest simulato. Il collegamento USB, il rendering stereo e il frame rate sul dispositivo fisico restano da verificare.
+Il generatore offline tools/surface-detail.mjs serve solo per rigenerare le mappe. Non viene eseguito dal gioco.

@@ -11,7 +11,7 @@ export function furnishings(T,asset,mode,sponge){
     surfaces.set(tag,m);
     if(!map)return;
     for(const [suffix,slot] of [['','map'],['-normal','normalMap'],['-rough','roughnessMap']]){
-      if(suffix&&(!relief||lite&&slot==='roughnessMap'))continue;
+      if(suffix&&(!relief||mode==='cel'&&slot==='roughnessMap'))continue;
       loadCaretakerTexture(T,'assets/devlan-materials/'+map.replace('.',suffix+'.'),t=>{
         if(t){m[slot]=t;m.normalScale.setScalar(relief);m.needsUpdate=true;}
       },lite?2:6,{data:!!suffix});

@@ -13,7 +13,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {projectGroundMaterial} from './devlan-cemetery.mjs?v=307';
 
 import {applyMaterialRelief} from './devlan-relief.mjs?v=259';
-import {loadCaretakerTexture,configureCaretakerMaterial,createCaretakerFacadeMaterial,createCaretakerIvyTexture} from './devlan-caretaker-quality.mjs?v=259';
+import {applyCaretakerSurface,loadCaretakerTexture,configureCaretakerMaterial,createCaretakerFacadeMaterial,createCaretakerIvyTexture} from './devlan-caretaker-quality.mjs?v=259';
 // DevLAN: external woodland and two-storey caretaker house.
 export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAsset,decor221,worldBlocked,getViewCamera,maxAnisotropy=8,treeGeos,treeBark,leafMap,leafGeo,treeClock,materials,dirty,onCutter,onCue}){
  const root=new T.Group(),outside=new T.Group(),house=new T.Group(),upper=new T.Group();scene.add(root);root.add(outside,house,upper);
@@ -72,6 +72,21 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
   g.setAttribute('shedBake',new T.BufferAttribute(data,2));
  }
  for(const m of [mats.wall,mats.damp])bakedWorkshopLight(m);
+ // Keep the large plaster sheet for stains. Use square 25 cm detail tiles near the viewer.
+ if(mode==='vr'){
+  const read=(file,clamp,data=true)=>new Promise(resolve=>loadCaretakerTexture(T,file,resolve,anisotropy,{data,clamp}));
+  Promise.all([
+   read(limeFile+'.webp',true,false),
+   read(limeFile+'-normal.webp',true),
+   read('assets/devlan-materials/micro-normal.webp',false)
+  ]).then(([color,normal,micro])=>{
+   if(!color||!normal||!micro)return;
+   for(const material of [mats.wall,mats.damp]){
+    if(!material.map)continue;
+    applyCaretakerSurface(T,material,{micro,microScale:72,microScaleY:27,microStrength:.29,relief:false,bump:0});
+   }
+  });
+ }
  const facadeTile=1.55;
  const ivyCanvas=document.createElement('canvas');ivyCanvas.width=1024;ivyCanvas.height=448;
  const ivyShadow=ivyCanvas.getContext('2d');
@@ -129,8 +144,17 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
   },anisotropy,{clamp:true});
  }
  restoreRug('assets/devlan-materials/tappeto_damasco_v10.webp','textures/casa_custode/tappeto_damasco_v10.webp');
+ // Keep the fallback and clamp all rug channels to the same border.
+ if(mode!=='cel'){
+  for(const [suffix,slot] of [['normal','normalMap'],['rough','roughnessMap']]){
+   loadCaretakerTexture(T,'assets/devlan-materials/tappeto_damasco_v10-'+suffix+'.webp',map=>{
+    if(!map)return;
+    rugMat[slot]=map;rugMat.normalScale.setScalar(.68);rugMat.needsUpdate=true;
+   },anisotropy,{data:true,clamp:true});
+  }
+ }
  rugMat.roughness=1;finish(entranceMat,'legno_porta_verticale',1.0,{bump:.006,strength:.009});mats.roof.color.setHex(mode==='pc'?0xc5b6b0:0xc2b1ad);
- finish(mats.roof,mode==='pc'?'tegole_v8':'tegole-rosse-vr',2.1,{bump:0,variation:0,relief:false});
+ finish(mats.roof,mode==='cel'?'tegole-rosse-vr':'tegole_v8',2.1,{bump:0,variation:0,relief:false});
  const linen=fabric(0xc9c0aa),pillow=fabric(0xe0d6bf),blankets=[fabric(0x68776c),fabric(0x79504b)];
  const bedIron=new T.MeshStandardMaterial({color:0x302d29,metalness:.65,roughness:.65});
  const ceramic=new T.MeshStandardMaterial({color:0xc2bdb0,roughness:.42});
@@ -322,14 +346,32 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
  const walnut220=heritage('noce',0xa29082,.95,.53,true);
  const bronze220=new T.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.68});
  const opal220=new T.MeshStandardMaterial({color:0xffe6bc,emissive:0xffb664,emissiveIntensity:2.1});
+ function enamelDetail(m){
+  if(mode==='cel')return;
+  for(const [suffix,slot] of [['normal','normalMap'],['rough','roughnessMap']]){
+   loadCaretakerTexture(T,'assets/devlan-materials/smalto-fine-'+suffix+'.webp',map=>{
+    if(!map)return;
+    m[slot]=map;m.normalScale.setScalar(.72);m.needsUpdate=true;
+   },anisotropy,{data:true});
+  }
+ }
+ const glazeFile=mode==='cel'?'smalto_anticato.png':'smalto-fine.webp';
  const joinMaterials={Oak:walnut220,Brass:bronze220,Glow:opal220};
  bindNightlow(T,loadCaretakerTexture,bronze220,'ch2-antique-brass',anisotropy);
  for(const [key,file,roughness,metalness] of [
-  ['Enamel','smalto_anticato.png',.31,.04],
+  ['Enamel',glazeFile,.31,.04],
   ['Iron','metallo_arrugginito.webp',.6,.48],['Felt','tessuto_polveroso.webp',.94,0]]){
   const m=joinMaterials[key]??new T.MeshStandardMaterial({roughness,metalness,vertexColors:true});
   if(key==='Felt'){m.side=T.DoubleSide;m.color.setRGB(1.7,1.6,1.5);}
   joinMaterials[key]=m;
+  if(key==='Enamel')enamelDetail(m);
+  else if(mode!=='cel'){
+   for(const [suffix,slot] of [['-normal','normalMap'],['-rough','roughnessMap']]){
+    loadCaretakerTexture(T,'assets/devlan-materials/'+file.replace('.',suffix+'.'),map=>{
+     if(map){m[slot]=map;m.normalScale.setScalar(key==='Iron'?.64:.42);m.needsUpdate=true;}
+    },anisotropy,{data:true});
+   }
+  }
   loadCaretakerTexture(T,'assets/devlan-materials/'+file,t=>{if(t){m.map=t;m.needsUpdate=true;}},anisotropy);
  }
  for(const m of Object.values(joinMaterials))if(m!==opal220)bakedWorkshopLight(m);
@@ -579,7 +621,8 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
  new GLTFLoader().load(new URL('assets/models/scrittoio-custode.glb?v=220',import.meta.url).href,({scene:desk})=>{
   const walnut=timber;
   const hide=finish(new T.MeshStandardMaterial({color:0x9d6450,roughness:.72}),'sedile_pelle',.6,{relief:false});
-  const paper=finish(new T.MeshStandardMaterial({color:0xecdcb9,roughness:.94}),'lino_trama_v8',.7,{relief:false});
+  const paper=new T.MeshStandardMaterial({color:0xecdcb9,roughness:.94});
+  loadCaretakerTexture(T,'assets/devlan-materials/lino_trama_v8.webp',t=>{if(t){paper.map=t;paper.needsUpdate=true;}},anisotropy);
   desk.traverse(node=>{
    if(!node.isMesh)return;
    if(/Ottone/.test(node.material.name))node.material=brass;
@@ -753,14 +796,10 @@ export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAss
   return mesh(house,geometry,material,hx+x,y,hz+z,width,1,depth);
  }
   const glaze=ceramic.clone();glaze.color.set(0xffffff);glaze.roughness=.49;
-  loadCaretakerTexture(T,'assets/devlan-materials/smalto_anticato.png',map=>{
+  loadCaretakerTexture(T,'assets/devlan-materials/'+glazeFile,map=>{
    if(map){
     glaze.map=map;
-    if(mode!=='cel'){
-     // Use the enamel grain as height and roughness, not as sRGB colour data.
-     const relief=map.clone();relief.colorSpace=T.NoColorSpace;relief.needsUpdate=true;
-     glaze.bumpMap=glaze.roughnessMap=relief;glaze.bumpScale=.0018;glaze.roughness=.54;
-    }
+    enamelDetail(glaze);
     glaze.needsUpdate=true;
    }
   },anisotropy);
@@ -1284,6 +1323,8 @@ const rightBed=bed.clone(true);
  const rugRoll=mesh(house,new T.CylinderGeometry(.13,.13,rugWidth,18),[rugMat,rugRollEnd,rugRollEnd],hx-.2,.19,rugBack);
  rugRoll.name='DevLAN-tappeto-arrotolato';
  rugRoll.rotation.z=Math.PI/2;
+ // Crop the visible fabric instead of compressing the pattern as it rolls up.
+ const rugUV=rug.geometry.attributes.uv,originalV=Array.from({length:rugUV.count},(_,i)=>rugUV.getY(i));
  let rugProgress=0;
  function setRugProgress(progress){
   rugProgress=progress;
@@ -1293,6 +1334,14 @@ const rightBed=bed.clone(true);
   const remaining=1-roll;
   rug.visible=remaining>.015;
   rug.scale.z=Math.max(.015,remaining);
+  const top=rug.geometry.groups[2];
+  if(rug.userData.lastRoll!==roll){
+   for(let j=top.start;j<top.start+top.count;j++){
+    const i=rug.geometry.index.getX(j);
+    rugUV.setY(i,originalV[i]*remaining);
+   }
+   rugUV.needsUpdate=true;rug.userData.lastRoll=roll;
+  }
   rug.position.z=rugBack+rugLength*(roll+remaining/2);
   const radius=T.MathUtils.lerp(.025,.13,roll);
   rugRoll.visible=progress>.015;

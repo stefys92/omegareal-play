@@ -14,7 +14,7 @@ const surfaces = {
   Oxide:  ['maze-aged-iron', .66, .72, .27, .027],
   Patina: ['ch2-antique-brass', .58, .83, .63, 0],
   Brass:  ['ch2-antique-brass', .65, .34, .55, 0],
-  Leather:['library-desk-leather', .42, .78, 0, .009],
+  Leather:['sedile_pelle', .42, 1, 0, 0],
   Cloth:  ['bed-linen', .57, .96, 0, .006],
 };
 const cache=new Map(), loader=new T.TextureLoader();
@@ -33,6 +33,20 @@ export function mineMaterials(){
   const mats={};
   for(const [id,[name,,roughness,metalness,strength]] of Object.entries(surfaces)){
     const m=mats[id]=new T.MeshStandardMaterial({name:id,vertexColors:true,side:T.DoubleSide,roughness,metalness});
+    if(id==='Leather'){
+      // GLTF uses unflipped UVs. Keep the villa loader's shared textures immutable.
+      for(const [slot,suffix] of [['map',''],['normalMap','-normal'],['roughnessMap','-rough']]){
+        const key=name+suffix+'.webp';
+        if(!cache.has(key)){
+          const t=loader.load('./assets/devlan-materials/'+key+'?v=335');
+          t.flipY=false;t.anisotropy=4;t.wrapS=t.wrapT=T.RepeatWrapping;
+          t.colorSpace=suffix?T.NoColorSpace:T.SRGBColorSpace;
+          cache.set(key,t);
+        }
+        m[slot]=cache.get(key);
+      }
+      m.normalScale.setScalar(.65);continue;
+    }
     for(const [slot,file] of Object.entries(finishMaps(name)))m[slot]=mineTexture(file,slot==='map');
     m.bumpScale=strength;
     if(m.normalMap)m.normalScale.setScalar(id==='Patina'?.54:.48);

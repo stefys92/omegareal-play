@@ -4,7 +4,7 @@ const textures=new Map();
 const pbrNames=new Set(['muro_scrostato','intonaco_umido','pietra_muschio','legno_vecchio','pavimento_usurato','legno_porta_verticale','metallo_arrugginito','lino_trama_v8','tessuto_polveroso','velluto_damasco_v9','sedile_pelle','tappeto_damasco_v10','tegole_v8']);
 const pbrDir='assets/devlan-materials/';
 export function loadCaretakerTexture(T,url,callback,anisotropy=8,{data=false,clamp=false}={}){
- const address=new URL(url,import.meta.url);address.searchParams.set('v','108');
+ const address=new URL(url,import.meta.url);address.searchParams.set('v',/(sedile_pelle|lino_trama_v8)-(normal|rough)/.test(url)?'335':'108');
  const key=`${address.href}:${data}:${clamp}`;let entry=textures.get(key);
  if(entry){entry.texture.anisotropy=Math.max(entry.texture.anisotropy,anisotropy);if(entry.ready)callback(entry.result);else entry.callbacks.push(callback);return entry.texture;}
  entry={ready:false,callbacks:[callback],texture:null,result:null};textures.set(key,entry);
@@ -14,7 +14,7 @@ export function loadCaretakerTexture(T,url,callback,anisotropy=8,{data=false,cla
  return t;
 }
 // Close detail is normal-only and uses one shared small texture; no extra mesh or draw call.
-export function applyCaretakerSurface(T,material,{strength=.018,bump=.008,variation=0,relief=true,micro=null,microScale=18,microStrength=.28,heightChannel,facadeDamp=false}={}){
+export function applyCaretakerSurface(T,material,{strength=.018,bump=.008,variation=0,relief=true,micro=null,microScale=18,microScaleY=microScale,microStrength=.28,heightChannel,facadeDamp=false}={}){
  if(!material.map)return;
  material.bumpMap=material.normalMap?null:bump>0?material.map:null;material.bumpScale=bump;
  if(relief)applyMaterialRelief(material,{strength,chunks:T.ShaderChunk,heightChannel});
@@ -34,7 +34,7 @@ export function applyCaretakerSurface(T,material,{strength=.018,bump=.008,variat
    if(micro){shader.uniforms.devlanMicroNormal={value:micro};shader.fragmentShader='uniform sampler2D devlanMicroNormal;\n'+shader.fragmentShader;
     const token='mapN.xy *= normalScale;';
     const patch=`${token}
-      vec2 dlMicroUv=vNormalMapUv*${microScale.toFixed(2)};
+      vec2 dlMicroUv=vNormalMapUv*vec2(${microScale.toFixed(2)},${microScaleY.toFixed(2)});
       vec2 dlMicroDx=dFdx(dlMicroUv),dlMicroDy=dFdy(dlMicroUv);
       float dlMicroFade=(1.0-smoothstep(0.7,2.4,length(vViewPosition)))*(1.0-smoothstep(.04,.18,max(length(dlMicroDx),length(dlMicroDy))));
       if(dlMicroFade>0.0){vec3 dlMicroN=textureGrad(devlanMicroNormal,dlMicroUv,dlMicroDx,dlMicroDy).xyz*2.0-1.0;
@@ -44,7 +44,7 @@ export function applyCaretakerSurface(T,material,{strength=.018,bump=.008,variat
     shader.fragmentShader=shader.fragmentShader.replace(token,patch);
    }
   };
-  material.customProgramCacheKey=()=>`${key}:custode-v11-${variation}-${Boolean(micro)}-${microScale}-${microStrength}-${facadeDamp}`;
+  material.customProgramCacheKey=()=>`${key}:custode-v11-${variation}-${Boolean(micro)}-${microScale}-${microScaleY}-${microStrength}-${facadeDamp}`;
  }
  material.needsUpdate=true;
 }
