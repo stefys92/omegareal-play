@@ -68,6 +68,49 @@ export function remote(look,point,interact,canvas){
  setAim(false);
  const aliases={405:'ColorF2Yellow',23:'Enter',404:'ColorF1Green',403:'ColorF0Red',13:'Enter',37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',461:'Back',10009:'Back'};
  const send=(code,type='keydown')=>window.dispatchEvent(new KeyboardEvent(type,{code,bubbles:true}));
+ // A short D-pad tap may send both events between two rendered frames.
+ const held=new Map();
+ function release(k){
+  const state=held.get(k);
+  if(!state)return;
+  clearTimeout(state.timer);held.delete(k);
+  if(state.walk)send(k,'keyup');
+ }
+ function halt(){for(const k of held.keys())release(k)}
+ addEventListener('blur',halt);addEventListener('pagehide',halt);
+ document.addEventListener('visibilitychange',halt);
+ function ring(k,down){
+  const state=held.get(k);
+  if(!down){
+   if(!state)return;
+   const wait=state.walk?110-(performance.now()-state.start):0;
+   if(wait>0){clearTimeout(state.timer);state.timer=setTimeout(()=>release(k),wait)}
+   else release(k);
+   return
+  }
+  if(state){clearTimeout(state.timer);return}
+  const walk=!aiming&&(k==='ArrowUp'||k==='ArrowDown');
+  const start=performance.now(),press={walk,start};
+  release(({ArrowLeft:'ArrowRight',ArrowRight:'ArrowLeft',ArrowUp:'ArrowDown',ArrowDown:'ArrowUp'})[k]);
+  held.set(k,press);
+  if(walk){send(k);return}
+  const dx=Number(k==='ArrowRight')-Number(k==='ArrowLeft'),dy=Number(k==='ArrowUp')-Number(k==='ArrowDown');
+  function step(distance){
+   if(aiming)moveTo(cursor.x+dx*distance*innerHeight/innerWidth,cursor.y+dy*distance);
+   else look(-dx*distance,0);
+  }
+  step(aiming?.034:.105);
+  let prev=start+170;
+  function repeat(now){
+   if(held.get(k)!==press)return;
+   if(now>prev){
+    step(Math.min(.075,(now-prev)/1000)*(aiming?1.18:1.75));
+    prev=now;
+   }
+   requestAnimationFrame(repeat);
+  }
+  requestAnimationFrame(repeat);
+ }
  let lastPress=-Infinity;
  function take(){
   const now=performance.now();
@@ -81,7 +124,7 @@ export function remote(look,point,interact,canvas){
  },true);
  function input(e){
   if(!e.isTrusted)return;
-  const k=aliases[e.keyCode]||(['Select','Accept','Return'].includes(e.key)||e.code==='NumpadEnter'?'Enter':e.key),down=e.type==='keydown';
+  const k=aliases[e.keyCode]||({Up:'ArrowUp',Down:'ArrowDown',Left:'ArrowLeft',Right:'ArrowRight'})[e.key]||(e.code?.startsWith('Arrow')?e.code:null)||(['Select','Accept','Return'].includes(e.key)||e.code==='NumpadEnter'?'Enter':e.key),down=e.type==='keydown';
   const red=k==='ColorF0Red'||k==='Red'||k==='VK_RED'||e.code==='ColorF0Red'||e.keyCode===window.KeyEvent?.VK_RED&&e.keyCode>0;
   const green=k==='ColorF1Green'||k==='Green'||k==='VK_GREEN'||k==='5'||e.code==='ColorF1Green'||(e.keyCode>0&&e.keyCode===window.KeyEvent?.VK_GREEN);
   const yellow=k==='ColorF2Yellow'||k==='Yellow'||k==='VK_YELLOW'||e.code==='ColorF2Yellow'||(e.keyCode>0&&e.keyCode===window.KeyEvent?.VK_YELLOW);
@@ -91,7 +134,7 @@ export function remote(look,point,interact,canvas){
   e.preventDefault();e.stopImmediatePropagation();
   if(green){
    if(down&&!e.repeat&&!panel){
-    send('ArrowUp','keyup');send('ArrowDown','keyup');
+    halt();
     setAim(!aiming);
    }
    return;
@@ -100,23 +143,18 @@ export function remote(look,point,interact,canvas){
    if(down&&!e.repeat&&!panel)take();
    return;
   }
-  if(!down){if(k==='ArrowUp'||k==='ArrowDown')send(k,'keyup');return}
-  if(k==='Back'||k==='0'){if(!e.repeat)send('Escape');return}
+  if(!down){if(k.startsWith('Arrow'))ring(k,false);return}
+  if(k==='Back'||k==='0'){halt();if(!e.repeat)send('Escape');return}
   if(panel){
-   const list=controls(panel),i=list.indexOf(document.activeElement);
+   halt();const list=controls(panel),i=list.indexOf(document.activeElement);
    if(!list.length)return;
    if(k==='Enter'||k==='OK'){if(!e.repeat)(list[i]||list[0]).click()}
    else if(k.startsWith('Arrow'))list[i<0?0:(i+list.length+(['ArrowLeft','ArrowUp'].includes(k)?-1:1))%list.length].focus();
    return
   }
-  if(aiming&&k.startsWith('Arrow')){
-   const step=e.repeat?.067:.034;
-   moveTo(cursor.x+(k==='ArrowLeft'?-step:k==='ArrowRight'?step:0)*innerHeight/innerWidth,cursor.y+(k==='ArrowUp'?step:k==='ArrowDown'?-step:0));
-   return;
-  }
-  if(k==='ArrowLeft'||k==='ArrowRight')look(k==='ArrowLeft'?.14:-.14,0);
+  if(k.startsWith('Arrow'))ring(k,true);
   else if(k==='2'||k==='8')look(0,k==='2'?.12:-.12);
-  else if(k==='ArrowUp'||k==='ArrowDown')send(k);
+
   else if(!e.repeat){if(k==='1')send('KeyI');else take()}
  }
  addEventListener('keydown',input,true);addEventListener('keyup',input,true);
