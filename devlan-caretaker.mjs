@@ -18,7 +18,7 @@ import {applyCaretakerSurface,loadCaretakerTexture,configureCaretakerMaterial,cr
 // DevLAN: external woodland and two-storey caretaker house.
 // Nightlow / La Villa del Sangue, GreatHallScene. Shared flame and coal programs.
 function buildHallFire(T,hearth){
- const clock={value:0},uniforms={uTime:clock,uPower:{value:1}};
+ const clock={value:0},uniforms={uTime:clock,uBlue:{value:0},uPower:{value:1}};
  const noise=`
 float h21(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
@@ -29,7 +29,7 @@ float fbm(vec2 p){ float s=0.0,a=0.5; for(int i=0;i<4;i++){ s+=vn(p)*a; p*=2.03;
   blending:T.AdditiveBlending,toneMapped:false,
   vertexShader:`varying vec2 vUv; varying float vSeed; attribute float seed;
     void main(){ vUv = uv; vSeed = seed; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-  fragmentShader:`uniform float uTime; uniform float uPower; varying vec2 vUv; varying float vSeed; ${noise}
+  fragmentShader:`uniform float uTime; uniform float uBlue; uniform float uPower; varying vec2 vUv; varying float vSeed; ${noise}
     void main(){
       vec2 uv = vUv; float t = uTime*1.6 + vSeed*7.0;
       // turbolenza che sale: le lingue si piegano e si staccano
@@ -41,6 +41,9 @@ float fbm(vec2 p){ float s=0.0,a=0.5; for(int i=0;i<4;i++){ s+=vn(p)*a; p*=2.03;
       float heat = body * (0.55 + n2 * 0.9) - uv.y * 0.55;
       heat = clamp(heat * 1.7, 0.0, 1.0) * uPower;
       vec3 deep = vec3(0.55, 0.06, 0.01), orange = vec3(1.0, 0.38, 0.06), core = vec3(1.0, 0.76, 0.36);
+      deep = mix(deep, vec3(.09,.025,.5), uBlue);
+      orange = mix(orange, vec3(.015,.29,.95), uBlue);
+      core = mix(core, vec3(.12,.77,1.), uBlue);
       vec3 col = mix(deep, orange, smoothstep(0.1, 0.5, heat));
       col = mix(col, core, smoothstep(0.62, 0.95, heat));
       float a = smoothstep(0.02, 0.35, heat);
@@ -50,7 +53,7 @@ float fbm(vec2 p){ float s=0.0,a=0.5; for(int i=0;i<4;i++){ s+=vn(p)*a; p*=2.03;
  });
  const embers=new T.ShaderMaterial({
   uniforms,vertexShader:`varying vec2 vUv; varying vec3 vN; void main(){ vUv = uv; vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-  fragmentShader:`uniform float uTime; uniform float uPower; varying vec2 vUv; varying vec3 vN; ${noise}
+  fragmentShader:`uniform float uTime; uniform float uBlue; uniform float uPower; varying vec2 vUv; varying vec3 vN; ${noise}
     void main(){
       vec2 p = vUv * vec2(9.0, 5.0);
       float cells = fbm(p * 1.4);
@@ -59,6 +62,7 @@ float fbm(vec2 p){ float s=0.0,a=0.5; for(int i=0;i<4;i++){ s+=vn(p)*a; p*=2.03;
       float glow = crack * breath * uPower;
       vec3 ash = mix(vec3(0.05,0.045,0.04), vec3(0.22,0.2,0.18), fbm(p * 3.0));
       vec3 hot = mix(vec3(0.7,0.08,0.01), vec3(1.0,0.55,0.15), crack * breath);
+      hot = mix(hot, mix(vec3(.02,.13,.65),vec3(.11,.72,1.),crack*breath),uBlue);
       gl_FragColor = vec4(ash * (0.5 + 0.5 * vN.y) + hot * glow * 2.2, 1.0);
     }`
  });
@@ -91,10 +95,16 @@ float fbm(vec2 p){ float s=0.0,a=0.5; for(int i=0;i<4;i++){ s+=vn(p)*a; p*=2.03;
  sparks.frustumCulled=false;fire.add(sparks);
  const pose=new T.Object3D();
  const light=new T.PointLight(0xff6a24,0,2.2,2.2);light.position.set(0,.55,.44);hearth.add(light);
+ const warm=new T.Color(0xff6a24),cold=new T.Color(0x298aff);
+ const gold=new T.Color(0xffb060),ice=new T.Color(0x70dcff);
  return (time,active)=>{
   fire.visible=active;
   if(!active){light.intensity=0;return}
   const t=clock.value=time*.001;
+  // Twelve seconds per cycle, with a pause at each colour.
+  const blue=uniforms.uBlue.value=T.MathUtils.smoothstep(6-Math.abs(t%12-6),1.5,4.5);
+  light.color.lerpColors(warm,cold,blue);
+  sparks.material.color.lerpColors(gold,ice,blue);
   light.intensity=(12+Math.sin(t*5.3)*1.6+Math.sin(t*11.1)*.8)*.14;
   for(let i=0;i<18;i++){
    const a=(t*(.35+i*7%5*.08)+i*.618)%1;
