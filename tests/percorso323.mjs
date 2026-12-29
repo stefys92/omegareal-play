@@ -18,8 +18,10 @@ assert.ok(!observationZone({x:1.25,z:-34.84},{z:-1}));
 assert.ok(!observationZone({x:1.25,z:-32},{z:1}));
 assert.ok(!observationZone({x:1.25,z:-35.71},{z:1}));
 assert.ok(!observationZone({x:.45,z:-34.84},{z:1}));
-for(const f of ['index.html','miniera.html','vr/index.html','pc/index.html','cel/index.html']){
- const src=readFileSync(new URL(f,root),'utf8');assert.ok(src.includes('V323'));assert.doesNotMatch(src,/lensAtPortrait|lensRaised|raiseLens322|lensRT|Osserva con la lente|v=322\b/)
+const version=new URL(JSON.parse(readFileSync(new URL('manifest.webmanifest',root),'utf8')).start_url,root).searchParams.get('v');
+assert.match(version,/^[0-9]+$/);
+for(const f of ['index.html','miniera.html','vr/index.html','pc/index.html','cel/index.html','tablet/index.html']){
+ const src=readFileSync(new URL(f,root),'utf8');assert.ok(src.includes('V'+version),f);assert.doesNotMatch(src,/lensAtPortrait|lensRaised|raiseLens322|lensRT|Osserva con la lente|v=322\b/)
 }
 for(const f of ['vows.mjs','journal297.mjs','journal299.mjs','relics.mjs']){
  assert.doesNotMatch(readFileSync(new URL(f,root),'utf8'),/campana nel velo|EmilyVeil321|campana dorata|v\.peek\b/)
@@ -44,5 +46,4 @@ const after={...opened,found:true,spent:true,key:true,free:false};
 assert.match(obstruction(after),/soffre/);
 assert.ok(!archiveReady(after));
 assert.ok(archiveReady({...after,clues:15,free:true,plate:true}));
-console.log('V323 · occhi, orientamento, salvataggi, capoturno, registro, Arthur, dinamo e infermeria verificati');
-
+console.log('V'+version+' · occhi, orientamento, salvataggi, capoturno, registro, Arthur, dinamo e infermeria verificati');

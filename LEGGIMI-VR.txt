@@ -1,8 +1,8 @@
-OMEGAREAL V336  /  MATERIALI VR E RISOLUZIONE PC
-Base stefys92/omegareal 2f14966, sincronizzata con omegareal-play 6c431f3.
+OMEGAREAL V337  /  CAMINO DEL CUSTODE
+Base OmegaReal dac534f e OmegaReal Play 396a4ad. Il fuoco passa dall'arancio al blu e ritorna in 24 secondi.
 
 Estrai in una cartella nuova. Non richiede di sovrascrivere la versione precedente.
-Per PC usa AVVIA-V336.cmd con Python installato. In Impostazioni > Risoluzione PC scegli Ultra oppure Standard. Ultra è riservata ai PC recenti molto performanti.
+Per PC usa AVVIA-V337.cmd con Python installato. In Impostazioni > Risoluzione PC scegli Ultra oppure Standard. Ultra è riservata ai PC recenti molto performanti.
 Per Quest 3 puoi usare il tuo server HTTPS WebXR abituale con questa cartella e il percorso /vr/?vrQuality=detail.
 
 Prova USB locale da Windows senza pubblicazione

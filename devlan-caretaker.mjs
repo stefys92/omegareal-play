@@ -2,8 +2,8 @@ import {layerPlaster} from './devlan-plaster.mjs?v=336';
 import {cellarStorage} from './cantina329.mjs?v=330';
 import {projectBox} from './surfaces.mjs';
 import {dressKitchen,shade} from './villa-details.mjs';
-import {fire as nightFire} from './night-wick.mjs';
-import {bowlWater,fireVolume,bridgeBlocked,bridgeFloor} from './devlan-ambienti.mjs?v=307';
+import {flameMaterial as nightFlame,fire as nightFire} from './night-wick.mjs';
+import {bowlWater,bridgeBlocked,bridgeFloor} from './devlan-ambienti.mjs?v=307';
 import {bindNightlow} from './devlan-nightlow.mjs?v=307';
 import salaBake from './devlan-sala.mjs?v=220';
 import {buildSparks,moveSparks} from './devlan-actions.mjs?v=212';
@@ -1865,12 +1865,64 @@ const rightBed=bed.clone(true);
  for(let n=0;n<4;n++){const log=mesh(hearth,logGeo,[charMat,endMat,endMat],(n%2-.5)*.20,.225+Math.floor(n/2)*.10,.04+(n%2)*.09);log.rotation.z=1.48;log.rotation.y=n%2?.65:-.55;}
  const hearthFire=new T.Group();hearth.add(hearthFire);
  const hearthClock={value:0};
-hearthFire.add(fireVolume(T,hearthClock,decor221.lite));
+ // Nightlow flame profile and motion. The hearth has its own clock and palette.
+ const hearthMat=nightFlame.clone();
+ hearthMat.uniforms.uTime=hearthClock;
+ const cold=hearthMat.uniforms.cold={value:0};
+ hearthMat.vertexShader=/* glsl */ `
+  varying vec2 vPos;
+  varying float vPhase,vHall;
+  uniform float uTime;
+  void main(){
+   vPhase=instanceMatrix[3].x*73.+instanceMatrix[3].z*31.;
+   vHall=0.;
+   vPos=position.xy;
+   float t=uTime*4.+vPhase;
+   float sway=vPos.y*(.13*sin(t)+.06*sin(2.3*t));
+   vec3 p=vec3(vPos.x+sway,vPos.y*(1.+.14*sin(t*.71)),0.);
+   vec4 base=modelViewMatrix*instanceMatrix[3];
+   base.xy+=p.xy*vec2(instanceMatrix[0].x,instanceMatrix[1].y);
+   gl_Position=projectionMatrix*base;
+  }`;
+ hearthMat.fragmentShader='uniform float cold;\n'+nightFlame.fragmentShader.replace('void main()', 'void nightlow(vec2 vPos)')+/* glsl */ `
+  void main(){
+   float flow=vPos.y*89.-uTime*7.+vPhase;
+   float lift=smoothstep(.002,.092,vPos.y);
+   vec2 curl=vec2(.008*sin(flow)+.004*sin(2.24*flow+uTime*3.),
+                  .012*sin(flow*.81+vPos.x*189.)+.006*cos(flow*1.77));
+   nightlow(vPos+curl*lift);
+   vec3 c=gl_FragColor.rgb;
+   vec3 spectral=vec3(c.b*.68,c.r*.54+c.g*.43,c.r*1.12);
+   float fade=1.-smoothstep(.028,.052,abs(vPos.x));
+   fade*=smoothstep(-.018,.006,vPos.y)*(1.-smoothstep(.096,.14,vPos.y));
+   gl_FragColor=vec4(mix(c,spectral,cold)*fade*.48,1.);
+  }`;
+ const flamePlane=new T.PlaneGeometry(.104,.158).translate(0,.061,0);
+ const liteFire=decor221.lite||mode!=='pc';
+ const tongues=new T.InstancedMesh(flamePlane,hearthMat,liteFire?7:11);
+ tongues.name='Camino del custode - Nightlow';
+ const pose=new T.Object3D();
+ for(let i=0;i<tongues.count;i++){
+  const back=i<7,u=back?(i-3)/3:(i-8.5)/2;
+  pose.position.set(u*.237,back?.307:.256,back?.035+.064*Math.sin(i*3.7):.192);
+  pose.scale.set(4.4+.68*Math.cos(i),back?6.15-2.56*Math.abs(u)+1.16*Math.sin(i*4):2.43+.64*Math.cos(i),1);
+  pose.updateMatrix();tongues.setMatrixAt(i,pose.matrix)
+ }
+ tongues.frustumCulled=false;hearthFire.add(tongues);
+ const warmLight=new T.Color(0xff7730),blueLight=new T.Color(0x419aff);
+ const warmCoal=new T.Color(0xbd3008),blueCoal=new T.Color(0x1266c5);
+ const warmSpark=new T.Color(0xff9a32),blueSpark=new T.Color(0x80eaff);
  const sparkGeo=new T.BufferGeometry(),sparkPos=new Float32Array(24*3);sparkGeo.setAttribute('position',new T.BufferAttribute(sparkPos,3));const sparks=new T.Points(sparkGeo,new T.PointsMaterial({color:0xff9a32,size:.009,transparent:true,opacity:.65,depthWrite:false}));sparks.frustumCulled=false;hearthFire.add(sparks);
  const hearthLight=new T.PointLight(0xff7730,0,2.2,2);hearthLight.position.set(0,.55,.44);hearth.add(hearthLight);
  house.add(hearth);registerOcclusion(hearth);
  colliders.push({x:hx-3.48,z:hz-3.35,w:.65,d:.475,floor:0});
- function updateHearth(time){const p=rig.position;const active=p.y>-.25&&p.y<2.2&&p.x>hx-8&&p.x<hx+1.3&&Math.abs(p.z-hz)<5.4;hearthFire.visible=active;hearthLight.intensity=active?1.68+.17*Math.sin(time*.0032)+.10*Math.sin(time*.0067)+.07*Math.sin(time*.0171):0;if(!active)return;hearthClock.value=time/1000;coalMat.emissiveIntensity=.42+.10*Math.sin(time*.004);for(let i=0;i<24;i++){const t=(time*.00055+i*.173)%1;sparkPos[i*3]=Math.sin(i*12.7+t*4)*(.12+t*.09);sparkPos[i*3+1]=.22+t*.65;sparkPos[i*3+2]=.04+Math.cos(i*8.3+t*3)*.10;}sparkGeo.attributes.position.needsUpdate=true;}
+ function updateHearth(time){const p=rig.position;const active=p.y>-.25&&p.y<2.2&&p.x>hx-8&&p.x<hx+1.3&&Math.abs(p.z-hz)<5.4;hearthFire.visible=active;hearthLight.intensity=active?1.68+.17*Math.sin(time*.0032)+.10*Math.sin(time*.0067)+.07*Math.sin(time*.0171):0;if(!active)return;hearthClock.value=time/1000;
+  const phase=hearthClock.value%24;
+  cold.value=T.MathUtils.smoothstep(phase,10,14)-T.MathUtils.smoothstep(phase,19,23);
+  hearthLight.color.lerpColors(warmLight,blueLight,cold.value);
+  coalMat.emissive.lerpColors(warmCoal,blueCoal,cold.value);
+  sparks.material.color.lerpColors(warmSpark,blueSpark,cold.value);
+  coalMat.emissiveIntensity=.42+.10*Math.sin(time*.004);for(let i=0;i<24;i++){const t=(time*.00055+i*.173)%1;sparkPos[i*3]=Math.sin(i*12.7+t*4)*(.12+t*.09);sparkPos[i*3+1]=.22+t*.65;sparkPos[i*3+2]=.04+Math.cos(i*8.3+t*3)*.10;}sparkGeo.attributes.position.needsUpdate=true;}
 
  function inside(x,z){return Math.abs(x-hx)<6.88&&Math.abs(z-hz)<3.88;}
  function stair(x,z){return Math.abs(x-hx-stairX)<.76&&z<=hz+2.65&&z>=hz-1.85;}
