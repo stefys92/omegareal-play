@@ -1,8 +1,8 @@
-OMEGAREAL V340  /  TV
-Base OmegaReal b17f0ad e OmegaReal Play 84afa95. Il camino usa le fiamme, le braci e il legno del salone di La Villa del Sangue. Fiamme, braci, scintille e luce passano da arancio a blu e ritorno in 12 secondi.
+OMEGAREAL V341  /  TV
+Base OmegaReal 7846f76 e OmegaReal Play d3e92a0. Il camino usa le fiamme, le braci e il legno del salone di La Villa del Sangue. Fiamme, braci, scintille e luce passano da arancio a blu e ritorno in 12 secondi.
 
 Estrai in una cartella nuova. Non richiede di sovrascrivere la versione precedente.
-Per PC usa AVVIA-V340.cmd con Python installato. In Impostazioni > Risoluzione PC scegli Ultra oppure Standard. Ultra è riservata ai PC recenti molto performanti.
+Per PC usa AVVIA-V341.cmd con Python installato. In Impostazioni > Risoluzione PC scegli Ultra oppure Standard. Ultra è riservata ai PC recenti molto performanti.
 Per Quest 3 puoi usare il tuo server HTTPS WebXR abituale con questa cartella e il percorso /vr/?vrQuality=detail.
 
 Prova USB locale da Windows senza pubblicazione
@@ -18,4 +18,4 @@ La versione mantiene i profili VR e le impostazioni dei salvataggi originali. Se
 Prova software su Chromium con WebGL e profilo Quest simulato. Il collegamento USB, il rendering stereo e il frame rate sul dispositivo fisico restano da verificare.
 Il generatore offline tools/surface-detail.mjs serve solo per rigenerare le mappe. Non viene eseguito dal gioco.
 
-TV: apri /tv/ nel browser. Frecce su e giu per camminare, destra e sinistra per girare, OK per interagire. 0 menu, 1 zaino, 2 e 8 visuale verticale.
+TV: apri /tv/ nel browser. Frecce su e giu per camminare, destra e sinistra per girare, tasto rosso o OK per raccogliere e interagire. 0 menu, 1 zaino, 2 e 8 visuale verticale.
