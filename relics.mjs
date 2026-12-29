@@ -6,7 +6,7 @@ import {chessTable} from './chess.mjs?v=323';
 import {candles,flameMaterial,WAX} from './night-wick.mjs';
 import {loadCaretakerTexture} from './devlan-caretaker-quality.mjs?v=259';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {hall} from './hall.mjs?v=334j';
+import {hall} from './hall.mjs?v=334k';
 import {colors} from './vows.mjs?v=323';
 import {tower} from './tower.mjs?v=323';
 export function buildWorld({T,scene,mode,rig,graves,renderer,caretaker},sites){
@@ -47,6 +47,8 @@ export function buildWorld({T,scene,mode,rig,graves,renderer,caretaker},sites){
  }
  const built=tower({T,scene,box,ball,rod,group,mesh,batch,plate,stone,oak,bronze,gilt,dark,mat,pi});
  const {room,door,maze,build}=hall(scene,low);
+ const pane=door.children.find(o=>o.material.name==='Bedroom mirror');
+ if(pane)bedroomGlass(T,pane,door,low,caretaker);
  const points=sites.map(([x,y,z])=>group(scene,x,y,z));
  const board=chessTable(points[0]);
  const inside=bellRoom(scene);
@@ -128,4 +130,42 @@ export function buildWorld({T,scene,mode,rig,graves,renderer,caretaker},sites){
   built.frame.visible=built.arm.visible=cin.kind==='bell'||(p.y>-.6&&p.distanceToSquared(built.root.position)<3216);
  }
  return {...built,room,door,update,soft,lamp,board,maze,build,points,inside,devices}
+}
+
+// Delay the first off-axis pass until the player actually looks at the bedroom mirror.
+function bedroomGlass(T,pane,door,low,caretaker){
+ const eye=new T.PerspectiveCamera(),pos=new T.Vector3(),last=new T.Vector3();
+ const glass=pane.material,standby=glass.map;
+ let target,first=0,previous=-Infinity,lit;
+ pane.onBeforeRender=(renderer,scene,view)=>{
+  const now=performance.now(),lite=low||renderer.xr.isPresenting;
+  pos.setFromMatrixPosition(view.matrixWorld);
+  const z=door.position.z-.03*door.scale.z,d=z-pos.z;
+  if(d<.04||pos.distanceToSquared(door.position)>16)return;
+  if(!first){first=now;return}
+  if(now-first<250||now-previous<(lite?200:110))return;
+  if(lit===caretaker.state.lit&&pos.distanceToSquared(last)<(lite?.0016:.0004)&&now-previous<1600)return;
+  if(!target){
+   target=new T.WebGLRenderTarget(lite?90:144,lite?160:256);
+   target.texture.repeat.x=-1;target.texture.offset.x=1;
+   renderer.domElement.addEventListener('webglcontextrestored',()=>{
+    previous=-Infinity;first=0;glass.map=standby;glass.color.setScalar(1)
+   })
+  }
+  previous=now;last.copy(pos);lit=caretaker.state.lit;
+  const x=door.position.x-pos.x,y=door.position.y-pos.y,w=.635*door.scale.x,h=1.13*door.scale.y;
+  eye.layers.mask=view.layers.mask;eye.position.set(pos.x,pos.y,z+d);
+  eye.near=d;eye.far=d+11;
+  eye.projectionMatrix.makePerspective(x-w,x+w,y+h,y-h,d,eye.far);
+  eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
+  const old=renderer.getRenderTarget(),xr=renderer.xr.enabled,shadows=renderer.shadowMap.autoUpdate;
+  door.visible=false;renderer.xr.enabled=false;renderer.shadowMap.autoUpdate=false;
+  try{
+   renderer.setRenderTarget(target);if(!renderer.autoClear)renderer.clear();
+   renderer.render(scene,eye);
+   glass.map=target.texture;glass.color.setRGB(1.34,1.43,1.48)
+  }finally{
+   renderer.setRenderTarget(old);renderer.xr.enabled=xr;renderer.shadowMap.autoUpdate=shadows;door.visible=true
+  }
+ }
 }

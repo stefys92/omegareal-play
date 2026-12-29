@@ -1441,8 +1441,7 @@ const rightBed=bed.clone(true);
  const dropMat=new T.MeshBasicMaterial({color:0x9ac4d2,transparent:true,opacity:.8});const splash=new T.InstancedMesh(new T.SphereGeometry(.025,5,4),dropMat,12),splashDummy=new T.Object3D();splash.instanceMatrix.setUsage(T.DynamicDrawUsage);splash.frustumCulled=false;scene.add(splash);splash.visible=false;
  new GLTFLoader().load('assets/models/pozzo-custode.glb?v=220',gltf=>{
   const staticStone=new T.Group(),wheelAxes=new Set(),fixed=[];
-  const ivory=heritage('calcare',0xfbf0d8,.95,.68);
-  const waterLine=heritage('conci',0xada997,.98,.91);
+  const bankStone=finish(new T.MeshStandardMaterial({roughness:.97}),'pietra_muschio',1.36,{relief:false});
   gltf.scene.traverse(object=>{
    if(!object.isMesh)return;
    const name=object.material.name;
@@ -1454,7 +1453,7 @@ const rightBed=bed.clone(true);
    else if(/ferro/i.test(name)){
     object.material=/mozzo|manico/i.test(object.name)?brass:mats.iron;
     if(/puleggia/i.test(object.parent.name))wheelAxes.add(object.parent);
-   }else object.material=/muratura/i.test(object.name)?waterLine:/avorio|archivolti/i.test(name)?ivory:limestone;
+   }else object.material=bankStone;
    if(object.parent===gltf.scene&&!object.morphTargetInfluences)fixed.push(object);
   });
   // Only siblings that share a rigid transform can be merged. Keep both rope morphs and the bucket rig.

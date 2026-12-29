@@ -8,8 +8,8 @@ import {X,TOP,stairHeight,stairBlock} from './bellroom.mjs?v=323';
 import {votives} from './rules319.mjs';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {advance,gifts,objective} from './vows.mjs?v=323';
-import {inspection} from './focus.mjs';
-import {buildWorld} from './relics.mjs?v=334j';
+import {inspection} from './focus.mjs?v=334k';
+import {buildWorld} from './relics.mjs?v=334k';
 import {cinema} from './ceremony.mjs?v=333';
 
 export const sites=[
@@ -150,8 +150,8 @@ export function campaign(ctx){
    }}:{label:'Regolatore carico · Manca il cristallo purificato',action:()=>notify(objective(s))}
   }
   if(room&&near(78,15.845,1.38))return {label:'Torna nella camera · E',action:()=>enter(false)};
-  if(s.asked&32&&!(s.taken&32)&&y>2.6&&x>world.door.position.x&&near(world.door.position.x,world.door.position.z,2.18)&&score(...world.door.position.toArray(),controller)>.45)
-   return {label:'Attraversa lo specchio · E',action:()=>enter(true)};
+  if(s.asked&32&&!(s.taken&32)&&y>2.6&&x>42.74&&z<world.door.position.z&&near(world.door.position.x,world.door.position.z,2.55))
+   return {object:world.door,range:3,hitPadding:.18,label:'Attraversa lo specchio · E',action:()=>enter(true)};
   if(!(s.solved&8)&&y>=0&&y<1&&Math.abs(x-11)<2.13&&Math.abs(z+25)<2.31){
    if(s.candles<6){
     let best=tap ? .987 : .94,j=-1;

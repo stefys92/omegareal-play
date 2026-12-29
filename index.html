@@ -115,7 +115,7 @@ if(new URLSearchParams(location.search).get('registro')==='1'){
  };
 }
 
-import {furnishings,stream} from './devlan-ambienti.mjs?v=323';
+import {furnishings,stream} from './devlan-ambienti.mjs?v=334k';
 import {brideGuide} from './devlan-sposa.mjs?v=323';
 import {restoration} from './devlan-restauro.mjs?v=323';
 import {plantGrove} from './devlan-woodland.mjs?v=291';
@@ -128,8 +128,8 @@ const villaWords={"Voltati…":"Turn around…","Alla tua destra…":"To your ri
 function villaTr(t){if(typeof t!=='string')return t;try{if(localStorage.getItem('villa4-language')!=='en')return t;}catch{return t;}const pattern=new RegExp(villaWordKeys.map(k=>Array.from(k).map(c=>'\\^$.*+?()[]{}|'.includes(c)?'\\'+c:c).join('')).join('|'),'g');return t.replace(pattern,k=>villaWords[k]);}
 import {configureCaretakerMaterial,loadCaretakerTexture} from './devlan-caretaker-quality.mjs?v=259';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {createCaretaker} from './devlan-caretaker.mjs?v=334g';
-import {createMill} from './devlan-mulino.mjs?v=334g';
+import {createCaretaker} from './devlan-caretaker.mjs?v=334k';
+import {createMill} from './devlan-mulino.mjs?v=334k';
 import {fitCutter,buildSparks,moveSparks} from './devlan-actions.mjs?v=212';
 import {FLAME_GEO,candles as candleBank,fire as nightFire,flameMaterial as nightClock,candleGeometry as nightWax,WAX as nightMats} from './night-wick.mjs';
 import {installMoonBake} from './devlan-moon.mjs?v=262';
@@ -1435,7 +1435,7 @@ const portal296=new T.Group();portal296.position.set(40,0,-12);scene.add(portal2
 const boards297=pithead(portal296);
 import {votives as candleOrder} from './rules319.mjs?v=323';
 import {gifts,souls,record,journal,advance,count,hints} from './vows.mjs?v=323';
-import {campaign} from './campaign.mjs?v=334j';
+import {campaign} from './campaign.mjs?v=334k';
 let case297=record(),until297=0;
 const bag297=journal(()=>case297,()=>[...(case297.letters?['Carte del custode']:[]),...(hasCryptKey?['Chiave della cripta']:[])]);
 const archive297=document.createElement('button');archive297.textContent='Lettere e indizi';archive297.style.cssText='position:absolute;top:-44px;left:2px;transform:none;width:auto;height:40px;padding:8px;background:#23160c;color:#ffe5ba;border:1px solid #aa8750';inventoryPanel.append(archive297);archive297.onclick=()=>bag297.show();

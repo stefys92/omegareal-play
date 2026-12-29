@@ -529,6 +529,18 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
     const data=await new Response(stream).json();
     // Move both stone feet, timber braces and end cap away from the paddles.
     // Extend only the outer end of the shaft, leaving its hub end in the wheel.
+    // Split only the ground-floor outer faces from the shared indoor ashlar.
+    const wall=[],inside=[],face=[];
+    for(const n of data[13]){
+      if(n!==null){face.push(n);continue}
+      const outside=face.every((_,j)=>j%8!==0||Math.abs(face[j])===3265)
+        ||face.every((_,j)=>j%8!==2||Math.abs(face[j])===2865);
+      const lower=face.every((_,j)=>j%8!==1||face[j]<=2830);
+      (outside&&lower?wall:inside).push(...face,null);face.length=0
+    }
+    data[13]=inside;data.bank=wall;
+    const bank=surface(0xffffff,'pietra_muschio.webp',0,.044);
+    bank.roughness=.97;bank.color.multiplyScalar(1.7);
     const bakedMaterials=new Map();
     for(const [id,arr] of Object.entries(data)){
       const pos=[],uv=[],color=[],idx=[];let first=0;
@@ -537,14 +549,14 @@ export function createMill({T,lanternAsset,scene,rig,mode,getCamera,getAim,hasSh
         const z=arr[j+2];
         const support=(id==='0'||id==='3'||id==='12')&&z<=-5350;
         const shaftEnd=id==='5'&&z===-5995;
-        pos.push(arr[j]/1000,arr[j+1]/1000,(z-(support||shaftEnd?bearingOffset:0))/1000);const tile=[1.36,2.4,1.4,1.8,1.52,.68,1.75,1,1,2.95,1,1,.62,2.65,1.41,1.32,.68,.68,.62,.68,1.41,1.5,.68][id]||1;
+        pos.push(arr[j]/1000,arr[j+1]/1000,(z-(support||shaftEnd?bearingOffset:0))/1000);const tile=id==='bank'?1.36:[1.36,2.4,1.4,1.8,1.52,.68,1.75,1,1,2.95,1,1,.62,2.65,1.41,1.32,.68,.68,.62,.68,1.41,1.5,.68][id]||1;
         uv.push(arr[j+3]/(1000*tile),arr[j+4]/(1000*tile));
         color.push(arr[j+5]/100,arr[j+6]/100,arr[j+7]/100);j+=8;
       }
       const geo=new T.BufferGeometry();geo.setIndex(idx);
       for(const [key,values,size] of [['position',pos,3],['uv',uv,2],['color',color,3]])geo.setAttribute(key,new T.Float32BufferAttribute(values,size));
       geo.computeVertexNormals();geo.computeBoundingSphere();
-      const source=surfaces[id];
+      const source=id==='bank'?bank:surfaces[id];
       // Preserve baked lamp spill in the unlit portions of the DevLAN grid.
       const light=new T.Float32BufferAttribute(color.map((v,i)=>Math.max(0,v-.58)*[.055,.046,.039][i%3]),3);
       geo.setAttribute('millLight',light);

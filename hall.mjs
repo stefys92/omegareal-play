@@ -95,7 +95,8 @@ function bedroomPane(){
    c.fillRect(.5+r*Math.cos(i*2.4),.5+r*Math.sin(i*2.4),.008,.0045)
   }
  });
- return new T.MeshBasicMaterial({map})
+ const pane=new T.MeshBasicMaterial({map});
+ pane.name='Bedroom mirror';return pane
 }
 export function ovalGate(parent,x,y,z,preview){
  const p=obj(parent,x,y,z);
@@ -111,17 +112,39 @@ export function ovalGate(parent,x,y,z,preview){
   }
   r.scale.set(.62+i*.036,1.105+i*.036,1.28)
  }
- for(let i=0;i<(wood?12:48);i++){const a=i*tau/(wood?12:48);oval(p,gold,.724*Math.sin(a),1.218*Math.cos(a),.068,.022,.022,.022,8)}
+ const stud=mat(0xc0cfda,.57,.37,0x151b21);
+ stud.map=canvas(64,64,c=>{
+  c.fillStyle='#b9c3c6';c.fillRect(0,0,64,64);
+  for(let i=0;i<320;i++){
+   c.fillStyle=i%3?'#34415266':'#f3ffff88';
+   c.fillRect(i*37%64,i*i*11%63,1+i%6,1)
+  }
+ });
+ stud.bumpMap=stud.map;stud.bumpScale=.001;
+ const studs=wood?12:48;
+ for(let i=0;i<studs;i++){const a=i*tau/studs;oval(p,stud,.724*Math.sin(a),1.218*Math.cos(a),.068,.026,.026,.022,10)}
  for(const d of [-1,1]){
   path(p,wood||gold,.026,[[0,1.202,.04],[.18*d,1.336,.04],[.354*d,1.264,.04],[.29*d,1.164,.04],[.248*d,1.207,.04]]);
   for(let i=0;i<4;i++)oval(p,wood||patina,.105*d*i,1.349-i*.043,.061,.045,.111-i*.009,.046).rotation.z=d*i*.42
  }
- oval(p,mat(0x074936,.56,.14,0x207150),0,1.281,.119,.079,.113,.043);
+ const garnet=mat(0xffeff2,.15,.17,0x841422);
+ garnet.map=canvas(128,128,c=>{
+  const glow=c.createRadialGradient(91,70,3,95,64,66);
+  glow.addColorStop(0,'#ff7460');glow.addColorStop(.45,'#bc1936');glow.addColorStop(1,'#340918');
+  c.fillStyle=glow;c.fillRect(0,0,128,128);
+  c.strokeStyle='#ffac9a65';
+  for(let i=0;i<12;i++){
+   c.beginPath();c.moveTo(i*13,0);c.lineTo(i*13-23,49);c.lineTo(i*13-14,77);c.lineTo(i*13-49,128);c.stroke()
+  }
+ });
+ garnet.emissiveMap=garnet.map;
+ oval(p,stud,0,1.281,.117,.098,.134,.043,20);
+ oval(p,garnet,0,1.281,.142,.082,.115,.049,20);
  return bake(p)
 }
 export function hall(scene,low){
  const maze=plan(),room=obj(scene,78,0,0);room.visible=false;
- const door=ovalGate(scene,43.38,4.63,20.845,bedroomPane());door.scale.setScalar(.30);door.rotation.y=pi;door.visible=false;
+ const door=ovalGate(scene,43.38,4.38,20.845,bedroomPane());door.scale.setScalar(.30);door.rotation.y=pi;door.visible=false;
  let ready=false;
  function build(){
   if(ready)return;

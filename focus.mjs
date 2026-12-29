@@ -39,12 +39,23 @@ export function inspection(ctx,done){
  const focusRing=new T.Mesh(new T.RingGeometry(.87,1,44),new T.MeshBasicMaterial({color:0xf9d177,transparent:true,opacity:.8,depthTest:false,depthWrite:false,side:T.DoubleSide}));
  focusRing.renderOrder=30000;
  let p=null,index=-1,objects=[],cursor=0,start=0,last=0,mode='',old,screen,exitXR,rt;
- function say(text){if(line.textContent!==text){line.textContent=text;if(renderer.xr.isPresenting)ctx.notify(text)}}
+ function say(text){if(line.textContent!==text){line.textContent=text;if(renderer.xr.isPresenting){
+   ctx.notify(text);
+   if(caption){
+    const c=caption.material.map.image,g=c.getContext('2d');
+    g.fillStyle='#2d1c13';g.fillRect(0,0,c.width,c.height);g.fillStyle='#ffeaca';g.font='bold 23px Georgia';
+    g.textAlign='center';g.textBaseline='middle';g.fillText(text,c.width/2,c.height/2,c.width-14);caption.material.map.needsUpdate=true
+   }
+  }}}
  function bind(items){objects=items;cursor=0;focusRing.visible=false}
  function close(){
   if(!p)return;
   p.exit?.();focusRing.removeFromParent();if(old){old.add(p.root);old=null}
   if(screen){
+   for(const o of [...pointers,...buttons,caption].filter(Boolean)){
+    o.geometry.dispose();o.material.map?.dispose();o.material.dispose()
+   }
+   pointers.length=buttons.length=0;caption=null;
    exitXR.geometry.dispose();exitXR.material.map.dispose();exitXR.material.dispose();exitXR=null;
    screen.removeFromParent();screen.geometry.dispose();screen.material.dispose();rt.dispose();screen=rt=null}
   p=null;objects=[];ctx.reset();hud.hidden=closeButton.hidden=true;line.textContent='';document.body.classList.remove('spirit308')
@@ -70,10 +81,45 @@ export function inspection(ctx,done){
   focusRing.scale.setScalar(Math.max(.02,b.getSize(new T.Vector3()).length()*.37));
   focusRing.quaternion.copy(eye.quaternion);focusRing.visible=true
  }
+ const pointers=[],buttons=[];
+ let caption;
+ function overlay(o,order){
+  Object.assign(o.material,{transparent:true,depthWrite:false,depthTest:false,toneMapped:false,fog:false});
+  o.renderOrder=order;return o
+ }
+ function prepareVR(){
+  for(let i=0;i<2;i++){
+   const dot=overlay(mesh(screen,new T.CircleGeometry(.011,16),new T.MeshBasicMaterial({color:i?0xffdd73:0x78edff}),0,0,.012),29004);
+   dot.visible=false;pointers.push(dot)
+  }
+  if(index!==4)return;
+  for(let i=0;i<4;i++)buttons.push(overlay(plaque(screen,String(i+1),.19,.084,(i-1.5)*.244,-.447,.005),29002));
+  caption=overlay(plaque(screen,line.textContent,1.10,.078,0,.447,.005),29002);
+ }
+ function trace(c){
+  c.updateWorldMatrix(true,false);screen.updateWorldMatrix(true,true);
+  ray.setFromXRController(c);
+  const h=ray.intersectObject(screen,false)[0];
+  if(!h)return null;
+  const x=h.uv.x*2-1,y=h.uv.y*2-1;
+  const px=x*.825,py=y*.5155;
+  const exit=Math.abs(px-.69)<.114&&Math.abs(py-.447)<.048;
+  const button=buttons.findIndex(o=>Math.abs(o.position.x-px)<.112&&Math.abs(o.position.y-py)<.062);
+  return {x,y,px,py,exit,button}
+ }
+ function aimVR(){
+  pointers.forEach((dot,i)=>{
+   const c=renderer.xr.getController(i),h=c.visible?trace(c):null;
+   dot.visible=!!h;if(h)dot.position.set(h.px,h.py,.012)
+  })
+ }
  function press(e){
   if(!p||!screen||!e?.target)return;
-  ray.setFromXRController(e.target);const h=ray.intersectObject(screen)[0];
-  if(!h||h.object===exitXR)close();else hit(2*h.uv.x-1,2*h.uv.y-1,true)
+  const h=trace(e.target);
+  if(!h)return;
+  if(h.exit)return close();
+  if(h.button>=0)return pressIndex(h.button);
+  hit(h.x,h.y,true)
  }
  for(const type of ['keydown','pointerdown','pointermove','mousedown','mousemove','touchstart','touchmove','click','wheel']){
   window.addEventListener(type,e=>{
@@ -104,8 +150,9 @@ export function inspection(ctx,done){
    if(!screen){rt=new T.WebGLRenderTarget(1152,720);screen=mesh(head,new T.PlaneGeometry(1.65,1.031),new T.MeshBasicMaterial({map:rt.texture,transparent:true,depthTest:false,toneMapped:false}),0,0,-1.43);screen.renderOrder=29000;
     exitXR=plaque(screen,'Esci ×',.208,.072,.69,.447,.004);
     Object.assign(exitXR.material,{depthTest:false,depthWrite:false,toneMapped:false,transparent:true});
-    exitXR.renderOrder=screen.renderOrder+1
+    exitXR.renderOrder=screen.renderOrder+1;prepareVR()
    }
+   aimVR();
    const dst=renderer.getRenderTarget();renderer.xr.enabled=false;screen.visible=false;
    try{renderer.setRenderTarget(rt);renderer.render(view,eye)}finally{renderer.setRenderTarget(dst);renderer.xr.enabled=true;screen.visible=true}
    return false

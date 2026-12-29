@@ -38,7 +38,7 @@ export function furnishings(T,asset,mode,sponge){
     const root=new T.Group();root.name='DevLAN '+zone;
     for(const [name,geo] of parts){
       const [id,tag]=name.split('_');if(zone!==id)continue;
-      const mesh=new T.Mesh(geo,surfaces.get(wine&&tag==='Wool'?'Wine':tag));
+      const mesh=new T.Mesh(geo,surfaces.get(zone==='Bridge'?'Earth':wine&&tag==='Wool'?'Wine':tag));
       mesh.name=name;mesh.receiveShadow=mode==='pc';root.add(mesh);
     }
     return root;
