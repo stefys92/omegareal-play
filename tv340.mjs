@@ -60,11 +60,11 @@ export function remote(look,point,interact,canvas){
  const dot=document.createElement('div'),badge=document.createElement('div');
  gameCanvas=canvas;marker=dot;dot.id='tv-aim';dot.hidden=true;
  dot.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:clamp(8px,1vh,14px);aspect-ratio:1;border:2px solid #211711;border-radius:50%;background:#fffcef;box-shadow:0 0 5px #000;pointer-events:none;z-index:15';
- dot.innerHTML='<svg viewBox="0 0 40 44" aria-hidden="true"><path fill="#ed3037" stroke="white" stroke-width="2.4" stroke-linejoin="round" d="M11 24V6a3.5 3.5 0 0 1 7 0v12a3.5 3.5 0 0 1 7 0v2a3.5 3.5 0 0 1 7 0v2q6-2 6 5l-3 10-3 5H15L3 26q-2-6 4-5Z"/></svg>';
+ dot.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="60" height="66" viewBox="0 0 40 44" aria-hidden="true"><path fill="#ff2028" stroke="white" stroke-width="2.4" stroke-linejoin="round" d="M11 24V6a3.5 3.5 0 0 1 7 0v12a3.5 3.5 0 0 1 7 0v2a3.5 3.5 0 0 1 7 0v2q6-2 6 5l-3 10-3 5H15L3 26q-2-6 4-5Z"/></svg>';
  badge.id='tv-control';
  badge.style.cssText='position:fixed;left:2vw;bottom:3vh;pointer-events:none;z-index:15;padding:.45em .7em;border-radius:5px;background:#100e0bea;color:#fff4d8;font:600 clamp(14px,1.8vh,26px) system-ui';
  const css=document.createElement('style');
- css.textContent='canvas.tv-action-ready{cursor:pointer!important}#tv-aim.ready{width:clamp(34px,4.5vh,64px)!important;background:transparent!important;box-shadow:none!important;border:none!important;transform:translate(-36%,-8%)!important;filter:drop-shadow(0 2px 3px black)}#tv-aim svg{display:none}#tv-aim.ready svg{display:block;width:100%}body.menu-open :is(#tv-aim,#tv-control),body.v321-film :is(#tv-aim,#tv-control),body.spirit308 :is(#tv-aim,#tv-control),body:has(dialog[open]) :is(#tv-aim,#tv-control),body:has(.tv-pause[style*="display: flex"]) :is(#tv-aim,#tv-control){display:none!important}';
+ css.textContent='canvas.tv-action-ready{cursor:pointer!important}#tv-aim.ready{width:clamp(48px,6.5vh,92px)!important;background:transparent!important;box-shadow:none!important;border:none!important;transform:translate(-36%,-8%)!important;filter:drop-shadow(0 2px 3px black)}#tv-aim svg{display:none}#tv-aim.ready svg{display:block;width:100%;height:auto}body.menu-open :is(#tv-aim,#tv-control),body.v321-film :is(#tv-aim,#tv-control),body.spirit308 :is(#tv-aim,#tv-control),body:has(dialog[open]) :is(#tv-aim,#tv-control),body:has(.tv-pause[style*="display: flex"]) :is(#tv-aim,#tv-control){display:none!important}';
  document.head.append(css);document.body.append(dot,badge);
  function moveTo(x,y){
   cursor.x=Math.max(-.97,Math.min(.97,x));cursor.y=Math.max(-.95,Math.min(.95,y));
