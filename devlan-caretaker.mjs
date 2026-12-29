@@ -115,7 +115,7 @@ float fbm(vec2 p){ float s=0.0,a=0.5; for(int i=0;i<4;i++){ s+=vn(p)*a; p*=2.03;
  }
 }
 
-export function createCaretaker({T,scene,rig,mode,shedAsset,lanternAsset,salaAsset,decor221,worldBlocked,getViewCamera,maxAnisotropy=8,treeGeos,treeBark,leafMap,leafGeo,treeClock,materials,dirty,onCutter,onCue}){
+export function createCaretaker({T,scene,rig,mode,tvCursor,shedAsset,lanternAsset,salaAsset,decor221,worldBlocked,getViewCamera,maxAnisotropy=8,treeGeos,treeBark,leafMap,leafGeo,treeClock,materials,dirty,onCutter,onCue}){
  const root=new T.Group(),outside=new T.Group(),house=new T.Group(),upper=new T.Group();scene.add(root);root.add(outside,house,upper);
  const state={pala:false,lanterna:false,fiammiferi:false,tenaglie:false,straccio:false,innaffiatoio:false,lit:false,water:false,waterAmount:0,gate:false,drawer:false,lensDrawer:false,bathCandlesLit:false,lente:false,coachOpen:false};
  const hx=40,hz=17,level=3.0, stairX=1.48;let seed=8871;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -2014,7 +2014,25 @@ const rightBed=bed.clone(true);
  return {object:lensDrawer,label:(state.lensDrawer?'Chiudi':'Apri')+' il cassetto — E / tocca / grilletto VR',action:()=>{state.lensDrawer=!state.lensDrawer;lensCabinet.open=state.lensDrawer;dirty();}};
  }
  // Broken bathroom plumbing: proximity feedback independent of interaction targets.
- if(!below){const eligible=Object.entries(items).filter(([id,it])=>it.g.visible&&!state[id]&&(id!=='lente'||state.lensDrawer&&lensDrawer.position.z>lensCabinet.z+.19&&y>2.6)&&(id!=='lanterna'||state.coachOpen)&&(id!=='straccio'||state.lit&&y>2.6)&&id!=='fiammiferi'&&(id!=='tenaglie'||state.lit&&y>2.6&&moving.some(a=>a.label==='armadio'&&a.x<hx&&a.open&&Math.abs(a.g.rotation.y)>.7)));const hit=aim(eligible.map(([id,it])=>it.g),2.6);if(hit){const pair=eligible.find(([id,it])=>{for(let o=hit.object;o;o=o.parent)if(o===it.g)return true;return false;});if(pair){const [id,it]=pair;
+ if(!below){const eligible=Object.entries(items).filter(([id,it])=>it.g.visible&&!state[id]&&(id!=='lente'||state.lensDrawer&&lensDrawer.position.z>lensCabinet.z+.19&&y>2.6)&&(id!=='lanterna'||state.coachOpen)&&(id!=='straccio'||state.lit&&y>2.6)&&id!=='fiammiferi'&&(id!=='tenaglie'||state.lit&&y>2.6&&moving.some(a=>a.label==='armadio'&&a.x<hx&&a.open&&Math.abs(a.g.rotation.y)>.7)));let hit=aim(eligible.map(([id,it])=>it.g),2.6);
+ if(!hit&&tvCursor&&!tvCursor.active&&!controller){
+  // Assist nearby exposed pickups in walking mode, preserving all puzzle gates.
+  const camera=getViewCamera();
+  let best=Infinity;
+  for(const [id,it] of eligible){
+   it.g.getWorldPosition(aimObjectPos);
+   const distance=aimObjectPos.distanceTo(ray.ray.origin);
+   if(distance>2.05||distance>=best)continue;
+   aimObjectPos.project(camera);
+   if(aimObjectPos.z<0||aimObjectPos.z>1||Math.abs(aimObjectPos.x)>.72||Math.abs(aimObjectPos.y)>1)continue;
+   const previous=aimCenter.clone();
+   aimCenter.set(aimObjectPos.x,aimObjectPos.y);
+   const front=aim(movingTargets,distance-.04);
+   aimCenter.copy(previous);
+   if(!front){hit={object:it.g,distance};best=distance}
+  }
+ }
+ if(hit){const pair=eligible.find(([id,it])=>{for(let o=hit.object;o;o=o.parent)if(o===it.g)return true;return false;});if(pair){const [id,it]=pair;
   if(id==='tenaglie'||id==='lente'){
    const front=aim(moving.filter(a=>a.label==='armadio'&&!a.slide).map(a=>a.g),hit.distance);
    if(front&&front.distance<hit.distance-.015)return {label:'Apri bene l’anta o avvicinati di lato'};

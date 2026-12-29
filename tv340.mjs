@@ -4,7 +4,7 @@ import {installAppleMobileTextures} from './devlan-ios.mjs?v=254';
 export function setup(T){
  document.documentElement.dataset.devlanProfile='tv';
  const style=document.createElement('style');
- style.textContent=`#quest-hint[data-tv-action]::before,#use:not([hidden])::before{content:"●";color:#ffdb34;font-size:1.25em;margin-right:.45em;vertical-align:middle}
+ style.textContent=`#quest-hint[data-tv-action]::before,#use:not([hidden])::before{content:"●";color:var(--tv-action,#ff4949);font-size:1.25em;margin-right:.45em;vertical-align:middle}
  #quest-hint[data-tv-action],#use:not([hidden]){font-size:clamp(16px,2.2vh,28px)}
  `+'#touchpad,#villa-menu .platforms,#hud{display:none!important} #villa-menu button:focus,dialog button:focus,.tv-pause button:focus{outline:3px solid #ffd583!important;outline-offset:2px;background:#572420!important}';
  document.head.append(style);
@@ -60,10 +60,10 @@ export function remote(look,point,interact,canvas){
   highlight(false);point(cursor.x,cursor.y);
  }
  function setAim(next){
-  cursor.active=next;moveTo(0,0);
+  document.documentElement.style.setProperty("--tv-action",next?"#ffdb34":"#ff4949");cursor.active=next;moveTo(0,0);
   aiming=next;dot.hidden=!next;
   const en=document.documentElement.lang==='en';
-  badge.innerHTML='<span style="color:#65ee80">●</span> '+(next?(en?'Move':'Cammina')+' &nbsp; <span style="color:#ffdb34">●</span> '+(en?'Take':'Prendi'):(en?'Aim':'Mira'));
+  badge.innerHTML='<span style="color:#65ee80">●</span> '+(next?(en?'Move':'Cammina')+' &nbsp; <span style="color:#ffdb34">●</span> '+(en?'Take':'Prendi'):(en?'Aim':'Mira')+' &nbsp; <span style="color:#ff4949">●</span> '+(en?'Take':'Prendi'));
  }
  setAim(false);
  const aliases={405:'ColorF2Yellow',23:'Enter',404:'ColorF1Green',403:'ColorF0Red',13:'Enter',37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',461:'Back',10009:'Back'};
@@ -79,6 +79,14 @@ export function remote(look,point,interact,canvas){
  function halt(){for(const k of held.keys())release(k)}
  addEventListener('blur',halt);addEventListener('pagehide',halt);
  document.addEventListener('visibilitychange',halt);
+ const pause=document.querySelector('.tv-pause');
+ function resetNavigation(){
+  halt();
+  if(aiming)setAim(false);
+  if(visible(pause))controls(pause).find(el=>el.tagName==='BUTTON')?.focus();
+ }
+ if(menu)new MutationObserver(resetNavigation).observe(menu,{attributes:true,attributeFilter:['hidden']});
+ if(pause)new MutationObserver(resetNavigation).observe(pause,{attributes:true,attributeFilter:['style']});
  function ring(k,down){
   const state=held.get(k);
   if(!down){
@@ -132,6 +140,14 @@ export function remote(look,point,interact,canvas){
   const panel=Array.from(document.querySelectorAll('dialog[open],#villa-menu,.tv-pause')).find(visible);
   if(panel&&e.target.matches?.('input[type=text]'))return;
   e.preventDefault();e.stopImmediatePropagation();
+  if(visible(document.querySelector('#inventory-panel'))&&!panel){
+   halt();
+   if(down&&!e.repeat){
+    if(k.startsWith('Arrow'))send('KeyP');
+    else if(['1','0','Back','Enter','OK'].includes(k))send('KeyI');
+   }
+   return;
+  }
   if(green){
    if(down&&!e.repeat&&!panel){
     halt();
@@ -144,10 +160,18 @@ export function remote(look,point,interact,canvas){
    return;
   }
   if(!down){if(k.startsWith('Arrow'))ring(k,false);return}
+  if(panel?.tagName==='DIALOG'&&(k==='Back'||k==='0'||k==='1')){
+   if(!e.repeat&&panel.dispatchEvent(new Event('cancel',{cancelable:true})))panel.close();
+   return;
+  }
   if(k==='Back'||k==='0'){halt();if(!e.repeat)send('Escape');return}
   if(panel){
    halt();const list=controls(panel),i=list.indexOf(document.activeElement);
    if(!list.length)return;
+   if(list[i]?.type==='range'&&(k==='ArrowLeft'||k==='ArrowRight')){
+    if(k==='ArrowLeft')list[i].stepDown(5);else list[i].stepUp(5);
+    list[i].dispatchEvent(new Event('input',{bubbles:true}));return
+   }
    if(k==='Enter'||k==='OK'){if(!e.repeat)(list[i]||list[0]).click()}
    else if(k.startsWith('Arrow'))list[i<0?0:(i+list.length+(['ArrowLeft','ArrowUp'].includes(k)?-1:1))%list.length].focus();
    return
@@ -155,7 +179,7 @@ export function remote(look,point,interact,canvas){
   if(k.startsWith('Arrow'))ring(k,true);
   else if(k==='2'||k==='8')look(0,k==='2'?.12:-.12);
 
-  else if(!e.repeat){if(k==='1')send('KeyI');else take()}
+  else if(!e.repeat){if(k==='1'){resetNavigation();send('KeyI')}else take()}
  }
  addEventListener('keydown',input,true);addEventListener('keyup',input,true);
 }

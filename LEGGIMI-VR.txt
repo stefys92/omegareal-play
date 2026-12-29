@@ -1,8 +1,8 @@
-OMEGAREAL V345  /  TV
-Base OmegaReal d438d3d e OmegaReal Play fb2abf4. Il camino usa le fiamme, le braci e il legno del salone di La Villa del Sangue. Fiamme, braci, scintille e luce passano da arancio a blu e ritorno in 12 secondi.
+OMEGAREAL V346  /  TV
+Base OmegaReal 2bba6d7 e OmegaReal Play 0ac2ed8. Il camino usa le fiamme, le braci e il legno del salone di La Villa del Sangue. Fiamme, braci, scintille e luce passano da arancio a blu e ritorno in 12 secondi.
 
 Estrai in una cartella nuova. Non richiede di sovrascrivere la versione precedente.
-Per PC usa AVVIA-V345.cmd con Python installato. In Impostazioni > Risoluzione PC scegli Ultra oppure Standard. Ultra è riservata ai PC recenti molto performanti.
+Per PC usa AVVIA-V346.cmd con Python installato. In Impostazioni > Risoluzione PC scegli Ultra oppure Standard. Ultra è riservata ai PC recenti molto performanti.
 Per Quest 3 puoi usare il tuo server HTTPS WebXR abituale con questa cartella e il percorso /vr/?vrQuality=detail.
 
 Prova USB locale da Windows senza pubblicazione
@@ -18,4 +18,4 @@ La versione mantiene i profili VR e le impostazioni dei salvataggi originali. Se
 Prova software su Chromium con WebGL e profilo Quest simulato. Il collegamento USB, il rendering stereo e il frame rate sul dispositivo fisico restano da verificare.
 Il generatore offline tools/surface-detail.mjs serve solo per rigenerare le mappe. Non viene eseguito dal gioco.
 
-TV: apri /tv/ nel browser. Anello intorno a OK. Tieni premuto su e giu per camminare, destra e sinistra per girare, verde o 5 per alternare cammino e mira, muovi il puntino con le frecce e premi giallo, rosso o OK per raccogliere e interagire. 0 menu, 1 zaino, 2 e 8 visuale verticale.
+TV: apri /tv/ nel browser. Anello per navigare nei menu, OK per confermare. Rosso per prendere da vicino. In gioco tieni premuto su o giu per camminare, destra e sinistra per girare, verde o 5 per alternare cammino e mira, muovi il puntino con le frecce e premi giallo, rosso o OK per raccogliere e interagire. 0 menu, 1 zaino, 2 e 8 visuale verticale.
