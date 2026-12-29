@@ -127,7 +127,7 @@ export function controllers({menu,pause,canvas,look,interact,inventory}){
   if(edge(3)){move();inventory();return}
   if(visible(document.querySelector('#inventory-panel'))){move();if(edge(1))inventory();return}
   if(edge(9)){move();emit('Escape',true);return}
-  if(edge(0)){interact();return}
+  if(edge(0)||(document.documentElement.dataset.devlanProfile==='tv'&&edge(2))){interact();return}
   const axis=i=>Math.abs(a[i]||0)>.19?a[i]:0;
   const dt=Math.min(.07,(performance.now()-then)/1000);
   look(-axis(2)*dt*2, -axis(3)*dt*1.6);
